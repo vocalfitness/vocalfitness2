@@ -376,6 +376,21 @@ const PhonemeLibraryPage = () => {
 
   const stats = useMemo(() => getInventoryTotals(), []);
 
+  // Published-card counts — SINGLE SOURCE OF TRUTH = the /api/phonemes payload
+  // (published:true). Both the header stats and the paywall promise derive
+  // from these numbers, so they can never contradict each other. No static
+  // fallback: an honest 0 in preview beats a fake catalogue number.
+  const pub = useMemo(() => {
+    const cards = Object.values(dbPhonemes);
+    const byCat = (c) => cards.filter((x) => (x.category || '').toLowerCase() === c).length;
+    return {
+      total: cards.length,
+      vowel: byCat('vowel'),
+      diphthong: byCat('diphthong'),
+      consonant: byCat('consonant'),
+    };
+  }, [dbPhonemes]);
+
   // Merge static catalogue with dynamic DB state: any card with a matching
   // DB entry is treated as `status:'published'`, overriding the static value.
   const filtered = useMemo(() => {
@@ -454,36 +469,41 @@ const PhonemeLibraryPage = () => {
             Ogni card è uno studio articolatorio completo — sezione sagittale, hotspot anatomici, esempi audio nella voce del Prof. Steve Dapper, mnemonici e laboratorio Pink Trombone. Scegli la variante che ti interessa e inizia.
           </p>
 
-          {/* Stats */}
+          {/* Stats — TUTTI dinamici (fonte unica: /api/phonemes published).
+              Le card complete e la loro scomposizione per categoria vengono
+              dallo stesso payload → nessuna riga mescola dinamico e statico. */}
           <div className="flex flex-wrap items-center justify-center gap-6 md:gap-10" data-testid="library-stats">
             <div className="text-center">
-              <p className="text-3xl md:text-4xl font-black text-white">{dialect === 'AmE' ? stats.ga : stats.rp}</p>
-              <p className="text-[10px] uppercase tracking-widest text-cyan-300/70 font-bold">
-                fonemi {dialect === 'AmE' ? 'GA' : 'RP'}
-              </p>
+              <p className="text-3xl md:text-4xl font-black text-emerald-300" data-testid="library-stat-complete">{pub.total}</p>
+              <p className="text-[10px] uppercase tracking-widest text-emerald-200/70 font-bold">card complete</p>
             </div>
             <div className="w-px h-10 bg-slate-800" />
             <div className="text-center">
-              <p className="text-3xl md:text-4xl font-black text-emerald-300">{stats.published}</p>
-              <p className="text-[10px] uppercase tracking-widest text-emerald-200/70 font-bold">card pubblicate</p>
+              <p className="text-3xl md:text-4xl font-black text-cyan-300" data-testid="library-stat-vowels">{pub.vowel}</p>
+              <p className="text-[10px] uppercase tracking-widest text-cyan-300/70 font-bold">vocali</p>
             </div>
             <div className="w-px h-10 bg-slate-800" />
             <div className="text-center">
-              <p className="text-3xl md:text-4xl font-black text-slate-300">{stats.upcoming}</p>
-              <p className="text-[10px] uppercase tracking-widest text-slate-500 font-bold">in produzione</p>
+              <p className="text-3xl md:text-4xl font-black text-orange-300" data-testid="library-stat-diphthongs">{pub.diphthong}</p>
+              <p className="text-[10px] uppercase tracking-widest text-orange-200/70 font-bold">dittonghi</p>
             </div>
             <div className="w-px h-10 bg-slate-800" />
             <div className="text-center">
-              <p className="text-3xl md:text-4xl font-black text-orange-300 flex items-center justify-center gap-2">
+              <p className="text-3xl md:text-4xl font-black text-violet-300" data-testid="library-stat-consonants">{pub.consonant}</p>
+              <p className="text-[10px] uppercase tracking-widest text-violet-200/70 font-bold">consonanti</p>
+            </div>
+            <div className="w-px h-10 bg-slate-800" />
+            <div className="text-center">
+              <p className="text-3xl md:text-4xl font-black text-white flex items-center justify-center gap-2">
                 <Globe className="w-6 h-6" />
-                {dialect === 'AmE' ? 'US' : 'UK'}
+                UK + US
               </p>
-              <p className="text-[10px] uppercase tracking-widest text-orange-200/70 font-bold">variante selezionata</p>
+              <p className="text-[10px] uppercase tracking-widest text-slate-400 font-bold">varianti incluse</p>
             </div>
           </div>
 
           <p className="mt-6 text-[11px] uppercase tracking-[0.22em] text-slate-500" data-testid="library-inventory-note">
-            Inventario completo · UK RP: {stats.rp} segmenti · US GA: {stats.ga} segmenti
+            Sistema fonetico di riferimento · UK RP: {stats.rp} segmenti · US GA: {stats.ga} segmenti
           </p>
         </div>
       </section>

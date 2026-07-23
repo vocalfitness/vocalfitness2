@@ -31,7 +31,7 @@ import os
 import re
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Body, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 # --------------------------------------------------------------------------- #
@@ -2811,6 +2811,44 @@ def build_phoneme_cards_router(db, get_admin_user, get_optional_admin_user=None)
             raise HTTPException(status_code=404, detail="Fonema non trovato o non pubblicato")
         await _inject_computed_chart(db, doc)
         return _to_response(doc)
+
+    # ------------------------------------------------------------------ #
+    # LMS Premium pricing — editable content (content store, no redeploy) #
+    # Single source of truth for the paywall tiers. Public GET reads the  #
+    # DB (falls back to defaults if unset); admin PUT updates them.        #
+    # ------------------------------------------------------------------ #
+    _DEFAULT_PRICING_TIERS = [
+        {"id": "monthly", "label": "Mensile", "price": "€19", "period": "/ mese",
+         "sub": "Rinnovo automatico, disdici quando vuoi", "cta": "Inizia",
+         "highlight": False, "badge": ""},
+        {"id": "annual", "label": "Annuale", "price": "€149", "period": "/ anno",
+         "sub": "Equivalente a €12,40/mese · 35% di sconto", "cta": "Risparmia 35%",
+         "highlight": True, "badge": "Più scelto"},
+    ]
+
+    @router.get("/lms/pricing")
+    async def get_lms_pricing():
+        doc = await db.lms_config.find_one({"key": "pricing"}, {"_id": 0})
+        tiers = (doc or {}).get("tiers")
+        if not isinstance(tiers, list) or not tiers:
+            return {"tiers": _DEFAULT_PRICING_TIERS}
+        return {"tiers": tiers}
+
+    @router.put("/admin/lms/pricing")
+    async def set_lms_pricing(
+        payload: dict = Body(...),
+        admin: dict = Depends(get_admin_user),
+    ):
+        tiers = (payload or {}).get("tiers")
+        if not isinstance(tiers, list) or not tiers:
+            raise HTTPException(status_code=422, detail="tiers deve essere una lista non vuota")
+        await db.lms_config.update_one(
+            {"key": "pricing"},
+            {"$set": {"key": "pricing", "tiers": tiers,
+                      "updatedAt": _now_iso(), "updatedBy": (admin or {}).get("username")}},
+            upsert=True,
+        )
+        return {"tiers": tiers}
 
     return router
 

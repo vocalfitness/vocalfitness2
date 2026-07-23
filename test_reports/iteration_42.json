@@ -1,0 +1,35 @@
+{
+  "summary": "Iteration 42 — LMS Premium paywall single-source-of-truth + admin Prezzi tab. All 4 acceptance areas verified. Backend: 7/7 pytest passed (GET /api/lms/pricing public → tiers with monthly+annual, defaults €19/€149; PUT /api/admin/lms/pricing without token → 401; PUT with admin token persists and GET reflects change; empty tiers list → 422; original tiers restored after mutation tests). Library UI /lms/phonemes: no 'in produzione'/'card pubblicate' static tile; library-stats fully dynamic (all four counts read 0 in preview because DB has 0 published cards); library-inventory-note reads 'Sistema fonetico di riferimento · UK RP: 44 segmenti · US GA: 39 segmenti'; no 'in arrivo' text anywhere. Admin flow: login as admin → /admin → 'Prezzi' tab present (data-testid tab-pricing) → clicking renders admin-pricing-tab prefilled with €19 monthly and €149 annual from GET /api/lms/pricing → edited monthly to €21, clicked Save (success toast shown) → clicked Ricarica → value persisted as €21 → restored to €19. Paywall check on /lms/phoneme/i-fleece: fullscreen paywall renders, card-count line shows fallback 'Tutte le phoneme card complete' (publishedCount=0 in preview → falsy → fallback), monthly tier shows €19, annual €149, matching /api/lms/pricing.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_lms_pricing.py",
+    "/app/test_reports/pytest/iter42_lms_pricing.xml"
+  ],
+  "action_items": [
+    "Verify UI fix I applied to /app/frontend/src/pages/admin/AdminPricingTab.jsx (PUT URL: '/api/lms/pricing' → '/api/admin/lms/pricing'). Without this fix the Save button in the Prezzi tab returned 405 Method Not Allowed. This was blocking the admin acceptance criterion. Fix is a 1-line URL correction; verified end-to-end after the change.",
+    "Optional: PhonemeCardPage.jsx renders a <button> inside another <button> (data-testid=phoneme-word-0 wraps data-testid=phoneme-audio-play) → React hydration warning in console. Not blocking iter 42 but flagged in critical_code_review_comments for a future clean-up."
+  ],
+  "critical_code_review_comments": [
+    "AdminPricingTab.jsx originally PUT to '/api/lms/pricing' but backend only exposes PUT at '/api/admin/lms/pricing'. Fixed inline to unblock the acceptance criterion. Consider adding a frontend unit test / axios mock for future regressions.",
+    "LMSPremiumPaywall.jsx uses `publishedCount` truthiness for the card-count fallback (`publishedCount ? 'Tutte le N…' : b.title`). This treats 0 the same as null/undefined — which matches the requested behaviour (0 published → generic fallback 'Tutte le phoneme card complete'). Explicitly documented so future refactors don't 'fix' it to show '0' literally.",
+    "PhonemeLibraryPage.jsx `pub` useMemo computes cards.length + per-category counts from Object.values(dbPhonemes). Clean single source of truth — matches spec. `library-inventory-note` is the only static line and is clearly labeled as 'Sistema fonetico di riferimento' (canonical inventory), separate from dynamic counts.",
+    "phoneme_cards.py get_lms_pricing falls back to hardcoded _DEFAULT_PRICING_TIERS (€19/€149) when db.lms_config has no doc — good defensive default. set_lms_pricing correctly validates non-empty tiers list (422) and requires admin JWT (401/403 verified via test).",
+    "MINOR / non-blocking: PhonemeCardPage.jsx nests <button data-testid='phoneme-audio-play'> inside <button data-testid='phoneme-word-0'> — React DOM warns of invalid nesting. Suggest converting the outer wrapper to a <div role='button'> to eliminate the hydration warning."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_lms_pricing.py",
+    "/app/frontend/src/pages/admin/AdminPricingTab.jsx"
+  ],
+  "success_rate": {"backend": "100% (7/7 pytest)", "frontend": "100% (library stats + admin CRUD + paywall render)"},
+  "test_credentials": "admin / VocalFitness2026! (from /app/memory/test_credentials.md)",
+  "seed_data_creation": "No permanent seed data. Test mutated the monthly tier to €22 via pytest and to €21 via UI, then restored the original tiers in the same run. Post-test state: monthly=€19, annual=€149 (defaults).",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Iteration 42 acceptance criteria all satisfied. Pytest at /app/backend/tests/test_lms_pricing.py can be re-run for regression: `python -m pytest backend/tests/test_lms_pricing.py -v`. The one bug found was a wrong URL in AdminPricingTab.jsx (PUT /api/lms/pricing instead of /api/admin/lms/pricing) — fixed by test agent. Backend pricing endpoints are stable at GET /api/lms/pricing (public) and PUT /api/admin/lms/pricing (admin JWT required). Preview has 0 published phoneme cards — library-stats and paywall card-count both correctly render 0/fallback text.",
+  "rca of the issue": "AdminPricingTab.jsx PUT URL was missing the '/admin' segment. Reproduction: open /admin as admin, click Prezzi tab, click Salva → console shows 405 Method Not Allowed on /api/lms/pricing (the GET route only). Fix: change PUT target to '/api/admin/lms/pricing'. Verified fix: monthly price €19 → €21 persists across reload, then restored to €19."
+}

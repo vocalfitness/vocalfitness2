@@ -21,13 +21,16 @@ import { BACKEND_URL } from '../lib/backend';
  */
 
 const BENEFITS = [
-  { icon: BookOpen,    title: 'Tutte le 20+ phoneme card', desc: 'Vocali, dittonghi e consonanti — sezione sagittale, hotspot anatomici, audio per ogni esempio.' },
+  { icon: BookOpen,    title: 'Tutte le phoneme card complete', desc: 'Vocali, dittonghi e consonanti — sezione sagittale, hotspot anatomici, audio per ogni esempio.' },
   { icon: Volume2,     title: 'Audio del Prof. Dapper',     desc: 'Ogni parola e frase registrata con la voce ufficiale del docente, US e UK.' },
   { icon: GraduationCap, title: 'Laboratorio Pink Trombone',desc: 'Vocal tract sintetizzatore live integrato in ogni card per esercitare la postura articolatoria.' },
   { icon: Sparkles,    title: 'Aggiornamenti continui',     desc: 'Nuove card sbloccate ogni mese — il catalogo cresce automaticamente.' },
 ];
 
-const TIERS = [
+// Fallback tiers — used ONLY if the content-store fetch fails, so the paywall
+// always renders. The live source of truth is GET /api/lms/pricing (editable
+// from the admin panel without a redeploy).
+const DEFAULT_TIERS = [
   {
     id: 'monthly',
     label: 'Mensile',
@@ -36,6 +39,7 @@ const TIERS = [
     sub: 'Rinnovo automatico, disdici quando vuoi',
     cta: 'Inizia',
     highlight: false,
+    badge: '',
   },
   {
     id: 'annual',
@@ -62,6 +66,39 @@ const LMSPremiumPaywall = ({
   const [status, setStatus] = useState('idle'); // idle | sending | sent | error
   const [errorMsg, setErrorMsg] = useState('');
   const [selectedTier, setSelectedTier] = useState('annual');
+  // Content-store driven: pricing tiers + published-card count. Both derive
+  // from the backend so numbers stay consistent with the Library and can be
+  // edited without a redeploy.
+  const [tiers, setTiers] = useState(DEFAULT_TIERS);
+  const [publishedCount, setPublishedCount] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const [pricingRes, phonemesRes] = await Promise.all([
+          fetch(`${BACKEND_URL}/api/lms/pricing`),
+          fetch(`${BACKEND_URL}/api/phonemes`),
+        ]);
+        if (pricingRes.ok) {
+          const data = await pricingRes.json();
+          if (!cancelled && Array.isArray(data.tiers) && data.tiers.length) {
+            setTiers(data.tiers);
+            if (!data.tiers.some((t) => t.id === 'annual')) {
+              setSelectedTier(data.tiers[data.tiers.length - 1].id);
+            }
+          }
+        }
+        if (phonemesRes.ok) {
+          const list = await phonemesRes.json();
+          if (!cancelled && Array.isArray(list)) setPublishedCount(list.length);
+        }
+      } catch { /* keep defaults; paywall must always render */ }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  const selected = tiers.find((t) => t.id === selectedTier) || tiers[0];
 
   // Lock scroll while modal is open
   useEffect(() => {
@@ -180,7 +217,9 @@ const LMSPremiumPaywall = ({
                     <b.icon className="w-5 h-5 text-cyan-300" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-white font-bold text-sm mb-0.5">{b.title}</p>
+                    <p className="text-white font-bold text-sm mb-0.5" data-testid={i === 0 ? 'lms-paywall-card-count' : undefined}>
+                      {i === 0 && publishedCount ? `Tutte le ${publishedCount} phoneme card` : b.title}
+                    </p>
                     <p className="text-slate-400 text-xs leading-relaxed">{b.desc}</p>
                   </div>
                 </div>
@@ -189,7 +228,7 @@ const LMSPremiumPaywall = ({
 
             {/* Tier selector */}
             <div className="grid md:grid-cols-2 gap-3 mb-8" data-testid="lms-paywall-tiers">
-              {TIERS.map((t) => {
+              {tiers.map((t) => {
                 const active = selectedTier === t.id;
                 return (
                   <button
@@ -232,7 +271,7 @@ const LMSPremiumPaywall = ({
                 <div>
                   <p className="font-bold text-emerald-200">Richiesta ricevuta!</p>
                   <p className="text-sm text-emerald-100/80 mt-1">
-                    Ti contatteremo a <span className="font-semibold text-white">{email}</span> entro 24 ore per attivare l&rsquo;accesso premium e indirizzarti al pagamento (€{selectedTier === 'annual' ? '149/anno' : '19/mese'}).
+                    Ti contatteremo a <span className="font-semibold text-white">{email}</span> entro 24 ore per attivare l&rsquo;accesso premium e indirizzarti al pagamento ({selected?.price}{selected?.period}).
                   </p>
                   {variant === 'modal' && onClose && (
                     <button type="button" onClick={onClose} className="mt-3 text-xs font-bold text-emerald-300 hover:text-white underline underline-offset-2">
@@ -278,7 +317,7 @@ const LMSPremiumPaywall = ({
                   {status === 'sending' ? 'Invio in corso…' : (
                     <>
                       <Crown className="w-5 h-5" />
-                      Sblocca con il piano {selectedTier === 'annual' ? 'Annuale' : 'Mensile'}
+                      Sblocca con il piano {selected?.label || (selectedTier === 'annual' ? 'Annuale' : 'Mensile')}
                       <ArrowRight className="w-4 h-4" />
                     </>
                   )}
