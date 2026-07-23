@@ -1,16 +1,20 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import { Button } from '../../components/ui/button';
-import { Save, RefreshCw, Tag } from 'lucide-react';
+import { Save, RefreshCw, Tag, FlaskConical, Rocket } from 'lucide-react';
 
 /**
  * LMS Premium pricing editor — content-store driven (no redeploy needed).
- * Reads/writes GET/PUT /api/lms/pricing. The paywall consumes the same source,
- * so edits here go live immediately without touching code.
+ * Holds BOTH sandbox and live PayPal credentials + an `environment` switch.
+ * Reads the raw config from GET /api/admin/lms/pricing and writes it back via
+ * PUT. The public paywall consumes only the resolved active set from
+ * GET /api/lms/pricing, so switching environment here is instant.
  */
 export const AdminPricingTab = ({ backendUrl, token, showToast }) => {
   const [tiers, setTiers] = useState([]);
-  const [clientId, setClientId] = useState('');
+  const [environment, setEnvironment] = useState('sandbox');
+  const [clientIdLive, setClientIdLive] = useState('');
+  const [clientIdSandbox, setClientIdSandbox] = useState('');
   const [paywallEnabled, setPaywallEnabled] = useState(true);
   const [subs, setSubs] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -19,16 +23,20 @@ export const AdminPricingTab = ({ backendUrl, token, showToast }) => {
   const fetchPricing = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await axios.get(`${backendUrl}/api/lms/pricing`);
+      const res = await axios.get(`${backendUrl}/api/admin/lms/pricing`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
       setTiers(res.data.tiers || []);
-      setClientId(res.data.client_id || '');
+      setEnvironment(res.data.environment || 'sandbox');
+      setClientIdLive(res.data.client_id_live || '');
+      setClientIdSandbox(res.data.client_id_sandbox || '');
       setPaywallEnabled(res.data.paywall_enabled !== false);
     } catch (e) {
       showToast?.('Errore nel caricamento dei prezzi', 'error');
     } finally {
       setLoading(false);
     }
-  }, [backendUrl, showToast]);
+  }, [backendUrl, token, showToast]);
 
   const fetchSubs = useCallback(async () => {
     try {
@@ -50,10 +58,16 @@ export const AdminPricingTab = ({ backendUrl, token, showToast }) => {
     try {
       await axios.put(
         `${backendUrl}/api/admin/lms/pricing`,
-        { tiers, client_id: clientId, paywall_enabled: paywallEnabled },
+        {
+          tiers,
+          environment,
+          client_id_live: clientIdLive,
+          client_id_sandbox: clientIdSandbox,
+          paywall_enabled: paywallEnabled,
+        },
         { headers: { Authorization: `Bearer ${token}` } },
       );
-      showToast?.('Prezzi salvati — visibili subito nel paywall', 'success');
+      showToast?.(`Salvato — paywall in modalità ${environment.toUpperCase()}`, 'success');
     } catch (e) {
       showToast?.(e?.response?.data?.detail || 'Salvataggio fallito', 'error');
     } finally {
@@ -68,8 +82,9 @@ export const AdminPricingTab = ({ backendUrl, token, showToast }) => {
     { key: 'sub', label: 'Sottotitolo', ph: 'Rinnovo automatico…' },
     { key: 'cta', label: 'Testo bottone', ph: 'Inizia' },
     { key: 'badge', label: 'Badge (opzionale)', ph: 'Più scelto' },
-    { key: 'plan_id', label: 'PayPal Plan ID', ph: 'P-XXXXXXXX' },
   ];
+
+  const isSandbox = environment === 'sandbox';
 
   return (
     <div className="space-y-6" data-testid="admin-pricing-tab">
@@ -92,6 +107,66 @@ export const AdminPricingTab = ({ backendUrl, token, showToast }) => {
         Modifica i piani mostrati nel paywall. Le modifiche sono immediate, senza rideploy.
       </p>
 
+      {/* PayPal environment switch — sandbox (test) vs live (reale) */}
+      <div className="rounded-xl border border-slate-700 bg-slate-800/50 p-4 space-y-3" data-testid="admin-pricing-env">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <p className="text-white font-bold text-sm">Ambiente PayPal</p>
+            <p className="text-xs text-slate-400">Sandbox = test senza addebiti reali · Live = pagamenti veri. Passa a Live solo prima del deploy.</p>
+          </div>
+          <div className="flex rounded-lg overflow-hidden border border-slate-600" role="group">
+            <button
+              type="button"
+              onClick={() => setEnvironment('sandbox')}
+              data-testid="admin-pricing-env-sandbox"
+              className={`px-3 py-2 text-xs font-bold flex items-center gap-1.5 transition-colors ${isSandbox ? 'bg-amber-500 text-slate-900' : 'bg-slate-900/60 text-slate-400 hover:text-white'}`}
+            >
+              <FlaskConical className="w-3.5 h-3.5" /> Sandbox
+            </button>
+            <button
+              type="button"
+              onClick={() => setEnvironment('live')}
+              data-testid="admin-pricing-env-live"
+              className={`px-3 py-2 text-xs font-bold flex items-center gap-1.5 transition-colors ${!isSandbox ? 'bg-emerald-500 text-slate-900' : 'bg-slate-900/60 text-slate-400 hover:text-white'}`}
+            >
+              <Rocket className="w-3.5 h-3.5" /> Live
+            </button>
+          </div>
+        </div>
+        <div className="text-[11px] font-bold uppercase tracking-wider">
+          Attivo:{' '}
+          <span className={isSandbox ? 'text-amber-300' : 'text-emerald-300'} data-testid="admin-pricing-env-active">
+            {environment}
+          </span>
+        </div>
+      </div>
+
+      {/* PayPal client-ids (public) — one per environment */}
+      <div className="grid md:grid-cols-2 gap-4">
+        <label className={`block rounded-xl border p-4 ${isSandbox ? 'border-amber-500/50 bg-amber-500/5' : 'border-slate-700 bg-slate-800/50'}`}>
+          <span className="text-[11px] uppercase tracking-wider text-amber-300 font-semibold flex items-center gap-1.5"><FlaskConical className="w-3.5 h-3.5" /> Client ID Sandbox</span>
+          <input
+            type="text"
+            value={clientIdSandbox}
+            placeholder="Client ID app sandbox"
+            onChange={(e) => setClientIdSandbox(e.target.value)}
+            className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-600 bg-slate-900/60 text-white placeholder:text-slate-500 focus:border-amber-400 outline-none font-mono text-xs"
+            data-testid="admin-pricing-client-id-sandbox"
+          />
+        </label>
+        <label className={`block rounded-xl border p-4 ${!isSandbox ? 'border-emerald-500/50 bg-emerald-500/5' : 'border-slate-700 bg-slate-800/50'}`}>
+          <span className="text-[11px] uppercase tracking-wider text-emerald-300 font-semibold flex items-center gap-1.5"><Rocket className="w-3.5 h-3.5" /> Client ID Live</span>
+          <input
+            type="text"
+            value={clientIdLive}
+            placeholder="Client ID app live"
+            onChange={(e) => setClientIdLive(e.target.value)}
+            className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-600 bg-slate-900/60 text-white placeholder:text-slate-500 focus:border-emerald-400 outline-none font-mono text-xs"
+            data-testid="admin-pricing-client-id-live"
+          />
+        </label>
+      </div>
+
       {/* Publish / hide paywall kill switch */}
       <div className="flex items-center justify-between gap-4 rounded-xl border border-slate-700 bg-slate-800/50 p-4" data-testid="admin-paywall-toggle-row">
         <div>
@@ -109,19 +184,7 @@ export const AdminPricingTab = ({ backendUrl, token, showToast }) => {
         </button>
       </div>
 
-      {/* PayPal client-id (public) */}
-      <label className="block rounded-xl border border-slate-700 bg-slate-800/50 p-4">
-        <span className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">PayPal Client ID (pubblico)</span>
-        <input
-          type="text"
-          value={clientId}
-          placeholder="Client ID PayPal"
-          onChange={(e) => setClientId(e.target.value)}
-          className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-600 bg-slate-900/60 text-white placeholder:text-slate-500 focus:border-orange-400 outline-none font-mono text-xs"
-          data-testid="admin-pricing-client-id"
-        />
-      </label>
-
+      {/* Tiers editor — includes a Plan ID field per environment */}
       <div className="grid md:grid-cols-2 gap-4">
         {tiers.map((t, idx) => (
           <div key={t.id || idx} className="rounded-xl border border-slate-700 bg-slate-800/50 p-5 space-y-3" data-testid={`admin-pricing-tier-${t.id || idx}`}>
@@ -139,6 +202,28 @@ export const AdminPricingTab = ({ backendUrl, token, showToast }) => {
                 />
               </label>
             ))}
+            <label className="block">
+              <span className="text-[11px] uppercase tracking-wider text-amber-300 font-semibold flex items-center gap-1.5"><FlaskConical className="w-3.5 h-3.5" /> Plan ID Sandbox</span>
+              <input
+                type="text"
+                value={t.plan_id_sandbox ?? ''}
+                placeholder="P-XXXX (sandbox)"
+                onChange={(e) => updateField(idx, 'plan_id_sandbox', e.target.value)}
+                className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-600 bg-slate-900/60 text-white placeholder:text-slate-500 focus:border-amber-400 outline-none font-mono text-xs"
+                data-testid={`admin-pricing-${t.id || idx}-plan_id_sandbox`}
+              />
+            </label>
+            <label className="block">
+              <span className="text-[11px] uppercase tracking-wider text-emerald-300 font-semibold flex items-center gap-1.5"><Rocket className="w-3.5 h-3.5" /> Plan ID Live</span>
+              <input
+                type="text"
+                value={t.plan_id_live ?? ''}
+                placeholder="P-XXXX (live)"
+                onChange={(e) => updateField(idx, 'plan_id_live', e.target.value)}
+                className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-600 bg-slate-900/60 text-white placeholder:text-slate-500 focus:border-emerald-400 outline-none font-mono text-xs"
+                data-testid={`admin-pricing-${t.id || idx}-plan_id_live`}
+              />
+            </label>
             <label className="flex items-center gap-2 pt-1">
               <input
                 type="checkbox"

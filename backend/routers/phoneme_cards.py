@@ -2814,39 +2814,79 @@ def build_phoneme_cards_router(db, get_admin_user, get_optional_admin_user=None)
 
     # ------------------------------------------------------------------ #
     # LMS Premium pricing + PayPal Subscriptions — editable content store #
-    # Single source of truth for the paywall: tiers, prices, PayPal        #
-    # client-id + per-tier plan_id, and a publish/hide toggle. All tunable  #
-    # from the admin panel (PUT) without a redeploy.                        #
-    # No PayPal server secret / webhooks here: onApprove just persists the  #
-    # subscriptionID for MANUAL activation (next milestone).                #
+    # Holds BOTH sandbox and live PayPal credentials + an `environment`    #
+    # switch. The public GET returns only the ACTIVE set (resolved         #
+    # client_id + per-tier plan_id) so the frontend never changes; the     #
+    # admin GET/PUT expose the full raw config for editing. Switch to      #
+    # sandbox for testing (no real charges), flip to live before deploy.   #
+    # No PayPal server secret / webhooks: onApprove persists the           #
+    # subscriptionID for MANUAL activation.                                #
     # ------------------------------------------------------------------ #
-    _DEFAULT_PAYPAL_CLIENT_ID = (
+    _DEFAULT_CLIENT_ID_LIVE = (
         "BAAmbrHajo8NR0g7VF0IYadsBZ9cTKAjZkOZbv6XY7ZETFEXMhvhRMhycnjQU0G28LdL5RFXgyIoNOQxh4"
     )
-    _DEFAULT_PRICING_TIERS = [
+    _DEFAULT_TIERS_RAW = [
         {"id": "monthly", "label": "Mensile", "price": "€19", "period": "/ mese",
          "sub": "Rinnovo automatico, disdici quando vuoi", "cta": "Inizia",
-         "highlight": False, "badge": "", "plan_id": "P-7SD911246B519354CNJREW6Q"},
+         "highlight": False, "badge": "",
+         "plan_id_live": "P-7SD911246B519354CNJREW6Q", "plan_id_sandbox": ""},
         {"id": "annual", "label": "Annuale", "price": "€149", "period": "/ anno",
          "sub": "Equivalente a €12,40/mese · 35% di sconto", "cta": "Risparmia 35%",
-         "highlight": True, "badge": "Più scelto", "plan_id": "P-9YW96741NT322494JNJRE3KQ"},
+         "highlight": True, "badge": "Più scelto",
+         "plan_id_live": "P-9YW96741NT322494JNJRE3KQ", "plan_id_sandbox": ""},
     ]
 
-    def _pricing_payload(doc: Optional[dict]) -> Dict[str, Any]:
+    def _raw_pricing(doc: Optional[dict]) -> Dict[str, Any]:
+        """Full config for admin editing (both environments)."""
         doc = doc or {}
         tiers = doc.get("tiers")
         if not isinstance(tiers, list) or not tiers:
-            tiers = _DEFAULT_PRICING_TIERS
+            tiers = _DEFAULT_TIERS_RAW
+        else:
+            # Back-compat: migrate legacy single `plan_id` → live slot
+            for t in tiers:
+                if "plan_id" in t and "plan_id_live" not in t:
+                    t["plan_id_live"] = t.get("plan_id") or ""
+                t.setdefault("plan_id_live", "")
+                t.setdefault("plan_id_sandbox", "")
         return {
-            "client_id": doc.get("client_id") or _DEFAULT_PAYPAL_CLIENT_ID,
+            "environment": doc.get("environment") or "sandbox",
             "paywall_enabled": bool(doc.get("paywall_enabled", True)),
+            "client_id_live": doc.get("client_id_live") or _DEFAULT_CLIENT_ID_LIVE,
+            "client_id_sandbox": doc.get("client_id_sandbox") or "",
+            "tiers": tiers,
+        }
+
+    def _resolved_pricing(doc: Optional[dict]) -> Dict[str, Any]:
+        """Active-environment view consumed by the public paywall."""
+        raw = _raw_pricing(doc)
+        env = raw["environment"] if raw["environment"] in ("sandbox", "live") else "sandbox"
+        client_id = raw["client_id_sandbox"] if env == "sandbox" else raw["client_id_live"]
+        tiers = []
+        for t in raw["tiers"]:
+            plan_id = t.get("plan_id_sandbox") if env == "sandbox" else t.get("plan_id_live")
+            tiers.append({
+                "id": t.get("id"), "label": t.get("label"), "price": t.get("price"),
+                "period": t.get("period"), "sub": t.get("sub"), "cta": t.get("cta"),
+                "highlight": bool(t.get("highlight")), "badge": t.get("badge") or "",
+                "plan_id": plan_id or "",
+            })
+        return {
+            "environment": env,
+            "paywall_enabled": raw["paywall_enabled"],
+            "client_id": client_id or "",
             "tiers": tiers,
         }
 
     @router.get("/lms/pricing")
     async def get_lms_pricing():
         doc = await db.lms_config.find_one({"key": "pricing"}, {"_id": 0})
-        return _pricing_payload(doc)
+        return _resolved_pricing(doc)
+
+    @router.get("/admin/lms/pricing")
+    async def get_lms_pricing_admin(admin: dict = Depends(get_admin_user)):
+        doc = await db.lms_config.find_one({"key": "pricing"}, {"_id": 0})
+        return _raw_pricing(doc)
 
     @router.put("/admin/lms/pricing")
     async def set_lms_pricing(
@@ -2857,21 +2897,27 @@ def build_phoneme_cards_router(db, get_admin_user, get_optional_admin_user=None)
         tiers = payload.get("tiers")
         if not isinstance(tiers, list) or not tiers:
             raise HTTPException(status_code=422, detail="tiers deve essere una lista non vuota")
+        env = payload.get("environment")
+        if env not in ("sandbox", "live"):
+            env = "sandbox"
         update = {
             "key": "pricing",
+            "environment": env,
             "tiers": tiers,
             "paywall_enabled": bool(payload.get("paywall_enabled", True)),
             "updatedAt": _now_iso(),
             "updatedBy": (admin or {}).get("username"),
         }
-        # client_id is optional on update — keep existing / default if omitted
-        if payload.get("client_id"):
-            update["client_id"] = payload["client_id"]
+        # client-ids optional on update — keep existing/default if omitted
+        if "client_id_live" in payload:
+            update["client_id_live"] = payload.get("client_id_live") or ""
+        if "client_id_sandbox" in payload:
+            update["client_id_sandbox"] = payload.get("client_id_sandbox") or ""
         await db.lms_config.update_one(
             {"key": "pricing"}, {"$set": update}, upsert=True,
         )
         doc = await db.lms_config.find_one({"key": "pricing"}, {"_id": 0})
-        return _pricing_payload(doc)
+        return _raw_pricing(doc)
 
     # ---- Lead capture BEFORE opening PayPal (contact saved even if the
     #      payment is cancelled/fails). Mirrors the level-test consent audit. #

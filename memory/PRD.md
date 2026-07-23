@@ -10,6 +10,16 @@ VocalFitness è un sito web per un servizio di formazione Business English per p
 4. **Admin** - Gestore del sito che può creare utenti e gestire contenuti
 
 
+### 23/07/2026 · LMS · PayPal sandbox↔live switch da config (FATTO e VERIFICATO via curl+screenshot)
+
+- La config `lms_config {key:"pricing"}` ora tiene ENTRAMBI i set di credenziali: `client_id_sandbox` / `client_id_live` e per ogni tier `plan_id_sandbox` / `plan_id_live`, più un flag `environment` ('sandbox'|'live'). Default: `environment='sandbox'`, live pre-popolato con le credenziali fornite dall'utente, sandbox vuoto (da inserire).
+- `GET /api/lms/pricing` (pubblico) restituisce SOLO il set attivo risolto (`client_id` + `tiers[].plan_id`) → il frontend paywall non cambia. `GET /api/admin/lms/pricing` (admin) restituisce la config raw (entrambi gli ambienti) per l'editing; `PUT` salva tutto. Back-compat: legacy `plan_id` → migrato in `plan_id_live`.
+- Tab admin "Prezzi": selettore ambiente Sandbox/Live (testid admin-pricing-env-sandbox/-live, indicatore admin-pricing-env-active), due campi Client ID, due Plan ID per tier. Il paywall SDK PayPal usa sandbox vs live automaticamente in base al client-id fornito.
+- Sicurezza test: default sandbox con creds vuote → il paywall non renderizza il bottone (nessun addebito reale) finché l'utente non incolla le credenziali sandbox.
+- Script helper `/app/scripts/create_paypal_sandbox_plans.sh` per creare Prodotto + 2 piani sandbox (€19/€149) via API e ottenere i Plan ID.
+- NESSUN secret PayPal salvato nell'app (no webhook; attivazione manuale).
+
+
 ### 23/07/2026 · LMS · Library — 4 fix stati tile + badge dialetto + inventario (FATTO e VERIFICATO ✅ testing_agent iter 44)
 
 - **#1 (inventario)**: riga `library-inventory-note` rietichettata "**Inventario sistema fonetico · 44 RP · 39 US**" + parentetica, chiaramente distinta da "N card complete" (conteggio dinamico DB, invariato).

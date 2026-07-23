@@ -402,7 +402,7 @@ const LMSPremiumPaywall = ({
                       />
                     </PayPalScriptProvider>
                   ) : (
-                    <div className="text-xs text-slate-500">Caricamento pagamento…</div>
+                    <div className="text-xs text-slate-500" data-testid="lms-paywall-paypal-unconfigured">Caricamento del metodo di pagamento…</div>
                   )}
                 </div>
               </>
