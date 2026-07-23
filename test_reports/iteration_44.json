@@ -1,0 +1,26 @@
+{
+  "summary": "Iteration 44 — Phoneme Library (/lms/phonemes) regression pass on the four fixes: (1) inventory note relabelled 'Inventario sistema fonetico · 44 RP · 39 US' with clarifying parenthetical (data-testid library-inventory-note); (2) dual-state removed — locked cards no longer show green 'disponibile' pill; (3) 'in preparazione' state fully removed from the page; (4) mono-dialect (RP-only) tiles render RP IPA (not the US rhotic) and click opens the educational dialect dialog (not paywall). Verified anon persona in preview (0 published cards, so only FOOT is openable). All 4 fixes confirmed. Header dynamic counts read 0/0/0/0 (unchanged behavior). No React runtime crash on the library page in either dialect view.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "PhonemeLibraryPage.jsx PublishedCard: displayIpa override for mono-dialect entries is correct — when dialectScope is 'RP-only' it uses entry.ipa (RP symbol) regardless of the toggle, and ipaUS is preserved for the mono-dialect dialog. Verified o-lot=/ɒ/, ie-near=/ɪə/, ee-square=/eə/, ue-cure=/ʊə/ under US toggle; forbidden US rhotic symbols (/ɑ/, /ɪr/, /ɛr/, /ʊr/) NOT rendered on the tiles.",
+    "Click routing in PublishedCard handleClick correctly branches: dialectMismatch → onDialectMismatchClick (dialog), locked → onLockedClick (paywall), open → Link navigation. Verified NEAR opens phoneme-library-dialect-dialog with /ɪə/ in title; FLEECE/schwa/TRAP each open lms-paywall.",
+    "Status pill logic on locked tiles now correctly hides the green 'disponibile' pill and shows only the amber Lock+group label — no dual state observed. Footer shows 'Sblocca' with lock icon on locked cards; 'Dettaglio dialetto' on mono-dialect cards; ListenButton only on openable cards with audio.",
+    "'in preparazione' string fully removed from the JSX (grep-verified) — no residual copy anywhere on the page.",
+    "MINOR (pre-existing, carried from iter42/43, NOT introduced this iteration): PhonemeCardPage.jsx still nests <button data-testid='phoneme-audio-play'> inside <button data-testid='phoneme-word-0'> — React DOM hydration warning fires after navigating to /lms/phoneme/u-foot. Non-blocking, only surfaces on the card page, not the library."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped per request)", "frontend": "100% (6/6 acceptance criteria)"},
+  "test_credentials": "Anonymous (no login) — matches persona requested",
+  "seed_data_creation": "None. No mutations made.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Iteration 44 phoneme library regression complete. All four fixes verified via Playwright at REACT_APP_BACKEND_URL. Preview state unchanged: 0 published phoneme cards, so only u-foot is openable, all other tiles are premium-locked and open lms-paywall on click; o-lot / ie-near / ee-square / ue-cure are RP-only mono-dialect tiles that open phoneme-library-dialect-dialog. Header dynamic counts (library-stat-*) all read 0. Only outstanding minor issue (pre-existing since iter42) is the button-in-button hydration warning on PhonemeCardPage.jsx — not blocking, not in scope of this iteration.",
+  "rca of the issue": "No blocking issues. All four fixes behave exactly as specified: (a) library-inventory-note renders 'Inventario sistema fonetico · 44 RP · 39 US' + clarifying parenthetical (CSS uppercase transform on the label, content correct); (b) no 'disponibile' pill on locked tiles (checked FLEECE — top pill reads 'VOCALI' with amber lock icon only); (c) 'in preparazione' string absent from body innerText; (d) mono-dialect tiles under US toggle render RP IPA symbols (/ɒ/, /ɪə/, /eə/, /ʊə/) with 'RP ONLY' badge and open the mono-dialect dialog (title IPA matches tile IPA — verified /ɪə/ for NEAR); locked tiles (FLEECE, schwa, ae-trap) each open lms-paywall which closes cleanly via lms-paywall-close; FOOT (free) navigates to /lms/phoneme/u-foot as expected."
+}

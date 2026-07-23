@@ -100,9 +100,17 @@ const ListenButton = ({ src, label = 'Listen', testId }) => {
 
 // ------- Published mini-card ---------------------------------------------
 const PublishedCard = ({ entry, phoneme, group, dialect, index, locked, dialectMismatch = false, onLockedClick, onDialectMismatchClick }) => {
-  const isoAudio = phoneme.audio?.[dialect]?.isolated || phoneme.audio?.AmE?.isolated;
+  const isoAudio = phoneme?.audio?.[dialect]?.isolated || phoneme?.audio?.AmE?.isolated;
   const isPremium = entry.access === 'premium';
-  const displayIpa = getIpaForDialect(entry, dialect);
+  // Mono-dialect phonemes (RP-only / GA-only) ALWAYS render the symbol of the
+  // dialect they belong to, regardless of the toggle — otherwise the tile would
+  // show a cross-dialect symbol (e.g. US /ɛr/) while the badge says "RP only".
+  // ipaUS is kept in the data (used by the mono-dialect dialog), just not for
+  // the tile symbol here.
+  const isMonoDialect = entry.dialectScope === 'RP-only' || entry.dialectScope === 'GA-only';
+  const displayIpa = isMonoDialect
+    ? (entry.dialectScope === 'GA-only' ? (entry.ipaUS || entry.ipa) : entry.ipa)
+    : getIpaForDialect(entry, dialect);
   const altIpa = (dialect === 'AmE' && entry.ipa !== displayIpa) ? entry.ipa
                 : (dialect === 'RP'  && entry.ipaUS && entry.ipaUS !== displayIpa) ? entry.ipaUS
                 : null;
@@ -145,12 +153,22 @@ const PublishedCard = ({ entry, phoneme, group, dialect, index, locked, dialectM
         <div className="absolute inset-0 rounded-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-500"
              style={{ background: 'radial-gradient(circle at 30% 0%, rgba(251,146,60,0.18) 0%, transparent 60%)' }} />
 
-        {/* Top row: status pill + access label */}
+        {/* Top row: status pill (reflects open/locked/mono-dialect) + access label */}
         <div className="flex items-start justify-between gap-3 relative z-10">
-          <span className={`inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.18em] font-bold ${group.accent}`}>
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
-            disponibile · {group.label}
-          </span>
+          {dialectMismatch ? (
+            <span className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.18em] font-bold text-slate-400">
+              mono-dialetto · {group.label}
+            </span>
+          ) : locked ? (
+            <span className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.18em] font-bold text-amber-300/80">
+              <Lock className="w-3 h-3" /> {group.label}
+            </span>
+          ) : (
+            <span className={`inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.18em] font-bold ${group.accent}`}>
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
+              disponibile · {group.label}
+            </span>
+          )}
           <div className="flex items-center gap-1.5 flex-wrap justify-end">
             <DialectOnlyBadge entry={entry} />
             {isPremium ? (
@@ -184,9 +202,9 @@ const PublishedCard = ({ entry, phoneme, group, dialect, index, locked, dialectM
           </p>
           <p className="mt-2 text-xs uppercase tracking-[0.22em] text-slate-400 font-semibold">
             {entry.subtitle}
-            {(entry.subgroup || phoneme.subcategory) && (
+            {(entry.subgroup || phoneme?.subcategory) && (
               <span className="ml-2 text-slate-500 normal-case tracking-normal text-[11px]">
-                · {(entry.subgroup || phoneme.subcategory).replace(/-/g, ' ')}
+                · {(entry.subgroup || phoneme?.subcategory).replace(/-/g, ' ')}
               </span>
             )}
           </p>
@@ -209,90 +227,34 @@ const PublishedCard = ({ entry, phoneme, group, dialect, index, locked, dialectM
         {/* Footer row */}
         <div className="flex items-center justify-between gap-3 relative z-10">
           <span className="text-xs text-slate-400">
-            {phoneme.commonWords?.length || 0} parole · {phoneme.exampleSentences?.length || 0} frasi
+            {phoneme
+              ? `${phoneme.commonWords?.length || 0} parole · ${phoneme.exampleSentences?.length || 0} frasi`
+              : 'Scheda premium completa'}
           </span>
           {locked ? (
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-300">
               <Lock className="w-3.5 h-3.5" />
               Sblocca
             </span>
-          ) : (
+          ) : dialectMismatch ? (
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400">
+              <Globe className="w-3.5 h-3.5" />
+              Dettaglio dialetto
+            </span>
+          ) : (phoneme && isoAudio) ? (
             <ListenButton
               src={isoAudio}
               label={`Ascolta /${phoneme.ipa}/ ${dialect === 'AmE' ? 'in americano' : 'in britannico'}`}
               testId={`phoneme-library-listen-${entry.id}`}
             />
+          ) : (
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-300">
+              Apri
+            </span>
           )}
         </div>
       </div>
     </Link>
-  );
-};
-
-// ------- Locked placeholder card -----------------------------------------
-const LockedCard = ({ entry, group, dialect, index, dialectMismatch = false, onDialectMismatchClick }) => {
-  const displayIpa = getIpaForDialect(entry, dialect);
-  const altIpa = (dialect === 'AmE' && entry.ipa && entry.ipa !== displayIpa) ? entry.ipa
-                : (dialect === 'RP'  && entry.ipaUS && entry.ipaUS !== displayIpa) ? entry.ipaUS
-                : null;
-  const mergedNote = (dialect === 'AmE' && entry.mergedInUS) ? 'merged with PALM /ɑ/ in GA'
-                    : (dialect === 'RP'  && entry.mergedInUK) ? 'merged in RP'
-                    : null;
-  return (
-    <div
-      className={`relative block ${dialectMismatch ? 'cursor-pointer' : 'cursor-not-allowed'}`}
-      data-testid={`phoneme-library-locked-${entry.id}`}
-      data-dialect-mismatch={dialectMismatch ? 'true' : 'false'}
-      onClick={() => { if (dialectMismatch) onDialectMismatchClick?.(entry); }}
-      style={{ animationDelay: `${index * 60}ms` }}
-    >
-      <div className={`relative h-full rounded-3xl border border-dashed ${group.border} bg-slate-900/40 backdrop-blur-sm p-6 overflow-hidden opacity-75 transition-opacity hover:opacity-95`}>
-        <div className="flex items-start justify-between gap-3">
-          <span className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.18em] font-bold text-slate-500">
-            <Lock className="w-3 h-3" />
-            in preparazione · {group.label}
-          </span>
-          <div className="flex items-center gap-1.5 flex-wrap justify-end">
-            <DialectOnlyBadge entry={entry} />
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-800/60 border border-slate-700 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              <Crown className="w-3 h-3" />
-              Premium
-            </span>
-          </div>
-        </div>
-        <p className="mt-6 mb-1 text-5xl md:text-6xl font-black text-slate-400 leading-none tracking-tight">
-          /{displayIpa}/
-        </p>
-        <p className="mt-2 mb-1 text-xs uppercase tracking-[0.22em] text-slate-500 font-semibold">
-          {entry.subtitle}
-          {entry.subgroup && (
-            <span className="ml-2 text-slate-600 normal-case tracking-normal text-[11px]">
-              · {entry.subgroup.replace(/-/g, ' ')}
-            </span>
-          )}
-        </p>
-        {altIpa && (
-          <p className="mb-2 text-[10px] uppercase tracking-widest text-slate-600">
-            {dialect === 'AmE' ? 'RP' : 'US'}: <span className="font-mono text-slate-500">/{altIpa}/</span>
-          </p>
-        )}
-        {mergedNote && (
-          <p className="mb-4 text-[10px] uppercase tracking-widest text-amber-700/70 font-semibold">
-            ⚠ {mergedNote}
-          </p>
-        )}
-        {entry.manner && (
-          <p className="mb-3 text-[11px] text-slate-500 leading-snug italic">
-            {entry.manner}
-          </p>
-        )}
-        <div className="flex flex-wrap gap-1.5">
-          {(entry.words || []).map((w, i) => (
-            <span key={i} className="px-2.5 py-1 rounded-full bg-slate-900/30 border border-slate-800 text-xs text-slate-500">{w}</span>
-          ))}
-        </div>
-      </div>
-    </div>
   );
 };
 
@@ -503,7 +465,8 @@ const PhonemeLibraryPage = () => {
           </div>
 
           <p className="mt-6 text-[11px] uppercase tracking-[0.22em] text-slate-500" data-testid="library-inventory-note">
-            Sistema fonetico di riferimento · UK RP: {stats.rp} segmenti · US GA: {stats.ga} segmenti
+            <span className="text-slate-400 font-bold">Inventario sistema fonetico</span> · {stats.rp} RP · {stats.ga} US
+            <span className="ml-2 normal-case tracking-normal text-slate-600">(fonemi totali della lingua — distinto dalle card complete acquistabili qui sopra)</span>
           </p>
         </div>
       </section>
@@ -594,43 +557,28 @@ const PhonemeLibraryPage = () => {
           {filtered.map((entry, i) => {
             const group = GROUPS.find(g => g.id === entry.group) || GROUPS[0];
             // §DIALECT FACT-CHECK — grey-out cards that only exist in the
-            // OTHER accent, so students studying one accent see immediately
-            // which sounds belong to a different inventory. We keep the
-            // card visible (rather than filtering it out) to preserve the
-            // educational context: "these phonemes exist, just not in
-            // your accent".
+            // OTHER accent (mono-dialect). Kept visible + clickable to open
+            // the educational mono-dialect dialog.
             const scope = entry.dialectScope;
             const dialectMismatch = (
               (scope === 'RP-only' && dialect === 'AmE') ||
               (scope === 'GA-only' && dialect === 'RP')
             );
             const wrapperCls = `lib-card-enter h-full ${dialectMismatch ? 'lib-card-dialect-mute' : ''}`;
-            if (entry.status === 'published') {
-              // Prefer live DB card (published via CMS) over the frozen static PHONEMES map
-              const phoneme = dbPhonemes[entry.id] || PHONEMES[entry.id];
-              if (!phoneme) return null;
-              const locked = entry.access === 'premium' && !isPremium;
-              return (
-                <div
-                  key={entry.id}
-                  className={wrapperCls}
-                  style={{ animationDelay: `${i * 50}ms` }}
-                  data-dialect-mismatch={dialectMismatch ? 'true' : 'false'}
-                >
-                  <PublishedCard
-                    entry={entry}
-                    phoneme={phoneme}
-                    group={group}
-                    dialect={dialect}
-                    index={i}
-                    locked={locked}
-                    dialectMismatch={dialectMismatch}
-                    onLockedClick={handleLockedClick}
-                    onDialectMismatchClick={handleDialectMismatch}
-                  />
-                </div>
-              );
-            }
+
+            // CLIENT VIEW — only two real states (plus mono-dialect):
+            //   OPEN   → free card, OR published in the DB and the user has
+            //            premium access → navigates to the full card.
+            //   LOCKED → everything else → click opens the paywall.
+            // There is NO "in preparazione" state: an unpublished card simply
+            // behaves as a premium-locked tile. The "N card complete" counter
+            // (from /api/phonemes) is the single source for what's openable.
+            const isFree = entry.access !== 'premium';
+            const publishedInDb = !!dbPhonemes[entry.id];
+            const openable = !dialectMismatch && (isFree || (publishedInDb && isPremium));
+            const locked = !openable && !dialectMismatch;
+            const phoneme = dbPhonemes[entry.id] || PHONEMES[entry.id] || null;
+
             return (
               <div
                 key={entry.id}
@@ -638,12 +586,15 @@ const PhonemeLibraryPage = () => {
                 style={{ animationDelay: `${i * 50}ms` }}
                 data-dialect-mismatch={dialectMismatch ? 'true' : 'false'}
               >
-                <LockedCard
+                <PublishedCard
                   entry={entry}
+                  phoneme={phoneme}
                   group={group}
                   dialect={dialect}
                   index={i}
+                  locked={locked}
                   dialectMismatch={dialectMismatch}
+                  onLockedClick={handleLockedClick}
                   onDialectMismatchClick={handleDialectMismatch}
                 />
               </div>
