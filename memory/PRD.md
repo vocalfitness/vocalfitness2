@@ -9,6 +9,15 @@ VocalFitness è un sito web per un servizio di formazione Business English per p
 3. **Cliente pagante** - Utente con accesso all'area riservata
 4. **Admin** - Gestore del sito che può creare utenti e gestire contenuti
 
+
+### 23/07/2026 · LMS · Library/Paywall fonte unica di verità + prezzi editabili — FATTO e VERIFICATO ✅ (testing_agent iter 42, backend 7/7)
+
+- **Problema utente**: conteggi contraddittori tra Library (`/lms/phonemes`, "2 card pubblicate" statiche) e Paywall ("20+" hardcoded), più tile "in produzione" (negativo) e prezzi hardcoded.
+- **Fix 1 — conteggio dinamico unico**: sia Library che Paywall derivano i numeri dalla lunghezza di `GET /api/phonemes` (published:true). NESSUN fallback statico. `PhonemeLibraryPage.jsx` → nuovo `pub` useMemo (total + per-categoria da `dbPhonemes`). Header stats interamente dinamico: `library-stat-complete/vowels/diphthongs/consonants`. Rimossa la tile "in produzione"/"card pubblicate". La riga `library-inventory-note` resta come UNICA riga statica, etichettata "Sistema fonetico di riferimento · UK RP 44 / US GA 39" (inventario linguistico, non catalogo). In preview mostra 0 (zero onesto, come richiesto).
+- **Fix 2 — prezzi nel content store (no redeploy)**: nuovi endpoint `GET /api/lms/pricing` (pubblico, default €19/€149) + `PUT /api/admin/lms/pricing` (admin) in `phoneme_cards.py`, doc `db.lms_config {key:"pricing"}`. `LMSPremiumPaywall.jsx` fetcha pricing + published count; benefit #0 (`lms-paywall-card-count`) = "Tutte le N phoneme card" (fallback "…complete" se N=0). Nuovo tab admin **Prezzi** (`AdminPricingTab.jsx`, `tab-pricing`) per editare i piani senza rideploy.
+- **Placeholder asset opzionali**: verificato che animation/dedicatedVideo/anatomyPhoto già NON generano placeholder "in arrivo" (rendering condizionale già presente). Nessuna azione necessaria.
+- **Bug intercettato dal testing_agent**: PUT del tab admin puntava a `/api/lms/pricing` (405) → corretto a `/api/admin/lms/pricing`. Verificato end-to-end.
+
 ### 21/07/2026 · LEAD MAGNET · Level Test M2.3 — Wiring "Ascolta il Prof." + gate pubblicazione — FATTO e VERIFICATO ✅ (test in BOZZA)
 
 - **Verifica clip (utente ha caricato le 6)**: resolver 6/6 `ready`, URL validi, 6 md5 distinti. **BIRD divergenza confermata oggettivamente** (F3 = marker roticità): RP F3≈2556Hz (non-rotico) vs US F3≈1750Hz (r-colored) → gap −806Hz, inequivocabile. Tutte MP3 (MPEG-1 Layer III) → mobile-safe (iOS Safari + Android Chrome).
