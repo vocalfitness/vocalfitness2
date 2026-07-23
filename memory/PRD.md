@@ -10,6 +10,20 @@ VocalFitness è un sito web per un servizio di formazione Business English per p
 4. **Admin** - Gestore del sito che può creare utenti e gestire contenuti
 
 
+### 23/07/2026 · LMS · PayPal Subscriptions nel paywall + kill-switch + admin CRUD — FATTO e VERIFICATO ✅ (testing_agent iter 43, backend 12/12)
+
+- **Integrazione PayPal Subscriptions** (`@paypal/react-paypal-js`, intent=subscription, vault=true) nel paywall `LMSPremiumPaywall.jsx`. UN solo bottone PayPal che usa il `plan_id` del piano selezionato (mensile/annuale); `forceReRender` al cambio piano/validità.
+- **Config nel content store** (`db.lms_config {key:"pricing"}`): `client_id` PayPal (pubblico), `paywall_enabled` (toggle), e per ogni tier `plan_id`. Default: client_id fornito dall'utente; mensile €19 `P-7SD911246B519354CNJREW6Q`, annuale €149 `P-9YW96741NT322494JNJRE3KQ`. Tutto editabile dal tab admin **Prezzi** senza rideploy. NIENTE hardcode.
+- **Gate**: bottone PayPal disabilitato finché email valida + checkbox consenso privacy (non pre-spuntata, link a /privacy). Nome facoltativo.
+- **Lead prima del pagamento**: `POST /api/lms/paywall/lead` salva in `db.leads` (source `paywall_phonemes`, consenso versione+testo+timestamp) dentro `createSubscription`, PRIMA di aprire PayPal → contatto salvato anche se il pagamento fallisce/annullato.
+- **onApprove**: `POST /api/lms/paywall/subscription` salva `{subscription_id, plan_id, email, status:"pending_activation"}` in `db.paywall_subscriptions` e collega il lead. Messaggio di conferma in pagina (copy PLACEHOLDER — definitivo dall'utente). Attivazione accesso MANUALE (no webhook, milestone successiva).
+- **onCancel/onError**: messaggio chiaro in pagina, lead resta salvato.
+- **Kill-switch** (`paywall_enabled=false`): il paywall mostra "Iscrizioni chiuse" e nasconde tiers/PayPal. Toggle dal tab admin.
+- **Vista abbonamenti admin**: `GET /api/admin/lms/subscriptions` + tabella nel tab Prezzi (email, piano, subscription_id, stato, data).
+- **NON fatto (come richiesto)**: webhook PayPal / attivazione automatica; pagina self-service disdetta; codice sconto (rimandato dall'utente, richiede coordinamento coi piani PayPal). Copy definitiva pendente.
+- ⚠️ Il checkout PayPal reale NON è testabile headless (richiede login PayPal): verificati rendering, gating, e persistenza backend. Da testare dall'utente in preview. NON deployato (richiesta utente: prima test PayPal in preview, poi un solo deploy).
+
+
 ### 23/07/2026 · LMS · Library/Paywall fonte unica di verità + prezzi editabili — FATTO e VERIFICATO ✅ (testing_agent iter 42, backend 7/7)
 
 - **Problema utente**: conteggi contraddittori tra Library (`/lms/phonemes`, "2 card pubblicate" statiche) e Paywall ("20+" hardcoded), più tile "in produzione" (negativo) e prezzi hardcoded.
