@@ -1,0 +1,32 @@
+{
+  "summary": "Iteration 43 — PayPal Subscriptions paywall (single button, plan_id per tier, lead-before-payment, kill switch, admin CRUD, subscriptions list). All acceptance criteria verified end-to-end. Backend: 12/12 pytest passed (GET /api/lms/pricing exposes client_id + paywall_enabled + tiers with plan_id; defaults €19 P-7SD911246B519354CNJREW6Q monthly / €149 P-9YW96741NT322494JNJRE3KQ annual; POST /lms/paywall/lead 200 with source paywall_phonemes and consent audit / 422 on invalid email or consent=false; POST /lms/paywall/subscription 200 persists status pending_activation and links matching lead / 422 on missing subscription_id; GET /admin/lms/subscriptions 401 without token / 200 with admin JWT; PUT /admin/lms/pricing persists client_id + paywall_enabled + tiers, GET reflects change, kill-switch toggle roundtrips, defaults restored after mutation). Frontend: Paywall renders at /lms/phoneme/i-fleece for anon; tier selector monthly €19 / annual €149 with 'Più scelto' badge; name input optional, email input required, consent checkbox UNCHECKED by default, privacy link points to /privacy; gate-hint visible while form invalid AND while email valid + consent unchecked; PayPal iframe renders inside lms-paywall-paypal with paypal-buttons-disabled class initially (opacity 0.38); becomes enabled and gate-hint disappears after valid email + consent; no console errors caused by the paywall. Admin Prezzi tab: shows admin-paywall-toggle, admin-pricing-client-id, admin-pricing-monthly-plan_id, admin-pricing-annual-plan_id, admin-pricing-subscriptions table, Save + Reload buttons. Edited annual plan_id to sentinel → Save → Reload → persisted; restored original. Kill switch: turning toggle OFF and reloading anon paywall shows lms-paywall-disabled banner ('Iscrizioni temporaneamente chiuse') with tiers/PayPal hidden. State restored to paywall_enabled=true after tests.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iter43_paywall_paypal.py",
+    "/app/test_reports/pytest/iter43_paywall.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "LMSPremiumPaywall.jsx correctly forces PayPalButtons to re-render on tier change via forceReRender=[selected?.plan_id, formValid] and disables the button via disabled={!formValid}. saveLead() runs INSIDE createSubscription BEFORE actions.subscription.create(...) so the contact is persisted before the PayPal popup opens — matches spec exactly. onApprove wraps saveSubscription in try/catch and still sets status='paid' even if the persistence call fails (lead was already saved, so contact is preserved). Solid defensive design.",
+    "phoneme_cards.py POST /lms/paywall/lead validates email format server-side (regex) + consent_privacy truthy; both return 422 with clear detail messages. Uses db.leads.update_one with $setOnInsert {id: uuid, created_at} for idempotency by (source, email) — safe against duplicate submits.",
+    "POST /lms/paywall/subscription upserts by subscription_id and, when an email is present, updates the matching paywall_phonemes lead with subscription_id + subscription_status. CRM correctly shows 'contact has paid'.",
+    "GET /admin/lms/subscriptions properly excludes MongoDB _id via projection {_id:0} — no ObjectId serialization risk.",
+    "AdminPricingTab.jsx sends {tiers, client_id, paywall_enabled} to PUT /api/admin/lms/pricing (with '/admin' segment — the fix from iter42 remains in place). Kill-switch toggle correctly flips paywallEnabled state and the Save call persists it.",
+    "MINOR / unchanged from iter42: PhonemeCardPage.jsx still nests <button data-testid='phoneme-audio-play'> inside <button data-testid='phoneme-word-0'> → React logs 'button cannot be a descendant of button' hydration warnings. Unrelated to this iteration but still worth fixing for a11y."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iter43_paywall_paypal.py"
+  ],
+  "success_rate": {"backend": "100% (12/12 pytest)", "frontend": "100% (paywall render + gating + admin CRUD + kill switch)"},
+  "test_credentials": "admin / VocalFitness2026! (from /app/memory/test_credentials.md)",
+  "seed_data_creation": "Test-created lead (TEST_iter43_*@example.com, source=paywall_phonemes) and 1 paywall_subscription (subscription_id starts with I-TEST) — BOTH cleaned up post-test. Verified: db.leads {source:paywall_phonemes} count = 0, db.paywall_subscriptions count = 0 after cleanup. Pricing PUT mutations (annual plan_id sentinel + paywall_enabled toggle) restored to defaults. Post-test state: paywall_enabled=true, monthly=€19 plan_id P-7SD911246B519354CNJREW6Q, annual=€149 plan_id P-9YW96741NT322494JNJRE3KQ.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Iteration 43 (PayPal Subscriptions paywall) all acceptance criteria satisfied. Regression pytest: `python -m pytest backend/tests/test_iter43_paywall_paypal.py -v`. Also iter42 pytest still passes at /app/backend/tests/test_lms_pricing.py. Preview left clean: paywall_enabled=true, default prices/plan_ids, 0 paywall_phonemes leads, 0 paywall_subscriptions. Cannot end-to-end test actual PayPal checkout in automation (requires real PayPal login) — verified only rendering + gating + backend persistence flows which is what the review_request explicitly asked for. Only outstanding minor issue (pre-existing since iter42) is the button-in-button hydration warning in PhonemeCardPage.jsx (phoneme-word-N wraps phoneme-audio-play button) — non-blocking.",
+  "rca of the issue": "No blocking issues found. Everything works as specified: (1) single PayPal button uses selected tier's plan_id and re-renders on tier change via forceReRender; (2) button disabled until valid email + consent; (3) lead persisted BEFORE opening PayPal via createSubscription→saveLead await chain; (4) onApprove persists subscription with pending_activation status via POST /lms/paywall/subscription; (5) consent unchecked by default with clickable /privacy link; (6) onCancel/onError show data-testid=lms-paywall-pay-notice message and lead stays saved; kill switch renders lms-paywall-disabled banner and hides tiers+paypal when paywall_enabled=false; admin Prezzi tab exposes toggle + client-id + per-tier plan_id fields + received subscriptions table."
+}

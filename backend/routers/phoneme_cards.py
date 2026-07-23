@@ -2813,42 +2813,138 @@ def build_phoneme_cards_router(db, get_admin_user, get_optional_admin_user=None)
         return _to_response(doc)
 
     # ------------------------------------------------------------------ #
-    # LMS Premium pricing — editable content (content store, no redeploy) #
-    # Single source of truth for the paywall tiers. Public GET reads the  #
-    # DB (falls back to defaults if unset); admin PUT updates them.        #
+    # LMS Premium pricing + PayPal Subscriptions — editable content store #
+    # Single source of truth for the paywall: tiers, prices, PayPal        #
+    # client-id + per-tier plan_id, and a publish/hide toggle. All tunable  #
+    # from the admin panel (PUT) without a redeploy.                        #
+    # No PayPal server secret / webhooks here: onApprove just persists the  #
+    # subscriptionID for MANUAL activation (next milestone).                #
     # ------------------------------------------------------------------ #
+    _DEFAULT_PAYPAL_CLIENT_ID = (
+        "BAAmbrHajo8NR0g7VF0IYadsBZ9cTKAjZkOZbv6XY7ZETFEXMhvhRMhycnjQU0G28LdL5RFXgyIoNOQxh4"
+    )
     _DEFAULT_PRICING_TIERS = [
         {"id": "monthly", "label": "Mensile", "price": "€19", "period": "/ mese",
          "sub": "Rinnovo automatico, disdici quando vuoi", "cta": "Inizia",
-         "highlight": False, "badge": ""},
+         "highlight": False, "badge": "", "plan_id": "P-7SD911246B519354CNJREW6Q"},
         {"id": "annual", "label": "Annuale", "price": "€149", "period": "/ anno",
          "sub": "Equivalente a €12,40/mese · 35% di sconto", "cta": "Risparmia 35%",
-         "highlight": True, "badge": "Più scelto"},
+         "highlight": True, "badge": "Più scelto", "plan_id": "P-9YW96741NT322494JNJRE3KQ"},
     ]
+
+    def _pricing_payload(doc: Optional[dict]) -> Dict[str, Any]:
+        doc = doc or {}
+        tiers = doc.get("tiers")
+        if not isinstance(tiers, list) or not tiers:
+            tiers = _DEFAULT_PRICING_TIERS
+        return {
+            "client_id": doc.get("client_id") or _DEFAULT_PAYPAL_CLIENT_ID,
+            "paywall_enabled": bool(doc.get("paywall_enabled", True)),
+            "tiers": tiers,
+        }
 
     @router.get("/lms/pricing")
     async def get_lms_pricing():
         doc = await db.lms_config.find_one({"key": "pricing"}, {"_id": 0})
-        tiers = (doc or {}).get("tiers")
-        if not isinstance(tiers, list) or not tiers:
-            return {"tiers": _DEFAULT_PRICING_TIERS}
-        return {"tiers": tiers}
+        return _pricing_payload(doc)
 
     @router.put("/admin/lms/pricing")
     async def set_lms_pricing(
         payload: dict = Body(...),
         admin: dict = Depends(get_admin_user),
     ):
-        tiers = (payload or {}).get("tiers")
+        payload = payload or {}
+        tiers = payload.get("tiers")
         if not isinstance(tiers, list) or not tiers:
             raise HTTPException(status_code=422, detail="tiers deve essere una lista non vuota")
+        update = {
+            "key": "pricing",
+            "tiers": tiers,
+            "paywall_enabled": bool(payload.get("paywall_enabled", True)),
+            "updatedAt": _now_iso(),
+            "updatedBy": (admin or {}).get("username"),
+        }
+        # client_id is optional on update — keep existing / default if omitted
+        if payload.get("client_id"):
+            update["client_id"] = payload["client_id"]
         await db.lms_config.update_one(
-            {"key": "pricing"},
-            {"$set": {"key": "pricing", "tiers": tiers,
-                      "updatedAt": _now_iso(), "updatedBy": (admin or {}).get("username")}},
+            {"key": "pricing"}, {"$set": update}, upsert=True,
+        )
+        doc = await db.lms_config.find_one({"key": "pricing"}, {"_id": 0})
+        return _pricing_payload(doc)
+
+    # ---- Lead capture BEFORE opening PayPal (contact saved even if the
+    #      payment is cancelled/fails). Mirrors the level-test consent audit. #
+    @router.post("/lms/paywall/lead")
+    async def paywall_lead(body: dict = Body(...)):
+        body = body or {}
+        email = (body.get("email") or "").strip().lower()
+        if not re.match(r"^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$", email):
+            raise HTTPException(status_code=422, detail="Email non valida")
+        if not bool(body.get("consent_privacy")):
+            raise HTTPException(status_code=422, detail="Consenso privacy obbligatorio")
+        now = _now_iso()
+        lead = {
+            "source": "paywall_phonemes",
+            "email": email,
+            "name": (body.get("name") or "").strip(),
+            "plan_id": (body.get("plan_id") or "").strip(),
+            "tier_id": (body.get("tier_id") or "").strip(),
+            "card_id": (body.get("card_id") or "").strip(),
+            "consent": {
+                "privacy": True,
+                "version": body.get("consent_version") or "paywall-1.0",
+                "text": (body.get("consent_text") or "").strip(),
+                "accepted_at": now,
+            },
+            "updated_at": now,
+        }
+        await db.leads.update_one(
+            {"source": "paywall_phonemes", "email": email},
+            {"$set": lead, "$setOnInsert": {"id": str(uuid.uuid4()), "created_at": now}},
             upsert=True,
         )
-        return {"tiers": tiers}
+        return {"ok": True}
+
+    # ---- onApprove: persist the PayPal subscriptionID for manual activation #
+    @router.post("/lms/paywall/subscription")
+    async def paywall_subscription(body: dict = Body(...)):
+        body = body or {}
+        sub_id = (body.get("subscription_id") or "").strip()
+        email = (body.get("email") or "").strip().lower()
+        if not sub_id:
+            raise HTTPException(status_code=422, detail="subscription_id mancante")
+        now = _now_iso()
+        record = {
+            "subscription_id": sub_id,
+            "plan_id": (body.get("plan_id") or "").strip(),
+            "tier_id": (body.get("tier_id") or "").strip(),
+            "email": email,
+            "name": (body.get("name") or "").strip(),
+            "status": "pending_activation",
+            "updated_at": now,
+        }
+        await db.paywall_subscriptions.update_one(
+            {"subscription_id": sub_id},
+            {"$set": record, "$setOnInsert": {"id": str(uuid.uuid4()), "created_at": now}},
+            upsert=True,
+        )
+        # Link back to the lead so the CRM sees "this contact has paid".
+        if email:
+            await db.leads.update_one(
+                {"source": "paywall_phonemes", "email": email},
+                {"$set": {"subscription_id": sub_id, "subscription_status": "pending_activation",
+                          "updated_at": now}},
+            )
+        logging.info("paywall/subscription SAVED sub=%s email=%s plan=%s",
+                    sub_id, email, record["plan_id"])
+        return {"ok": True}
+
+    # ---- Admin: list received subscriptions (no UI required, but handy) ---- #
+    @router.get("/admin/lms/subscriptions")
+    async def list_paywall_subscriptions(admin: dict = Depends(get_admin_user)):
+        docs = await db.paywall_subscriptions.find({}, {"_id": 0}).sort([("created_at", -1)]).to_list(1000)
+        return {"subscriptions": docs, "count": len(docs)}
 
     return router
 

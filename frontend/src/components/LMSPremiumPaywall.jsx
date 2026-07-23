@@ -2,8 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Lock, Check, Crown, Sparkles, X, Volume2, BookOpen, GraduationCap,
-  Mail, MessageCircle, ArrowRight
+  Mail, MessageCircle, ShieldCheck, AlertTriangle
 } from 'lucide-react';
+import { PayPalScriptProvider, PayPalButtons } from '@paypal/react-paypal-js';
 import { BACKEND_URL } from '../lib/backend';
 
 /**
@@ -63,13 +64,17 @@ const LMSPremiumPaywall = ({
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [name, setName]   = useState('');
-  const [status, setStatus] = useState('idle'); // idle | sending | sent | error
+  const [consent, setConsent] = useState(false);
+  const [status, setStatus] = useState('idle'); // idle | paid | error
   const [errorMsg, setErrorMsg] = useState('');
+  const [payMsg, setPayMsg] = useState(''); // cancel / payment error notice
   const [selectedTier, setSelectedTier] = useState('annual');
-  // Content-store driven: pricing tiers + published-card count. Both derive
-  // from the backend so numbers stay consistent with the Library and can be
-  // edited without a redeploy.
+  // Content-store driven: pricing tiers + PayPal client-id + published-card
+  // count + publish/hide toggle. All from the backend so numbers stay in sync
+  // with the Library and can be edited (or the paywall killed) without redeploy.
   const [tiers, setTiers] = useState(DEFAULT_TIERS);
+  const [clientId, setClientId] = useState('');
+  const [paywallEnabled, setPaywallEnabled] = useState(true);
   const [publishedCount, setPublishedCount] = useState(null);
 
   useEffect(() => {
@@ -82,11 +87,15 @@ const LMSPremiumPaywall = ({
         ]);
         if (pricingRes.ok) {
           const data = await pricingRes.json();
-          if (!cancelled && Array.isArray(data.tiers) && data.tiers.length) {
-            setTiers(data.tiers);
-            if (!data.tiers.some((t) => t.id === 'annual')) {
-              setSelectedTier(data.tiers[data.tiers.length - 1].id);
+          if (!cancelled) {
+            if (Array.isArray(data.tiers) && data.tiers.length) {
+              setTiers(data.tiers);
+              if (!data.tiers.some((t) => t.id === 'annual')) {
+                setSelectedTier(data.tiers[data.tiers.length - 1].id);
+              }
             }
+            if (data.client_id) setClientId(data.client_id);
+            setPaywallEnabled(data.paywall_enabled !== false);
           }
         }
         if (phonemesRes.ok) {
@@ -99,6 +108,13 @@ const LMSPremiumPaywall = ({
   }, []);
 
   const selected = tiers.find((t) => t.id === selectedTier) || tiers[0];
+  const cleanEmail = (email || '').trim();
+  const emailValid = /^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$/.test(cleanEmail);
+  const formValid = emailValid && consent;
+
+  // Consent copy — PLACEHOLDER (final wording provided by the user later).
+  const CONSENT_VERSION = 'paywall-1.0';
+  const CONSENT_TEXT = 'Acconsento al trattamento dei miei dati personali secondo l\u2019Informativa sulla Privacy.';
 
   // Lock scroll while modal is open
   useEffect(() => {
@@ -108,37 +124,43 @@ const LMSPremiumPaywall = ({
     return () => { document.body.style.overflow = prev; };
   }, [variant]);
 
-  const submit = async (e) => {
-    e.preventDefault();
-    if (status === 'sending') return;
-    const cleanEmail = (email || '').trim();
-    if (!/^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$/.test(cleanEmail)) {
-      setStatus('error');
-      setErrorMsg('Inserisci un indirizzo email valido');
-      return;
+  // Persist the lead BEFORE opening PayPal → we keep the contact even if the
+  // payment is cancelled or fails. Throws on failure to abort checkout.
+  const saveLead = async () => {
+    setErrorMsg(''); setPayMsg('');
+    const res = await fetch(`${BACKEND_URL}/api/lms/paywall/lead`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: cleanEmail,
+        name: (name || '').trim() || null,
+        card_id: cardId || null,
+        tier_id: selected?.id || selectedTier,
+        plan_id: selected?.plan_id || '',
+        consent_privacy: consent,
+        consent_version: CONSENT_VERSION,
+        consent_text: CONSENT_TEXT,
+      }),
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw new Error(body.detail || 'Salvataggio contatto non riuscito');
     }
-    setStatus('sending'); setErrorMsg('');
-    try {
-      const res = await fetch(`${BACKEND_URL}/api/lms/interest`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: cleanEmail,
-          name: (name || '').trim() || null,
-          card_id: cardId || null,
-          tier: selectedTier,
-          source: 'paywall_modal',
-        }),
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.detail || 'Invio non riuscito');
-      }
-      setStatus('sent');
-    } catch (err) {
-      setStatus('error');
-      setErrorMsg(err.message || 'Errore di rete, riprova fra un istante.');
-    }
+  };
+
+  // onApprove → persist the subscriptionID for MANUAL activation.
+  const saveSubscription = async (subscriptionID) => {
+    await fetch(`${BACKEND_URL}/api/lms/paywall/subscription`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        subscription_id: subscriptionID,
+        plan_id: selected?.plan_id || '',
+        tier_id: selected?.id || selectedTier,
+        email: cleanEmail,
+        name: (name || '').trim() || null,
+      }),
+    });
   };
 
   const containerClass = variant === 'fullscreen'
@@ -226,63 +248,80 @@ const LMSPremiumPaywall = ({
               ))}
             </div>
 
-            {/* Tier selector */}
-            <div className="grid md:grid-cols-2 gap-3 mb-8" data-testid="lms-paywall-tiers">
-              {tiers.map((t) => {
-                const active = selectedTier === t.id;
-                return (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => setSelectedTier(t.id)}
-                    data-testid={`lms-paywall-tier-${t.id}`}
-                    className={`relative text-left p-5 rounded-2xl border-2 transition-all duration-300 ${
-                      active
-                        ? 'border-orange-400 bg-orange-500/10 shadow-[0_0_30px_rgba(251,146,60,0.18)]'
-                        : 'border-slate-700 bg-slate-900/40 hover:border-slate-500'
-                    }`}
-                  >
-                    {t.badge && (
-                      <span className="absolute -top-2.5 right-4 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 text-slate-900 text-[10px] font-bold uppercase tracking-wider shadow-lg">
-                        <Crown className="w-3 h-3" /> {t.badge}
-                      </span>
-                    )}
-                    <div className="flex items-center justify-between gap-2 mb-2">
-                      <p className={`text-xs font-bold uppercase tracking-widest ${active ? 'text-orange-300' : 'text-slate-400'}`}>{t.label}</p>
-                      <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${active ? 'border-orange-400 bg-orange-400' : 'border-slate-600'}`}>
-                        {active && <Check className="w-3 h-3 text-slate-900" strokeWidth={4} />}
-                      </div>
-                    </div>
-                    <p className="text-3xl font-black text-white leading-none">
-                      {t.price}<span className="text-base font-semibold text-slate-400 ml-1">{t.period}</span>
-                    </p>
-                    <p className="text-xs text-slate-500 mt-1.5">{t.sub}</p>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Lead-capture form */}
-            {status === 'sent' ? (
+            {/* Publish/hide kill switch — if disabled, hide payment UI */}
+            {!paywallEnabled ? (
+              <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-6 flex items-start gap-3" data-testid="lms-paywall-disabled">
+                <div className="w-10 h-10 rounded-full bg-amber-500/20 border border-amber-400/50 flex items-center justify-center shrink-0">
+                  <AlertTriangle className="w-5 h-5 text-amber-300" />
+                </div>
+                <div>
+                  {/* PLACEHOLDER copy — final wording provided by the user later */}
+                  <p className="font-bold text-amber-100">Iscrizioni temporaneamente chiuse</p>
+                  <p className="text-sm text-amber-100/80 mt-1">
+                    Le iscrizioni premium sono momentaneamente sospese. Scrivici e ti avviseremo appena riaprono.
+                  </p>
+                </div>
+              </div>
+            ) : status === 'paid' ? (
               <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-5 flex items-start gap-3" data-testid="lms-paywall-success">
                 <div className="w-10 h-10 rounded-full bg-emerald-500 flex items-center justify-center shrink-0">
                   <Check className="w-5 h-5 text-slate-900" strokeWidth={3} />
                 </div>
                 <div>
-                  <p className="font-bold text-emerald-200">Richiesta ricevuta!</p>
+                  {/* PLACEHOLDER copy — final wording provided by the user later */}
+                  <p className="font-bold text-emerald-200">Pagamento ricevuto!</p>
                   <p className="text-sm text-emerald-100/80 mt-1">
-                    Ti contatteremo a <span className="font-semibold text-white">{email}</span> entro 24 ore per attivare l&rsquo;accesso premium e indirizzarti al pagamento ({selected?.price}{selected?.period}).
+                    Grazie <span className="font-semibold text-white">{cleanEmail}</span>. Il tuo abbonamento
+                    ({selected?.price}{selected?.period}) è stato registrato. Attiveremo il tuo accesso a breve
+                    e riceverai una conferma via email.
                   </p>
                   {variant === 'modal' && onClose && (
-                    <button type="button" onClick={onClose} className="mt-3 text-xs font-bold text-emerald-300 hover:text-white underline underline-offset-2">
+                    <button type="button" onClick={onClose} className="mt-3 text-xs font-bold text-emerald-300 hover:text-white underline underline-offset-2" data-testid="lms-paywall-success-close">
                       Chiudi
                     </button>
                   )}
                 </div>
               </div>
             ) : (
-              <form onSubmit={submit} className="space-y-3" data-testid="lms-paywall-form">
-                <div className="grid md:grid-cols-2 gap-3">
+              <>
+                {/* Tier selector */}
+                <div className="grid md:grid-cols-2 gap-3 mb-6" data-testid="lms-paywall-tiers">
+                  {tiers.map((t) => {
+                    const active = selectedTier === t.id;
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => { setSelectedTier(t.id); setPayMsg(''); }}
+                        data-testid={`lms-paywall-tier-${t.id}`}
+                        className={`relative text-left p-5 rounded-2xl border-2 transition-all duration-300 ${
+                          active
+                            ? 'border-orange-400 bg-orange-500/10 shadow-[0_0_30px_rgba(251,146,60,0.18)]'
+                            : 'border-slate-700 bg-slate-900/40 hover:border-slate-500'
+                        }`}
+                      >
+                        {t.badge && (
+                          <span className="absolute -top-2.5 right-4 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 text-slate-900 text-[10px] font-bold uppercase tracking-wider shadow-lg">
+                            <Crown className="w-3 h-3" /> {t.badge}
+                          </span>
+                        )}
+                        <div className="flex items-center justify-between gap-2 mb-2">
+                          <p className={`text-xs font-bold uppercase tracking-widest ${active ? 'text-orange-300' : 'text-slate-400'}`}>{t.label}</p>
+                          <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${active ? 'border-orange-400 bg-orange-400' : 'border-slate-600'}`}>
+                            {active && <Check className="w-3 h-3 text-slate-900" strokeWidth={4} />}
+                          </div>
+                        </div>
+                        <p className="text-3xl font-black text-white leading-none">
+                          {t.price}<span className="text-base font-semibold text-slate-400 ml-1">{t.period}</span>
+                        </p>
+                        <p className="text-xs text-slate-500 mt-1.5">{t.sub}</p>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Contact fields (email required before payment) */}
+                <div className="grid md:grid-cols-2 gap-3 mb-3" data-testid="lms-paywall-form">
                   <input
                     type="text"
                     value={name}
@@ -304,25 +343,69 @@ const LMSPremiumPaywall = ({
                   />
                 </div>
 
+                {/* Privacy consent — unchecked by default + link to policy */}
+                <label className="flex items-start gap-2.5 mb-4 cursor-pointer select-none" data-testid="lms-paywall-consent-label">
+                  <input
+                    type="checkbox"
+                    checked={consent}
+                    onChange={(e) => setConsent(e.target.checked)}
+                    className="mt-0.5 w-4 h-4 accent-orange-500 shrink-0"
+                    data-testid="lms-paywall-consent-checkbox"
+                  />
+                  {/* PLACEHOLDER copy — final wording provided by the user later */}
+                  <span className="text-xs text-slate-400 leading-relaxed">
+                    Acconsento al trattamento dei miei dati personali secondo l&rsquo;
+                    <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-cyan-300 hover:text-white underline underline-offset-2" data-testid="lms-paywall-privacy-link">
+                      Informativa sulla Privacy
+                    </a>.
+                  </span>
+                </label>
+
+                {payMsg && (
+                  <div className="text-sm text-amber-200 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2 mb-3" data-testid="lms-paywall-pay-notice">{payMsg}</div>
+                )}
                 {status === 'error' && errorMsg && (
-                  <div className="text-sm text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded-lg px-3 py-2" data-testid="lms-paywall-error">{errorMsg}</div>
+                  <div className="text-sm text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded-lg px-3 py-2 mb-3" data-testid="lms-paywall-error">{errorMsg}</div>
                 )}
 
-                <button
-                  type="submit"
-                  disabled={status === 'sending'}
-                  className="w-full inline-flex items-center justify-center gap-2 px-6 py-4 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 text-slate-900 font-bold shadow-[0_10px_30px_rgba(251,146,60,0.40)] hover:scale-[1.02] hover:shadow-[0_15px_40px_rgba(251,146,60,0.55)] transition-all duration-300 disabled:opacity-60 disabled:cursor-not-allowed"
-                  data-testid="lms-paywall-submit"
-                >
-                  {status === 'sending' ? 'Invio in corso…' : (
-                    <>
-                      <Crown className="w-5 h-5" />
-                      Sblocca con il piano {selected?.label || (selectedTier === 'annual' ? 'Annuale' : 'Mensile')}
-                      <ArrowRight className="w-4 h-4" />
-                    </>
+                {/* Gate hint shown until email + consent provided */}
+                {!formValid && (
+                  <p className="text-xs text-slate-500 mb-2 flex items-center gap-1.5" data-testid="lms-paywall-gate-hint">
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    Inserisci una email valida e accetta l&rsquo;informativa per attivare il pagamento.
+                  </p>
+                )}
+
+                {/* PayPal Subscriptions — single button, plan_id follows the
+                    selected tier; re-renders on tier / validity change. */}
+                <div className="min-h-[52px]" data-testid="lms-paywall-paypal">
+                  {clientId ? (
+                    <PayPalScriptProvider
+                      options={{ 'client-id': clientId, vault: true, intent: 'subscription' }}
+                    >
+                      <PayPalButtons
+                        style={{ layout: 'horizontal', color: 'gold', shape: 'pill', label: 'subscribe', height: 48 }}
+                        disabled={!formValid}
+                        forceReRender={[selected?.plan_id, formValid]}
+                        createSubscription={async (data, actions) => {
+                          await saveLead(); // contact saved before checkout opens
+                          return actions.subscription.create({ plan_id: selected?.plan_id });
+                        }}
+                        onApprove={async (data) => {
+                          try {
+                            await saveSubscription(data.subscriptionID);
+                          } catch { /* lead already saved; still show success */ }
+                          setStatus('paid');
+                        }}
+                        onCancel={() => setPayMsg('Pagamento annullato. Il tuo contatto è stato salvato, puoi riprovare quando vuoi.')}
+                        onError={() => setPayMsg('Si è verificato un errore col pagamento. Il tuo contatto è stato salvato, riprova più tardi.')}
+                      />
+                    </PayPalScriptProvider>
+                  ) : (
+                    <div className="text-xs text-slate-500">Caricamento pagamento…</div>
                   )}
-                </button>
-              </form>
+                </div>
+              </>
             )}
 
             {/* Bottom row: login link + customer-care */}
