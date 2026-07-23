@@ -10,6 +10,15 @@ VocalFitness è un sito web per un servizio di formazione Business English per p
 4. **Admin** - Gestore del sito che può creare utenti e gestire contenuti
 
 
+### 23/07/2026 · LMS · Library — 4 fix stati tile + badge dialetto + inventario (FATTO e VERIFICATO ✅ testing_agent iter 44)
+
+- **#1 (inventario)**: riga `library-inventory-note` rietichettata "**Inventario sistema fonetico · 44 RP · 39 US**" + parentetica, chiaramente distinta da "N card complete" (conteggio dinamico DB, invariato).
+- **#2 (doppio stato PREMIUM+DISPONIBILE)**: la pill verde "disponibile" ora appare SOLO sulle card apribili. Le card bloccate mostrano pill "Premium 🔒", niente pallino verde. Causa era la pill verde fissa in `PublishedCard`.
+- **#3 ("in preparazione")**: stato rimosso del tutto dalla vista cliente. Grid unificata: ogni tile è APERTA (gratis, o pubblicata su DB + utente con accesso) oppure BLOCCATA (click → paywall). Eliminato il componente `LockedCard`. Causa era il ramo `status:'upcoming'` → LockedCard non cliccabile.
+- **#4 (badge dialetto invertito)**: i 4 fonemi `RP-only` (o-lot, ie-near, ee-square, ue-cure) avevano `dialectScope:'RP-only'` MA un `ipaUS` che veniva renderizzato in vista US → tile mostrava simbolo US con badge "RP ONLY". Fix a livello di rendering: le mono-dialetto mostrano SEMPRE il simbolo dello scope (`entry.ipa`), `ipaUS` resta nei dati solo per il dialog. Ora tile, badge e dialog concordano (es. NEAR → /ɪə/, dialog rimanda a /ɪr/ US). Scelta utente confermata: NEAR/SQUARE/CURE **restano RP-only** (bidialettale fonologicamente insostenibile: asimmetria rotica, gate F3−F2, obsolescenza diacronica RP). Il dialog mono-dialetto è mantenuto (didattico). Applicato anche a o-lot per coerenza.
+- Bug intercettato in sviluppo: crash `phoneme null (reading 'ipa')` sulle tile mismatch (footer ListenButton) → footer reso condizionale (locked/dialectMismatch/openable+audio).
+
+
 ### 23/07/2026 · LMS · PayPal Subscriptions nel paywall + kill-switch + admin CRUD — FATTO e VERIFICATO ✅ (testing_agent iter 43, backend 12/12)
 
 - **Integrazione PayPal Subscriptions** (`@paypal/react-paypal-js`, intent=subscription, vault=true) nel paywall `LMSPremiumPaywall.jsx`. UN solo bottone PayPal che usa il `plan_id` del piano selezionato (mensile/annuale); `forceReRender` al cambio piano/validità.
