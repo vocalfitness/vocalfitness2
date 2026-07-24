@@ -25,6 +25,7 @@ import { AdminYouTubeTab } from './admin/AdminYouTubeTab';
 import { AdminMessagingTab } from './admin/AdminMessagingTab';
 import { AdminLevelTestAudioTab } from './admin/AdminLevelTestAudioTab';
 import { AdminLevelTestCopyTab } from './admin/AdminLevelTestCopyTab';
+import { AdminLmsCopyTab } from './admin/AdminLmsCopyTab';
 import { AdminAsrHealthBadge } from './admin/AdminAsrHealthBadge';
 import { AdminPricingTab } from './admin/AdminPricingTab';
 import { AdminEditorModal } from './admin/AdminEditorModal';
@@ -142,6 +143,9 @@ const AdminPage = () => {
           </Button>
           <Button onClick={() => setActiveTab('pricing')} className={activeTab === 'pricing' ? 'bg-gradient-to-r from-orange-500 to-amber-500' : 'bg-slate-700 hover:bg-slate-600'} data-testid="tab-pricing">
             <Tag className="w-4 h-4 mr-2" /> Prezzi
+          </Button>
+          <Button onClick={() => setActiveTab('lms-copy')} className={activeTab === 'lms-copy' ? 'bg-gradient-to-r from-orange-500 to-rose-500' : 'bg-slate-700 hover:bg-slate-600'} data-testid="tab-lms-copy">
+            <FileJson className="w-4 h-4 mr-2" /> Copy Paywall
           </Button>
           <Button onClick={() => navigate('/admin/phonemes')} className="bg-gradient-to-r from-cyan-600 to-orange-500 hover:from-cyan-500 hover:to-orange-400 text-white font-bold" data-testid="tab-phonemes-cms">
             <Mic className="w-4 h-4 mr-2" /> Phoneme CMS
@@ -261,6 +265,14 @@ const AdminPage = () => {
 
         {activeTab === 'pricing' && (
           <AdminPricingTab
+            backendUrl={backendUrl}
+            token={token}
+            showToast={showToast}
+          />
+        )}
+
+        {activeTab === 'lms-copy' && (
+          <AdminLmsCopyTab
             backendUrl={backendUrl}
             token={token}
             showToast={showToast}

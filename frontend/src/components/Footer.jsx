@@ -37,7 +37,7 @@ const Footer = () => {
 
   const content = {
     it: {
-      description: "Il metodo proprietario brevettato che trasforma la comunicazione globale attraverso la scienza della fonologia articolatoria ESOL, della prosodia e del condizionamento muscolare vocale.",
+      description: "Il metodo depositato che allena la comunicazione in inglese attraverso la scienza della fonetica articolatoria, della prosodia e del condizionamento muscolare vocale.",
       whatsappSupport: "(solo WhatsApp support)",
       location: "Chur, Svizzera",
       quickLinks: {
@@ -65,7 +65,7 @@ const Footer = () => {
       recognitions: "Riconoscimenti Ufficiali",
       featuredIn: "Featured in App Globali",
       reach: "Raggiunge milioni di studenti in tutto il mondo",
-      copyright: "VocalFitness™ - Metodo proprietario brevettato. Tutti i diritti riservati. Prof. Steve Dapper.",
+      copyright: "VocalFitness® — Metodo depositato. Tutti i diritti riservati. Prof. Steve Dapper.",
       legal: {
         privacy: 'Privacy Policy',
         terms: 'Termini di Servizio',
@@ -82,7 +82,7 @@ const Footer = () => {
       }
     },
     en: {
-      description: "The proprietary patented method that transforms global communication through the science of ESOL articulatory phonetics, prosody, and vocal muscle conditioning.",
+      description: "The registered method that trains English communication through the science of articulatory phonetics, prosody, and vocal muscle conditioning.",
       whatsappSupport: "(WhatsApp support only)",
       location: "Chur, Switzerland",
       quickLinks: {
@@ -110,7 +110,7 @@ const Footer = () => {
       recognitions: "Official Recognitions",
       featuredIn: "Featured in Global Apps",
       reach: "Reaches millions of students worldwide",
-      copyright: "VocalFitness™ - Proprietary patented method. All rights reserved. Prof. Steve Dapper.",
+      copyright: "VocalFitness® — Registered method. All rights reserved. Prof. Steve Dapper.",
       legal: {
         privacy: 'Privacy Policy',
         terms: 'Terms of Service',

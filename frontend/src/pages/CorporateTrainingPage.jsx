@@ -17,7 +17,7 @@ const CorporateTrainingPage = () => {
   const content = {
     it: {
       hero: {
-        badge: "VocalFitness Corporate Solutions",
+        badge: "VocalFitness® Corporate Solutions",
         title: "Corsi d'Inglese Aziendali",
         titleHighlight: "con Eccellenza Accademica",
         subtitle: "L'unico fornitore che include il Metodo VocalFitness di Fonetica Articolatoria Proprietaria per TUTTI i dipendenti - non solo per il top management. Trasforma l'inglese aziendale da fringe benefit standard a vantaggio competitivo reale.",
@@ -33,7 +33,7 @@ const CorporateTrainingPage = () => {
           },
           {
             title: "Tassi di Abbandono Altissimi",
-            description: "In Italia, 8 dipendenti su 10 abbandonano i corsi aziendali entro 2 mesi. Budget sprecato, zero ROI"
+            description: "L'abbandono precoce dei corsi aziendali di lingua è un problema noto in Italia: budget speso, ROI vicino allo zero."
           },
           {
             title: "Insegnanti Non Qualificati",
@@ -48,7 +48,7 @@ const CorporateTrainingPage = () => {
       solution: {
         title: "La Soluzione VocalFitness Corporate",
         subtitle: "Eccellenza Accademica Incontra le Esigenze Corporate",
-        description: "Offrite ai vostri dipendenti - dal receptionist al CEO - lo stesso metodo di pronuncia proprietaria brevettato usato dai Fortune 500 executives. Incluso nel pacchetto standard.",
+        description: "Offrite ai vostri dipendenti - dal receptionist al CEO - lo stesso metodo di fonetica articolatoria che il Prof. Steve Dapper insegna a livello universitario. Incluso nel pacchetto standard.",
         features: [
           {
             icon: 'Award',
@@ -62,8 +62,8 @@ const CorporateTrainingPage = () => {
           },
           {
             icon: 'Target',
-            title: "4 Skills Complete",
-            description: "Grammar, Vocabulary, Writing, Reading & Listening Comprehension. Approccio olistico e scientificamente validato"
+            title: "Quattro competenze, più la pronuncia",
+            description: "Grammar, vocabulary, writing, reading & listening — con in più l'unico modulo che gli altri fornitori non hanno: la fisiologia del parlato."
           },
           {
             icon: 'Globe',
@@ -78,7 +78,7 @@ const CorporateTrainingPage = () => {
         points: [
           {
             title: "Eccellenza Accademica Reale",
-            vf: "Metodo brevettato Professor Steve Dapper, validato da Cambridge Assessment, MIUR, EF Education",
+            vf: "Metodo depositato del Prof. Steve Dapper, docente di Fonetica Articolatoria Inglese all'Università eCampus e collaboratore scientifico del laboratorio LFSAG dell'Università di Torino. Corso presente sulla piattaforma SOFIA del Ministero dell'Istruzione.",
             others: "Metodi generici senza validazione scientifica o riconoscimento accademico"
           },
           {
@@ -93,12 +93,12 @@ const CorporateTrainingPage = () => {
           },
           {
             title: "Completion Rate",
-            vf: "92% dei dipendenti completano il corso. Engagement mantenuto alto",
+            vf: "Il 92% dei partecipanti completa il percorso (dato rilevato nei nostri programmi aziendali). Engagement mantenuto alto",
             others: "20% completion rate medio. Budget sprecato, dipendenti frustrati"
           },
           {
             title: "Risultati Misurabili",
-            vf: "Assessment CEFR pre/post corso. Miglioramento medio di 1.5 livelli in 12 settimane",
+            vf: "Assessment pre/post sulla scala VocalFitness®, ispirata ai descrittori CEFR. Nei nostri programmi, il miglioramento medio rilevato è di 1,5 livelli in 12 settimane",
             others: "Nessuna metrica chiara. Impossibile dimostrare ROI al management"
           }
         ]
@@ -142,7 +142,7 @@ const CorporateTrainingPage = () => {
               "20 ore di corso per dipendente",
               "4 skills + modulo VocalFitness",
               "Modalità online o in sede",
-              "Certificazione CEFR finale",
+              "Assessment finale sulla scala VocalFitness®, ispirata ai descrittori CEFR",
               "Materiali didattici inclusi",
               "Assessment iniziale gratuito"
             ],
@@ -186,8 +186,8 @@ const CorporateTrainingPage = () => {
             description: "Dipendenti che percepiscono investimento reale nella loro crescita rimangono più a lungo e sono più motivati"
           },
           {
-            title: "Deducibilità Fiscale 100%",
-            description: "Formazione aziendale completamente deducibile. Conforme alle normative welfare italiane"
+            title: "Formazione deducibile",
+            description: "La formazione aziendale è generalmente deducibile secondo le normative vigenti. (Verificate con il vostro consulente fiscale.)"
           },
           {
             title: "Competitive Advantage",
@@ -200,13 +200,14 @@ const CorporateTrainingPage = () => {
         ]
       },
       trust: {
-        title: "Riconosciuto dalle Istituzioni Leader",
+        title: "Riconoscimenti e collaborazioni",
         certifications: [
-          "Cambridge Assessment English Partner",
-          "MIUR Validated Methodology",
-          "EF Education First Integrated",
-          "CEFR Aligned & Certified",
-          "GDPR & ISO Compliant"
+          { name: "Ministero dell'Istruzione — Piattaforma SOFIA", desc: "Il corso del Prof. Dapper è presente sulla piattaforma SOFIA ed è erogato al personale docente della scuola pubblica e privata di ogni ordine e grado." },
+          { name: "Università eCampus", desc: "Il Prof. Dapper è docente di Fonetica Articolatoria Inglese. Il metodo ha ricevuto endorsement accademico attraverso l'ateneo." },
+          { name: "Università di Torino — Laboratorio LFSAG", desc: "Collaboratore scientifico presso il laboratorio di fonetica sperimentale." },
+          { name: "DIESSE — Associazione Nazionale Docenti", desc: "Metodo validato." },
+          { name: "EF Education First", desc: "Il Prof. Dapper è stato partner ufficiale di EF in Italia, ambassador in open day e orientamenti, e protagonista di collaborazioni sui canali ufficiali EF. Il metodo VocalFitness® è integrabile con i percorsi EF." },
+          { name: "Cambridge Assessment English", desc: "Collaborazione professionale del Prof. Dapper." }
         ]
       },
       cta: {
@@ -223,7 +224,7 @@ const CorporateTrainingPage = () => {
     },
     en: {
       hero: {
-        badge: "VocalFitness Corporate Solutions",
+        badge: "VocalFitness® Corporate Solutions",
         title: "Corporate English Training",
         titleHighlight: "with Academic Excellence",
         subtitle: "The only provider that includes the VocalFitness Proprietary Articulatory Phonetics Method for ALL employees - not just top management. Transform corporate English from standard fringe benefit to real competitive advantage.",
@@ -254,7 +255,7 @@ const CorporateTrainingPage = () => {
       solution: {
         title: "The VocalFitness Corporate Solution",
         subtitle: "Academic Excellence Meets Corporate Needs",
-        description: "Give your employees - from receptionist to CEO - the same patented pronunciation method used by Fortune 500 executives. Included in the standard package.",
+        description: "Give your employees - from receptionist to CEO - the same articulatory phonetics method Prof. Steve Dapper teaches at university level. Included in the standard package.",
         features: [
           {
             icon: 'Award',
@@ -268,8 +269,8 @@ const CorporateTrainingPage = () => {
           },
           {
             icon: 'Target',
-            title: "Complete 4 Skills",
-            description: "Grammar, Vocabulary, Writing, Reading & Listening Comprehension. Holistic and scientifically validated approach"
+            title: "Four skills, plus pronunciation",
+            description: "Grammar, vocabulary, writing, reading & listening — plus the one module other providers don't have: the physiology of speech."
           },
           {
             icon: 'Globe',
@@ -284,7 +285,7 @@ const CorporateTrainingPage = () => {
         points: [
           {
             title: "Real Academic Excellence",
-            vf: "Patented method by Professor Steve Dapper, validated by Cambridge Assessment, MIUR, EF Education",
+            vf: "Registered method by Prof. Steve Dapper, lecturer in English Articulatory Phonetics at eCampus University and scientific collaborator of the LFSAG laboratory at the University of Turin. Course listed on the Italian Ministry of Education's SOFIA platform.",
             others: "Generic methods without scientific validation or academic recognition"
           },
           {
@@ -299,12 +300,12 @@ const CorporateTrainingPage = () => {
           },
           {
             title: "Completion Rate",
-            vf: "92% of employees complete the course. Engagement kept high",
+            vf: "92% of participants complete the programme (figure measured across our corporate programmes). Engagement kept high",
             others: "20% average completion rate. Wasted budget, frustrated employees"
           },
           {
             title: "Measurable Results",
-            vf: "CEFR assessment pre/post course. Average improvement of 1.5 levels in 12 weeks",
+            vf: "Pre/post assessment on the VocalFitness® scale, inspired by CEFR descriptors. Across our programmes, the average improvement measured is 1.5 levels in 12 weeks",
             others: "No clear metrics. Impossible to demonstrate ROI to management"
           }
         ]
@@ -348,7 +349,7 @@ const CorporateTrainingPage = () => {
               "20 hours of course per employee",
               "4 skills + VocalFitness module",
               "Online or on-site mode",
-              "Final CEFR certification",
+              "Final assessment on the VocalFitness® scale, inspired by CEFR descriptors",
               "Teaching materials included",
               "Free initial assessment"
             ],
@@ -392,8 +393,8 @@ const CorporateTrainingPage = () => {
             description: "Employees who perceive real investment in their growth stay longer and are more motivated"
           },
           {
-            title: "100% Tax Deductible",
-            description: "Corporate training fully deductible. Compliant with Italian welfare regulations"
+            title: "Tax deductible",
+            description: "Corporate training is generally deductible under applicable regulations. (Check with your tax advisor.)"
           },
           {
             title: "Competitive Advantage",
@@ -406,13 +407,14 @@ const CorporateTrainingPage = () => {
         ]
       },
       trust: {
-        title: "Recognized by Leading Institutions",
+        title: "Recognitions and collaborations",
         certifications: [
-          "Cambridge Assessment English Partner",
-          "MIUR Validated Methodology",
-          "EF Education First Integrated",
-          "CEFR Aligned & Certified",
-          "GDPR & ISO Compliant"
+          { name: "Italian Ministry of Education — SOFIA platform", desc: "Prof. Dapper's course is listed on the SOFIA platform and delivered to teaching staff of public and private schools of every level." },
+          { name: "eCampus University", desc: "Prof. Dapper is a lecturer in English Articulatory Phonetics. The method has received academic endorsement through the university." },
+          { name: "University of Turin — LFSAG Laboratory", desc: "Scientific collaborator at the experimental phonetics laboratory." },
+          { name: "DIESSE — National Teachers' Association", desc: "Validated method." },
+          { name: "EF Education First", desc: "Prof. Dapper has been an official EF partner in Italy, an ambassador at open days and orientations, and featured in collaborations on EF's official channels. The VocalFitness® method integrates with EF programmes." },
+          { name: "Cambridge Assessment English", desc: "Professional collaboration of Prof. Dapper." }
         ]
       },
       cta: {
@@ -644,9 +646,12 @@ const CorporateTrainingPage = () => {
           <h2 className="text-3xl md:text-4xl font-bold text-white mb-12">{text.trust.title}</h2>
           <div className="flex flex-wrap justify-center gap-6">
             {text.trust.certifications.map((cert, index) => (
-              <div key={index} className="flex items-center gap-2 bg-slate-800/50 backdrop-blur-md border border-slate-700/50 rounded-xl px-6 py-4">
-                <Shield size={20} className="text-blue-400" />
-                <span className="text-slate-300 font-medium">{cert}</span>
+              <div key={index} className="flex items-start gap-3 bg-slate-800/50 backdrop-blur-md border border-slate-700/50 rounded-xl px-6 py-4 max-w-sm text-left">
+                <Shield size={20} className="text-blue-400 shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-white font-semibold text-sm">{cert.name}</p>
+                  <p className="text-slate-400 text-xs mt-1 leading-relaxed">{cert.desc}</p>
+                </div>
               </div>
             ))}
           </div>

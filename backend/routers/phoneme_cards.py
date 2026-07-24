@@ -2826,13 +2826,13 @@ def build_phoneme_cards_router(db, get_admin_user, get_optional_admin_user=None)
         "BAAmbrHajo8NR0g7VF0IYadsBZ9cTKAjZkOZbv6XY7ZETFEXMhvhRMhycnjQU0G28LdL5RFXgyIoNOQxh4"
     )
     _DEFAULT_TIERS_RAW = [
-        {"id": "monthly", "label": "Mensile", "price": "€19", "period": "/ mese",
+        {"id": "monthly", "label": "MENSILE", "price": "€19", "period": "/mese",
          "sub": "Rinnovo automatico, disdici quando vuoi", "cta": "Inizia",
          "highlight": False, "badge": "",
          "plan_id_live": "P-7SD911246B519354CNJREW6Q", "plan_id_sandbox": ""},
-        {"id": "annual", "label": "Annuale", "price": "€149", "period": "/ anno",
-         "sub": "Equivalente a €12,40/mese · 35% di sconto", "cta": "Risparmia 35%",
-         "highlight": True, "badge": "Più scelto",
+        {"id": "annual", "label": "ANNUALE", "price": "€149", "period": "/anno",
+         "sub": "€12,40 al mese · risparmi il 35%", "cta": "Risparmia 35%",
+         "highlight": True, "badge": "PIÙ SCELTO",
          "plan_id_live": "P-9YW96741NT322494JNJRE3KQ", "plan_id_sandbox": ""},
     ]
 
@@ -2888,6 +2888,33 @@ def build_phoneme_cards_router(db, get_admin_user, get_optional_admin_user=None)
     async def get_level_test_content():
         doc = await db.lms_config.find_one({"key": "level_test_copy"}, {"_id": 0})
         return (doc or {}).get("content", {}) or {}
+
+    # ------------------------------------------------------------------ #
+    # LMS copy — paywall + library microcopy (editable content store).   #
+    # Same override pattern as level_test_copy: public GET returns the    #
+    # stored override blob, the frontend deep-merges it over the JS       #
+    # defaults (data/lmsContent.js). Admin PUT saves the full copy.       #
+    # ------------------------------------------------------------------ #
+    @router.get("/lms/copy")
+    async def get_lms_copy():
+        doc = await db.lms_config.find_one({"key": "lms_copy"}, {"_id": 0})
+        return (doc or {}).get("content", {}) or {}
+
+    @router.put("/admin/lms/copy")
+    async def set_lms_copy(
+        payload: dict = Body(...),
+        admin: dict = Depends(get_admin_user),
+    ):
+        if not isinstance(payload, dict):
+            raise HTTPException(status_code=422, detail="Il contenuto deve essere un oggetto JSON")
+        await db.lms_config.update_one(
+            {"key": "lms_copy"},
+            {"$set": {"key": "lms_copy", "content": payload,
+                      "updatedAt": _now_iso(), "updatedBy": (admin or {}).get("username")}},
+            upsert=True,
+        )
+        return {"ok": True}
+
 
     @router.put("/admin/level-test/content")
     async def set_level_test_content(

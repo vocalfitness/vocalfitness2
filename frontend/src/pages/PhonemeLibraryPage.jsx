@@ -437,7 +437,7 @@ const PhonemeLibraryPage = () => {
           <div className="flex flex-wrap items-center justify-center gap-6 md:gap-10" data-testid="library-stats">
             <div className="text-center">
               <p className="text-3xl md:text-4xl font-black text-emerald-300" data-testid="library-stat-complete">{pub.total}</p>
-              <p className="text-[10px] uppercase tracking-widest text-emerald-200/70 font-bold">card complete</p>
+              <p className="text-[10px] uppercase tracking-widest text-emerald-200/70 font-bold">schede complete</p>
             </div>
             <div className="w-px h-10 bg-slate-800" />
             <div className="text-center">

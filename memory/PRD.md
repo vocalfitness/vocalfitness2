@@ -10,6 +10,29 @@ VocalFitness è un sito web per un servizio di formazione Business English per p
 4. **Admin** - Gestore del sito che può creare utenti e gestire contenuti
 
 
+### 24/07/2026 · /corporate-training + Footer globale — rimozione claim non sostenibili (FATTO, smoke+grep verified ✅)
+
+- **`CorporateTrainingPage.jsx` (IT+EN)**: applicate tutte le 11 correzioni della tabella utente + sezione Riconoscimenti riscritta (SOFIA/eCampus/LFSAG/DIESSE/EF/Cambridge, ognuno con nome+descrizione, layout/sezione invariati) + migliorie facoltative ("Quattro competenze, più la pronuncia"; intro senza "Fortune 500"/"brevettato"). Rimossi: "brevettato"→"depositato", "Certificazione CEFR finale"→"Assessment sulla scala VocalFitness®, ispirata ai descrittori CEFR", "8 dipendenti su 10", "ISO Compliant", "MIUR Validated", "Deducibilità 100%"→disclaimer fiscale. `92%`/`1,5 livelli` riformulati come dati rilevati nei nostri programmi. Badge hero → `VocalFitness®`. Blocco EN corretto in parallelo (patented→registered, ISO/CEFR cert rimossi).
+- **`Footer.jsx` (globale, IT+EN)**: description e copyright → "metodo depositato" + `VocalFitness®` (rimossi ™/"brevettato"/"proprietary patented"). Reso come `© {year} VocalFitness® — Metodo depositato…`.
+- **Verifica**: grep sorgente → 0 claim vietati residui in CorporateTrainingPage.jsx e Footer.jsx; pagina compila e renderizza (badge ® + sezione problema corretti a video). Nota: la sezione Riconoscimenti non è stata catturata a video per un quirk di scroll dello screenshot tool, ma il contenuto/JSX è verificato a sorgente.
+- I due "certificazione CEFR" in `levelTestContent.js` e `FormantScorePanel.jsx` sono DISCLAIMER corretti ("NON è una certificazione CEFR ufficiale") → nessuna azione.
+
+**⚠️ ALTRE OCCORRENZE SITE-WIDE (SEGNALATE, NON corrette — attendo ok utente):**
+- `data/mock.js`: righe 7, 23 (bio), 29, 41, 50, 66 (bio EN), 72, 84 — "brevettato"/"patented"/"proprietario brevettato"/"Fortune 500 Executive".
+- `components/ProfessorSection.jsx`: righe 230-231 — "Metodo VocalFitness brevettato"/"Patented VocalFitness method".
+- `components/HeroSection.jsx`: righe 63, 105, 109 — "Metodo Proprietario Brevettato"/"Patented Method".
+
+
+### 24/07/2026 · LMS · Copy 2/3 definitiva — Paywall + conferma/annullamento/errore + tier + microcopy libreria (FATTO, smoke-verified ✅)
+
+- **Copy paywall nel content store editabile**: nuovo store `lms_config {key:'lms_copy'}` con `GET /api/lms/copy` (pubblico, override) + `PUT /api/admin/lms/copy` (admin). Default in `frontend/src/data/lmsContent.js` (deep-merge dell'override sui default, stesso pattern di `level_test_copy`). Nuovo tab admin **"Copy Paywall"** (`AdminLmsCopyTab.jsx`, testid `tab-lms-copy`, editor JSON) → editabile senza rideploy. Roundtrip GET/PUT verificato via curl.
+- **`LMSPremiumPaywall.jsx` cablato al content store**: titolo, sottotitolo, 4 benefici, consenso, gate hint, login link, CTA label (`Sblocca con il piano {piano}` sopra il bottone PayPal), + messaggi **conferma** (onApprove: "Pagamento ricevuto. Benvenuto." in PRIMA PERSONA, `{piano}`+`{email}`), **annullamento** (onCancel) ed **errore** (onError). Placeholder `{N}` (card pubblicate=52), `{piano}` (label piano), `{email}`. Rimossi tutti i testi provvisori e il plurale impersonale.
+- **Tier (pricing store)**: default + doc DB aggiornati (script una-tantum `scripts/patch_pricing_tier_copy.py`, preserva plan_id sandbox/live + client_id): MENSILE €19/mese "Rinnovo automatico, disdici quando vuoi" (no badge); ANNUALE €149/anno "€12,40 al mese · risparmi il 35%" badge "PIÙ SCELTO".
+- **Microcopy libreria**: conteggio card → "schede complete"; riga inventario "Inventario sistema fonetico · 44 RP · 39 US" e nota mono-dialetto (frase dinamica "…esiste solo in britannico/americano") già allineate; badge Premium (Lock+Premium) e "disponibile" resi con styling esistente (no emoji, per linee guida). NB: la microcopy libreria è applicata direttamente nel componente (etichette strutturali/dinamiche), NON nello store editabile — il paywall sì.
+- **Verifica**: smoke screenshot paywall (card premium da anonimo) → tutte le stringhe sezione 1 corrette, tier corretti, PayPal renderizza. `/api/lms/copy`→{} (usa default), `/api/lms/pricing` tier nuovi con plan_id preservati, roundtrip admin PUT/GET ok. ⚠️ I riquadri conferma/annullamento/errore (sezioni 2/3/4) sono cablati ma non smoke-testati a video (richiedono interazione PayPal reale, non headless).
+- **PENDING utente**: testi `/corporate-training` (in arrivo) · copy 3/3 · chiave OpenAI Whisper (ultima, pre-deploy).
+
+
 ### 24/07/2026 · Level Test · Verdetto PRIVATO — CTA "Studia con me" → BookingFormModal precompilato (FATTO e VERIFICATO ✅ testing_agent iter 45, frontend 7/7)
 
 - **Fix loop eliminato + destinazione definitiva**: il CTA primario PRIVATO "Studia con me" (`lt-branch-a-cta`) ora apre il `BookingFormModal` ("Prenota Valutazione Gratuita" → `POST /api/booking`) invece di WhatsApp/quiz. Il lead viene salvato.

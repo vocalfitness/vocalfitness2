@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { PayPalScriptProvider, PayPalButtons } from '@paypal/react-paypal-js';
 import { BACKEND_URL } from '../lib/backend';
+import { getLmsContent, mergeLmsContent } from '../data/lmsContent';
 
 /**
  * LMSPremiumPaywall — full-screen / modal overlay shown when an anonymous
@@ -21,12 +22,7 @@ import { BACKEND_URL } from '../lib/backend';
  * Stripe wiring can be added later without changing this component.
  */
 
-const BENEFITS = [
-  { icon: BookOpen,    title: 'Tutte le phoneme card complete', desc: 'Vocali, dittonghi e consonanti — sezione sagittale, hotspot anatomici, audio per ogni esempio.' },
-  { icon: Volume2,     title: 'Audio del Prof. Dapper',     desc: 'Ogni parola e frase registrata con la voce ufficiale del docente, US e UK.' },
-  { icon: GraduationCap, title: 'Laboratorio Pink Trombone',desc: 'Vocal tract sintetizzatore live integrato in ogni card per esercitare la postura articolatoria.' },
-  { icon: Sparkles,    title: 'Aggiornamenti continui',     desc: 'Nuove card sbloccate ogni mese — il catalogo cresce automaticamente.' },
-];
+const BENEFIT_ICONS = [BookOpen, Volume2, GraduationCap, Sparkles];
 
 // Fallback tiers — used ONLY if the content-store fetch fails, so the paywall
 // always renders. The live source of truth is GET /api/lms/pricing (editable
@@ -76,14 +72,17 @@ const LMSPremiumPaywall = ({
   const [clientId, setClientId] = useState('');
   const [paywallEnabled, setPaywallEnabled] = useState(true);
   const [publishedCount, setPublishedCount] = useState(null);
+  // Editable copy (content store) — defaults until GET /api/lms/copy resolves.
+  const [copy, setCopy] = useState(() => getLmsContent('it').paywall);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        const [pricingRes, phonemesRes] = await Promise.all([
+        const [pricingRes, phonemesRes, copyRes] = await Promise.all([
           fetch(`${BACKEND_URL}/api/lms/pricing`),
           fetch(`${BACKEND_URL}/api/phonemes`),
+          fetch(`${BACKEND_URL}/api/lms/copy`),
         ]);
         if (pricingRes.ok) {
           const data = await pricingRes.json();
@@ -102,6 +101,10 @@ const LMSPremiumPaywall = ({
           const list = await phonemesRes.json();
           if (!cancelled && Array.isArray(list)) setPublishedCount(list.length);
         }
+        if (copyRes.ok) {
+          const override = await copyRes.json();
+          if (!cancelled) setCopy(mergeLmsContent(override, 'it').paywall);
+        }
       } catch { /* keep defaults; paywall must always render */ }
     })();
     return () => { cancelled = true; };
@@ -112,9 +115,16 @@ const LMSPremiumPaywall = ({
   const emailValid = /^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$/.test(cleanEmail);
   const formValid = emailValid && consent;
 
-  // Consent copy — PLACEHOLDER (final wording provided by the user later).
+  // {N}/{piano}/{email} placeholder substitution for the editable copy.
+  const nStr = publishedCount ? String(publishedCount) : '';
+  const fill = (s = '') => (s || '')
+    .replace(/\{N\}/g, nStr)
+    .replace(/\{piano\}/g, selected?.label || '')
+    .replace(/\{email\}/g, cleanEmail);
+
+  // Consent copy comes from the content store (kept in sync with the audit).
   const CONSENT_VERSION = 'paywall-1.0';
-  const CONSENT_TEXT = 'Acconsento al trattamento dei miei dati personali secondo l\u2019Informativa sulla Privacy.';
+  const CONSENT_TEXT = copy.consent;
 
   // Lock scroll while modal is open
   useEffect(() => {
@@ -213,7 +223,7 @@ const LMSPremiumPaywall = ({
               </div>
               <div>
                 <p className="text-[11px] uppercase tracking-[0.22em] font-bold text-orange-300">
-                  Contenuto Premium
+                  {copy.badge}
                 </p>
                 {cardLabel && (
                   <p className="text-sm text-slate-300">
@@ -223,29 +233,31 @@ const LMSPremiumPaywall = ({
               </div>
             </div>
 
-            <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-white leading-tight mb-3">
-              Sblocca l&rsquo;intera<br className="hidden md:block" />
-              <span className="bg-gradient-to-r from-orange-300 via-amber-300 to-cyan-300 bg-clip-text text-transparent">phoneme library</span> di Steve Dapper
+            <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-white leading-tight mb-3" data-testid="lms-paywall-title">
+              {copy.title}
             </h2>
-            <p className="text-slate-400 text-base md:text-lg mb-8 max-w-2xl">
-              La prima card <span className="text-emerald-300 font-bold">/ʊ/ FOOT</span> è gratuita, sempre. Per accedere alle altre card complete con audio professionale, hotspot anatomici e laboratorio Pink Trombone, scegli un piano.
+            <p className="text-slate-400 text-base md:text-lg mb-8 max-w-2xl" data-testid="lms-paywall-subtitle">
+              {fill(copy.subtitle)}
             </p>
 
             {/* Benefits grid */}
             <div className="grid sm:grid-cols-2 gap-3 mb-8" data-testid="lms-paywall-benefits">
-              {BENEFITS.map((b, i) => (
-                <div key={i} className="flex items-start gap-3 p-4 rounded-xl bg-slate-800/50 border border-slate-700/50">
-                  <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-cyan-500/20 to-orange-500/20 border border-cyan-500/30 flex items-center justify-center shrink-0">
-                    <b.icon className="w-5 h-5 text-cyan-300" />
+              {(copy.benefits || []).map((b, i) => {
+                const Icon = BENEFIT_ICONS[i] || BookOpen;
+                return (
+                  <div key={i} className="flex items-start gap-3 p-4 rounded-xl bg-slate-800/50 border border-slate-700/50">
+                    <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-cyan-500/20 to-orange-500/20 border border-cyan-500/30 flex items-center justify-center shrink-0">
+                      <Icon className="w-5 h-5 text-cyan-300" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-white font-bold text-sm mb-0.5" data-testid={i === 0 ? 'lms-paywall-card-count' : undefined}>
+                        {fill(b.title)}
+                      </p>
+                      <p className="text-slate-400 text-xs leading-relaxed">{fill(b.desc)}</p>
+                    </div>
                   </div>
-                  <div className="min-w-0">
-                    <p className="text-white font-bold text-sm mb-0.5" data-testid={i === 0 ? 'lms-paywall-card-count' : undefined}>
-                      {i === 0 && publishedCount ? `Tutte le ${publishedCount} phoneme card` : b.title}
-                    </p>
-                    <p className="text-slate-400 text-xs leading-relaxed">{b.desc}</p>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
             {/* Publish/hide kill switch — if disabled, hide payment UI */}
@@ -255,10 +267,9 @@ const LMSPremiumPaywall = ({
                   <AlertTriangle className="w-5 h-5 text-amber-300" />
                 </div>
                 <div>
-                  {/* PLACEHOLDER copy — final wording provided by the user later */}
-                  <p className="font-bold text-amber-100">Iscrizioni temporaneamente chiuse</p>
+                  <p className="font-bold text-amber-100">{copy.disabledHeader}</p>
                   <p className="text-sm text-amber-100/80 mt-1">
-                    Le iscrizioni premium sono momentaneamente sospese. Scrivici e ti avviseremo appena riaprono.
+                    {copy.disabledBody}
                   </p>
                 </div>
               </div>
@@ -268,12 +279,9 @@ const LMSPremiumPaywall = ({
                   <Check className="w-5 h-5 text-slate-900" strokeWidth={3} />
                 </div>
                 <div>
-                  {/* PLACEHOLDER copy — final wording provided by the user later */}
-                  <p className="font-bold text-emerald-200">Pagamento ricevuto!</p>
-                  <p className="text-sm text-emerald-100/80 mt-1">
-                    Grazie <span className="font-semibold text-white">{cleanEmail}</span>. Il tuo abbonamento
-                    ({selected?.price}{selected?.period}) è stato registrato. Attiveremo il tuo accesso a breve
-                    e riceverai una conferma via email.
+                  <p className="font-bold text-emerald-200">{copy.success?.header}</p>
+                  <p className="text-sm text-emerald-100/80 mt-1 whitespace-pre-line" data-testid="lms-paywall-success-body">
+                    {fill(copy.success?.body)}
                   </p>
                   {variant === 'modal' && onClose && (
                     <button type="button" onClick={onClose} className="mt-3 text-xs font-bold text-emerald-300 hover:text-white underline underline-offset-2" data-testid="lms-paywall-success-close">
@@ -352,7 +360,6 @@ const LMSPremiumPaywall = ({
                     className="mt-0.5 w-4 h-4 accent-orange-500 shrink-0"
                     data-testid="lms-paywall-consent-checkbox"
                   />
-                  {/* PLACEHOLDER copy — final wording provided by the user later */}
                   <span className="text-xs text-slate-400 leading-relaxed">
                     Acconsento al trattamento dei miei dati personali secondo l&rsquo;
                     <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-cyan-300 hover:text-white underline underline-offset-2" data-testid="lms-paywall-privacy-link">
@@ -372,7 +379,14 @@ const LMSPremiumPaywall = ({
                 {!formValid && (
                   <p className="text-xs text-slate-500 mb-2 flex items-center gap-1.5" data-testid="lms-paywall-gate-hint">
                     <ShieldCheck className="w-3.5 h-3.5" />
-                    Inserisci una email valida e accetta l&rsquo;informativa per attivare il pagamento.
+                    {copy.gateHint}
+                  </p>
+                )}
+
+                {/* CTA label above the PayPal button (button text follows the plan) */}
+                {formValid && (
+                  <p className="text-sm font-bold text-orange-300 mb-2" data-testid="lms-paywall-cta-label">
+                    {fill(copy.ctaTemplate)}
                   </p>
                 )}
 
@@ -397,8 +411,8 @@ const LMSPremiumPaywall = ({
                           } catch { /* lead already saved; still show success */ }
                           setStatus('paid');
                         }}
-                        onCancel={() => setPayMsg('Pagamento annullato. Il tuo contatto è stato salvato, puoi riprovare quando vuoi.')}
-                        onError={() => setPayMsg('Si è verificato un errore col pagamento. Il tuo contatto è stato salvato, riprova più tardi.')}
+                        onCancel={() => setPayMsg(copy.cancel)}
+                        onError={() => setPayMsg(copy.error)}
                       />
                     </PayPalScriptProvider>
                   ) : (
@@ -417,7 +431,7 @@ const LMSPremiumPaywall = ({
                   className="text-cyan-300 hover:text-white font-semibold transition-colors"
                   data-testid="lms-paywall-login-link"
                 >
-                  Hai già un account? Accedi →
+                  {copy.loginLink}
                 </button>
               )}
               <div className="flex items-center gap-4 text-slate-500">
