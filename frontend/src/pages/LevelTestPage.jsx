@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft, ArrowRight, Camera, CameraOff, Sparkles, Lock,
-  Volume2, Award, Target, Check, Mail, ChevronRight,
+  Volume2, Award, Target, Check, Mail, ChevronRight, MessageCircle,
 } from 'lucide-react';
 import { getLevelTestContent, mergeLevelTestContent, LEVEL_TEST_SEGMENTS } from '../data/levelTestContent';
 import { BACKEND_URL } from '../lib/backend';
@@ -13,6 +13,7 @@ import {
 import JarvisOrb from '../components/levelTest/JarvisOrb';
 import MockRecorder from '../components/levelTest/MockRecorder';
 import IsolatedStep from '../components/levelTest/IsolatedStep';
+import BookingFormModal from '../components/BookingFormModal';
 
 const STEPS = ['welcome', 'mirror', 'aural', 'isolated', 'phrase', 'partial', 'gate', 'verdict'];
 const WHATSAPP_URL = 'https://wa.me/393515765749';
@@ -59,6 +60,7 @@ export default function LevelTestPage() {
   const reviewMode = STEPS.indexOf(searchParams.get('step')) >= 0;
   const [verdict, setVerdict] = useState(reviewMode ? demoVerdict() : null);
   const [verdictLoading, setVerdictLoading] = useState(false);
+  const [showBooking, setShowBooking] = useState(false);
   // Prof. reference clips (audio-da-imitare), keyed by phoneme → {RP,AmE} URL.
   // Pulled from the resolver (SINGLE SOURCE: audio.{dialect}.wordExample) so a
   // re-recorded clip is followed automatically — never a hardcoded local copy.
@@ -163,6 +165,35 @@ export default function LevelTestPage() {
   const jumpTo = (key) => setStepIdx(STEPS.indexOf(key));
 
   const branch = LEVEL_TEST_SEGMENTS.find((s) => s.value === lead.segment)?.branch || 'A';
+
+  // Build the prefill + diagnostic summary handed to the booking modal so a
+  // user who just finished the test never re-enters what we already know.
+  const CEFR_VALUES = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+  const bandToLevel = (band) => {
+    if (!band) return '';
+    const m = String(band).toUpperCase().match(/[ABC][12]/);
+    return m && CEFR_VALUES.includes(m[0]) ? m[0] : '';
+  };
+  const bookingPrefill = {
+    name: lead.name?.trim() || '',
+    email: lead.email?.trim() || '',
+    englishLevel: bandToLevel(verdict?.cefr?.band),
+  };
+  const bookingContext = (() => {
+    if (!verdict) return '';
+    const lines = [`Livello Vocal Fitness: ${verdict.cefr?.band ?? '—'} (${verdict.scorePercent ?? '—'}/100)`];
+    if (Array.isArray(verdict.focus) && verdict.focus.length) {
+      const sounds = verdict.focus
+        .map((p) => `/${p.ipa}/ ${p.label}${p.score != null ? ` ${Math.round(p.score)}/100` : ''}${p.wrong_word ? ' (parola non riconosciuta)' : ''}`)
+        .join(', ');
+      lines.push(`Suoni da allenare: ${sounds}`);
+    }
+    if (verdict.bidialect && !verdict.bidialect.insufficient) {
+      lines.push(`Bidialettale — RP: ${verdict.bidialect.rp ?? '—'} · AmE: ${verdict.bidialect.ame ?? '—'}`);
+    }
+    lines.push(`Session: ${sessionId}`);
+    return lines.join('\n');
+  })();
 
   const handleGateSubmit = async () => {
     // M2.5 — 'test prima, dati dopo': persist the lead (with the mandatory GDPR
@@ -684,7 +715,7 @@ export default function LevelTestPage() {
                 <div className="mt-6 max-w-md mx-auto rounded-2xl border border-orange-400/40 bg-gradient-to-br from-orange-500/10 to-slate-900/60 p-6 text-left" data-testid="lt-branch-a">
                   <p className="text-sm text-slate-200 leading-relaxed">{S.verdict.private.closing}</p>
                   <button
-                    onClick={() => window.open(WHATSAPP_URL, '_blank', 'noopener')}
+                    onClick={() => setShowBooking(true)}
                     data-testid="lt-branch-a-cta"
                     className="mt-5 w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-orange-500 hover:bg-orange-400 text-slate-950 font-bold uppercase tracking-wider text-sm transition-all hover:scale-[1.02] shadow-[0_0_28px_rgba(251,146,60,0.5)]"
                   >
@@ -693,6 +724,13 @@ export default function LevelTestPage() {
                   {S.verdict.private.ctaPrimaryNote && (
                     <p className="mt-2 text-[11px] text-slate-500 text-center">{S.verdict.private.ctaPrimaryNote}</p>
                   )}
+                  <button
+                    onClick={() => window.open(WHATSAPP_URL, '_blank', 'noopener')}
+                    data-testid="lt-branch-a-whatsapp"
+                    className="mt-4 w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-cyan-500/15 border border-cyan-400/40 text-cyan-200 hover:bg-cyan-500/25 hover:text-white font-bold text-sm uppercase tracking-wider transition-all"
+                  >
+                    <MessageCircle size={16} /> {S.verdict.private.ctaWhatsapp || 'Scrivimi su WhatsApp'}
+                  </button>
                   <button
                     onClick={() => navigate('/lms/phonemes')}
                     data-testid="lt-branch-a-secondary"
@@ -739,6 +777,16 @@ export default function LevelTestPage() {
           </div>
         </footer>
       )}
+
+      {/* Booking modal — prefilled from the Level Test (email/name/level +
+          diagnostic summary), redundant fields hidden. */}
+      <BookingFormModal
+        isOpen={showBooking}
+        onClose={() => setShowBooking(false)}
+        prefill={bookingPrefill}
+        contextSummary={bookingContext}
+        source="level_test_verdict"
+      />
     </div>
   );
 }

@@ -6,28 +6,42 @@ import { useLanguage } from '../context/LanguageContext';
 import engagementTracker from '../utils/engagementTracker';
 import { BACKEND_URL } from '../lib/backend';
 
-const BookingFormModal = ({ isOpen, onClose }) => {
+const BLANK_FORM = {
+  name: '',
+  email: '',
+  phone: '',
+  sector: '',
+  englishLevel: '',
+  age: '',
+  preferredDay: '',
+  preferredTime: '',
+  message: ''
+};
+
+// pick only the truthy keys of an object (used to merge prefilled data)
+const pickTruthy = (obj = {}) =>
+  Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined && v !== null && v !== ''));
+
+const BookingFormModal = ({ isOpen, onClose, prefill = {}, contextSummary = '', source = 'booking_form' }) => {
   const { language } = useLanguage();
 
-  // Track when modal is opened
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitStatus, setSubmitStatus] = useState(null);
+  const [formData, setFormData] = useState({ ...BLANK_FORM });
+
+  // A field is "known" (prefilled from an upstream flow like the Level Test)
+  // when prefill carries a truthy value for it → we hide it to avoid asking
+  // the user something they already answered.
+  const known = pickTruthy(prefill);
+  const isKnown = (f) => Object.prototype.hasOwnProperty.call(known, f);
+
+  // On open: merge any prefilled data over the blank form + fire tracking.
   useEffect(() => {
     if (isOpen) {
       engagementTracker.markInteraction('BookingForm');
+      setFormData({ ...BLANK_FORM, ...known });
     }
-  }, [isOpen]);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitStatus, setSubmitStatus] = useState(null);
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    phone: '',
-    sector: '',
-    englishLevel: '',
-    age: '',
-    preferredDay: '',
-    preferredTime: '',
-    message: ''
-  });
+  }, [isOpen]); // eslint-disable-line
 
   const content = {
     it: {
@@ -202,7 +216,14 @@ const BookingFormModal = ({ isOpen, onClose }) => {
       
       const payload = {
         ...formData,
+        // Always fold the upstream diagnostic (Level Test summary) into the
+        // saved message so it reaches the admin lead inbox regardless of what
+        // the user types in the optional notes field.
+        message: contextSummary
+          ? `${contextSummary}${formData.message ? `\n\n${formData.message}` : ''}`
+          : formData.message,
         type: 'booking',
+        source,
         language: language
       };
 
@@ -212,17 +233,7 @@ const BookingFormModal = ({ isOpen, onClose }) => {
         setSubmitStatus('success');
         setTimeout(() => {
           onClose();
-          setFormData({
-            name: '',
-            email: '',
-            phone: '',
-            sector: '',
-            englishLevel: '',
-            age: '',
-            preferredDay: '',
-            preferredTime: '',
-            message: ''
-          });
+          setFormData({ ...BLANK_FORM, ...known });
           setSubmitStatus(null);
         }, 3000);
       }
@@ -266,9 +277,20 @@ const BookingFormModal = ({ isOpen, onClose }) => {
 
           {/* Form */}
           <form onSubmit={handleSubmit} className="p-8">
+            {/* Level Test diagnostic context — read-only, shown when the modal
+                is opened from the verdict so the user sees we already know them. */}
+            {contextSummary && (
+              <div className="mb-6 rounded-xl border border-orange-400/40 bg-orange-500/10 px-4 py-3" data-testid="booking-context-summary">
+                <p className="text-[11px] uppercase tracking-widest font-bold text-orange-300 mb-1">
+                  {language === 'it' ? 'Dal tuo Level Test' : 'From your Level Test'}
+                </p>
+                <p className="text-xs text-slate-300 leading-relaxed whitespace-pre-line">{contextSummary}</p>
+              </div>
+            )}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               
               {/* Nome */}
+              {!isKnown('name') && (
               <div className="md:col-span-2">
                 <label className="block text-sm font-medium text-slate-300 mb-2">
                   {text.fields.name}
@@ -283,8 +305,10 @@ const BookingFormModal = ({ isOpen, onClose }) => {
                   required
                 />
               </div>
+              )}
 
               {/* Email */}
+              {!isKnown('email') && (
               <div>
                 <label className="block text-sm font-medium text-slate-300 mb-2">
                   {text.fields.email}
@@ -299,6 +323,7 @@ const BookingFormModal = ({ isOpen, onClose }) => {
                   required
                 />
               </div>
+              )}
 
               {/* Phone */}
               <div>
@@ -353,6 +378,7 @@ const BookingFormModal = ({ isOpen, onClose }) => {
               </div>
 
               {/* English Level */}
+              {!isKnown('englishLevel') && (
               <div className="md:col-span-2">
                 <label className="block text-sm font-medium text-slate-300 mb-2">
                   {text.fields.englishLevel}
@@ -368,6 +394,7 @@ const BookingFormModal = ({ isOpen, onClose }) => {
                   ))}
                 </select>
               </div>
+              )}
 
               {/* Preferred Day */}
               <div>

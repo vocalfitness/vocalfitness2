@@ -1,0 +1,18 @@
+{
+  "summary": "Frontend E2E test for VocalFitness Level Test verdict page (branch A / PRIVATO). All 7 requested test cases PASSED. Verdict renders B1 band, bidialect bars, and BIRD/TRAP/LAW top-3 phonemes. Primary CTA 'STUDIA CON ME' [data-testid=lt-branch-a-cta] opens BookingFormModal (no navigation, no WhatsApp). Modal shows read-only diagnostic banner [data-testid=booking-context-summary] with 'DAL TUO LEVEL TEST', 'Livello Vocal Fitness: B1 (62/100)', '/ɜː/ BIRD', dialect scores and session id. In review/demo mode name+email inputs are visible (lead is empty), select[name=englishLevel] is HIDDEN (0 count) because B1 prefills englishLevel. Form filled (name, email, phone, sector=technology, age=25, preferredDay=monday, preferredTime=09:00-11:00) and submitted -> green success box 'Richiesta inviata con successo!' appears, confirming POST /api/booking succeeds with source=level_test_verdict. Secondary WhatsApp CTA [data-testid=lt-branch-a-whatsapp] 'SCRIVIMI SU WHATSAPP' present under primary. Tertiary link [data-testid=lt-branch-a-secondary] 'Oppure esplora la libreria fonetica →' present (implemented as button using navigate('/lms/phonemes'), so href is null — matches code reference).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped per request)", "frontend": "100%"},
+  "seed_data_creation": "One test booking created via POST /api/booking (name='TEST User', email='test_verdict@example.com', source=level_test_verdict).",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Deep-link /level-test?step=verdict uses demoVerdict (B1). Lead email/name empty in this mode -> name+email inputs visible, englishLevel hidden. Secondary link is a <button> (navigate), not <a> — href is null; verify by data-testid only."
+}
