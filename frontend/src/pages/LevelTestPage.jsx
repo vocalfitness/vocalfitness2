@@ -13,7 +13,6 @@ import {
 import JarvisOrb from '../components/levelTest/JarvisOrb';
 import MockRecorder from '../components/levelTest/MockRecorder';
 import IsolatedStep from '../components/levelTest/IsolatedStep';
-import LevelTestModal from '../components/LevelTestModal';
 
 const STEPS = ['welcome', 'mirror', 'aural', 'isolated', 'phrase', 'partial', 'gate', 'verdict'];
 const WHATSAPP_URL = 'https://wa.me/393515765749';
@@ -24,7 +23,6 @@ export default function LevelTestPage() {
   // Copy: defaults + backend override (deep-merged). Editable without redeploy.
   const [content, setContent] = useState(() => getLevelTestContent('it'));
   const S = content.steps;
-  const [showBooking, setShowBooking] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -686,7 +684,7 @@ export default function LevelTestPage() {
                 <div className="mt-6 max-w-md mx-auto rounded-2xl border border-orange-400/40 bg-gradient-to-br from-orange-500/10 to-slate-900/60 p-6 text-left" data-testid="lt-branch-a">
                   <p className="text-sm text-slate-200 leading-relaxed">{S.verdict.private.closing}</p>
                   <button
-                    onClick={() => setShowBooking(true)}
+                    onClick={() => window.open(WHATSAPP_URL, '_blank', 'noopener')}
                     data-testid="lt-branch-a-cta"
                     className="mt-5 w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-orange-500 hover:bg-orange-400 text-slate-950 font-bold uppercase tracking-wider text-sm transition-all hover:scale-[1.02] shadow-[0_0_28px_rgba(251,146,60,0.5)]"
                   >
@@ -741,8 +739,6 @@ export default function LevelTestPage() {
           </div>
         </footer>
       )}
-
-      <LevelTestModal isOpen={showBooking} onClose={() => setShowBooking(false)} />
     </div>
   );
 }

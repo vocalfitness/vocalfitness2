@@ -159,7 +159,7 @@ export const LEVEL_TEST_CONTENT = {
           'Se hai gi\u00e0 una certificazione: attesta la tua competenza generale; questa analisi misura la pronuncia nello specifico. Ecco dove i due si incontrano.',
         private: {
           closing: 'Questi tre suoni sono una fotografia. Nell\u2019inglese britannico ci sono 20 vocali, e tu ne hai gi\u00e0 sette in bocca dall\u2019italiano. Restano tredici da costruire. Non da imparare: da costruire, muscolo per muscolo.',
-          ctaPrimary: 'Lavora con me',
+          ctaPrimary: 'Studia con me',
           ctaPrimaryNote: 'Percorsi 1:1 e in piccolo gruppo',
           ctaSecondary: 'Oppure esplora la libreria fonetica',
         },
