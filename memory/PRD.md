@@ -10,6 +10,18 @@ VocalFitness è un sito web per un servizio di formazione Business English per p
 4. **Admin** - Gestore del sito che può creare utenti e gestire contenuti
 
 
+### 24/07/2026 · Level Test · Verdetto PRIVATO — CTA "Studia con me" → BookingFormModal precompilato (FATTO e VERIFICATO ✅ testing_agent iter 45, frontend 7/7)
+
+- **Fix loop eliminato + destinazione definitiva**: il CTA primario PRIVATO "Studia con me" (`lt-branch-a-cta`) ora apre il `BookingFormModal` ("Prenota Valutazione Gratuita" → `POST /api/booking`) invece di WhatsApp/quiz. Il lead viene salvato.
+- **Precompilazione + campi ridondanti nascosti**: `BookingFormModal` accetta ora `prefill` (nome, email, englishLevel), `contextSummary` e `source`. I campi già noti dal Level Test (nome, email, livello) vengono **precompilati e NASCOSTI** (helper `isKnown`); restano visibili solo i campi non raccolti dal test (telefono, settore, età, giorno/orario). Chi ha finito il test non reinserisce nulla di già noto.
+- **Banner diagnostico read-only** (`booking-context-summary`): "Dal tuo Level Test" con livello VF (band + /100), suoni deboli per-fonema (/ɜː/,/æ/,/ɔː/ con score), bidialettale RP/AmE e session id. Il riepilogo viene sempre ripiegato nel campo `message` del payload → arriva all'inbox lead admin a prescindere dalle note utente. `source='level_test_verdict'`.
+- **WhatsApp CTA secondaria** (`lt-branch-a-whatsapp`) sotto il bottone principale + link terziario libreria fonetica (`lt-branch-a-secondary` → `/lms/phonemes`).
+- **Momento bidialettale LAW confermato SEPARATO** dall'errore-che-insegna in `IsolatedStep.jsx`: `phase==='teach'` (errore) e `phase==='done'` (LAW, gated su `isLaw`, mai score-gated) sono fasi mutuamente esclusive (routing righe 91-96). Nessun annidamento.
+- **Backend invariato**: `BookingFormSubmission` (Pydantic) ignora campi extra; `source`+`message` già nel modello. Verificato via curl (201, source persistito, englishLevel=B1, message diagnostico salvato).
+- **PENDING utente**: (1) copy 2/3 e 3/3 del Level Test (in arrivo); (2) testi corretti di `/corporate-training` (rimuovere "brevettato"/% non sostenibili — in arrivo); (3) chiave OpenAI diretta per Whisper — LASCIATA PER ULTIMA (pre-deploy): cablaggio percorso ASR + STOP + ri-test a voce (law/low/board/bad/palestra) prima di chiudere. Flusso microfono del Level Test da verificare dall'utente in preview (non automatizzabile headless).
+
+
+
 ### 24/07/2026 · Level Test · Gestione fallimento ASR (degrado onesto) + telemetria admin (FATTO e VERIFICATO)
 
 - **Degrado onesto (utente)**: se Whisper fallisce a runtime, il test NON si blocca — dà comunque la misura formantica e mostra il messaggio (copy store `steps.isolated.asrDegraded`): «Ho misurato la tua pronuncia, ma in questo momento non ho potuto verificare quale parola hai detto. Il punteggio sui suoni è valido.» Banner in `IsolatedStep` quando `lexical.status === 'unavailable'`. Nessun lead perso.
