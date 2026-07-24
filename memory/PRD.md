@@ -10,6 +10,15 @@ VocalFitness è un sito web per un servizio di formazione Business English per p
 4. **Admin** - Gestore del sito che può creare utenti e gestire contenuti
 
 
+### 24/07/2026 · /corporate-training · Testimonianze executive a supporto del claim Fortune 500 (FATTO, source+compile verified ✅)
+
+- **Claim Fortune 500 mantenuto** (l'utente lo conferma sostenuto): ripristinato il riferimento nella descrizione soluzione (IT+EN) in forma conforme (SENZA "brevettato").
+- **Link di verifica inline** dopo la descrizione soluzione: "Leggi le testimonianze →" / "Read the testimonials →" → `/#testimonials` (id esistente su TestimonialsSection della home). Sobrio, non un bottone.
+- **Nuova sezione "Chi ha già lavorato con me"** (inserita dopo confronto/livelli e prima dei Pacchetti): card featured **Guido Bernardinelli — CEO, La Marzocco LLC · Seattle** (uso aziendale, full-width, più spazio) + due card affiancate **Fabio Sormani — CFO, Yamazaki Mazak** e **Luca Senatore — Senior Sales Leader, Google**. Citazioni verbatim in inglese, mantenute in lingua originale anche nella versione IT. Costante `EXEC_TESTIMONIALS` (condivisa IT/EN, non tradurre). Sotto: "Altre testimonianze di dirigenti e imprenditori →" → `/#testimonials`.
+- testid: `corp-solution-proof-link`, `corp-exec-testimonials`, `corp-testimonial-featured`, `corp-testimonial-0/1`, `corp-exec-testimonials-more`.
+- **Verifica**: chiavi coerenti IT/EN (execTestimonials×2, proofLinkLabel×2), import `Quote` + costante ok, webpack compiled successfully. ⚠️ La sezione non è stata catturata a video (quirk di scroll dello screenshot tool su questa SPA) → verifica visiva consigliata in preview.
+
+
 ### 24/07/2026 · /corporate-training + Footer globale — rimozione claim non sostenibili (FATTO, smoke+grep verified ✅)
 
 - **`CorporateTrainingPage.jsx` (IT+EN)**: applicate tutte le 11 correzioni della tabella utente + sezione Riconoscimenti riscritta (SOFIA/eCampus/LFSAG/DIESSE/EF/Cambridge, ognuno con nome+descrizione, layout/sezione invariati) + migliorie facoltative ("Quattro competenze, più la pronuncia"; intro senza "Fortune 500"/"brevettato"). Rimossi: "brevettato"→"depositato", "Certificazione CEFR finale"→"Assessment sulla scala VocalFitness®, ispirata ai descrittori CEFR", "8 dipendenti su 10", "ISO Compliant", "MIUR Validated", "Deducibilità 100%"→disclaimer fiscale. `92%`/`1,5 livelli` riformulati come dati rilevati nei nostri programmi. Badge hero → `VocalFitness®`. Blocco EN corretto in parallelo (patented→registered, ISO/CEFR cert rimossi).

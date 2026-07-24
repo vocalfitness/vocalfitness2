@@ -3,8 +3,22 @@ import { useLanguage } from '../context/LanguageContext';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { Button } from '../components/ui/button';
-import { Building2, Users, Award, TrendingUp, CheckCircle, Target, Globe, Sparkles, ArrowRight, Star, Shield } from 'lucide-react';
+import { Building2, Users, Award, TrendingUp, CheckCircle, Target, Globe, Sparkles, ArrowRight, Star, Shield, Quote } from 'lucide-react';
 import CorporateQuoteForm from '../components/CorporateQuoteForm';
+
+// Executive testimonials — real quotes (do NOT translate/abbreviate). Shown in
+// both IT and EN pages verbatim: they back the Fortune 500 claim.
+const EXEC_TESTIMONIALS = {
+  featured: {
+    quote: "His teachings are unprecedented and extremely functional not just at getting to quickly learn English but at becoming bilingual without even having to move to an English speaking country. Steve has also a very human approach that makes him a fun and an interesting individual to hangout with. We have used Steve services quite a lot at our company with satisfaction.",
+    name: "Guido Bernardinelli",
+    role: "CEO, La Marzocco LLC · Seattle",
+  },
+  others: [
+    { quote: "I rarely come across real talents who stand out like Steve! He's simply the best language specialist I've ever met.", name: "Fabio Sormani", role: "CFO, Yamazaki Mazak" },
+    { quote: "In short, Steve is the language master.", name: "Luca Senatore", role: "Senior Sales Leader, Google" },
+  ],
+};
 
 const CorporateTrainingPage = () => {
   const { language } = useLanguage();
@@ -48,7 +62,8 @@ const CorporateTrainingPage = () => {
       solution: {
         title: "La Soluzione VocalFitness Corporate",
         subtitle: "Eccellenza Accademica Incontra le Esigenze Corporate",
-        description: "Offrite ai vostri dipendenti - dal receptionist al CEO - lo stesso metodo di fonetica articolatoria che il Prof. Steve Dapper insegna a livello universitario. Incluso nel pacchetto standard.",
+        description: "Offrite ai vostri dipendenti - dal receptionist al CEO - lo stesso metodo di fonetica articolatoria che il Prof. Steve Dapper insegna a livello universitario e che usano dirigenti di aziende Fortune 500. Incluso nel pacchetto standard.",
+        proofLinkLabel: "Leggi le testimonianze",
         features: [
           {
             icon: 'Award',
@@ -210,6 +225,10 @@ const CorporateTrainingPage = () => {
           { name: "Cambridge Assessment English", desc: "Collaborazione professionale del Prof. Dapper." }
         ]
       },
+      execTestimonials: {
+        title: "Chi ha già lavorato con me",
+        moreLabel: "Altre testimonianze di dirigenti e imprenditori"
+      },
       cta: {
         title: "Pronto a Sostituire il Vostro Fornitore Attuale?",
         subtitle: "Richiedete un preventivo personalizzato senza impegno. Vi mostreremo come VocalFitness può trasformare il vostro English training da costo a investimento strategico.",
@@ -255,7 +274,8 @@ const CorporateTrainingPage = () => {
       solution: {
         title: "The VocalFitness Corporate Solution",
         subtitle: "Academic Excellence Meets Corporate Needs",
-        description: "Give your employees - from receptionist to CEO - the same articulatory phonetics method Prof. Steve Dapper teaches at university level. Included in the standard package.",
+        description: "Give your employees - from receptionist to CEO - the same articulatory phonetics method Prof. Steve Dapper teaches at university level and used by Fortune 500 executives. Included in the standard package.",
+        proofLinkLabel: "Read the testimonials",
         features: [
           {
             icon: 'Award',
@@ -417,6 +437,10 @@ const CorporateTrainingPage = () => {
           { name: "Cambridge Assessment English", desc: "Professional collaboration of Prof. Dapper." }
         ]
       },
+      execTestimonials: {
+        title: "Executives who have already worked with me",
+        moreLabel: "More testimonials from executives and entrepreneurs"
+      },
       cta: {
         title: "Ready to Replace Your Current Provider?",
         subtitle: "Request a personalized quote with no obligation. We'll show you how VocalFitness can transform your English training from cost to strategic investment.",
@@ -501,9 +525,14 @@ const CorporateTrainingPage = () => {
         <div className="max-w-6xl mx-auto">
           <h2 className="text-3xl md:text-4xl font-bold text-white mb-4 text-center">{text.solution.title}</h2>
           <p className="text-xl text-slate-400 mb-6 text-center">{text.solution.subtitle}</p>
-          <p className="text-lg text-slate-300 mb-12 text-center max-w-4xl mx-auto leading-relaxed">
+          <p className="text-lg text-slate-300 mb-4 text-center max-w-4xl mx-auto leading-relaxed">
             {text.solution.description}
           </p>
+          <div className="text-center mb-12">
+            <a href="/#testimonials" className="inline-flex items-center gap-1 text-blue-400 hover:text-white text-sm font-semibold underline underline-offset-4 transition-colors" data-testid="corp-solution-proof-link">
+              {text.solution.proofLinkLabel} <ArrowRight size={14} />
+            </a>
+          </div>
 
           <div className="grid md:grid-cols-2 gap-6">
             {text.solution.features.map((feature, index) => {
@@ -581,6 +610,42 @@ const CorporateTrainingPage = () => {
                 </div>
               );
             })}
+          </div>
+        </div>
+      </section>
+
+      {/* Executive testimonials — proof backing the Fortune 500 claim */}
+      <section className="py-16 px-4 sm:px-6 lg:px-8" data-testid="corp-exec-testimonials">
+        <div className="max-w-6xl mx-auto">
+          <h2 className="text-3xl md:text-4xl font-bold text-white mb-10 text-center">{text.execTestimonials.title}</h2>
+          <div className="space-y-6">
+            {/* Featured — corporate usage, given the most space */}
+            <figure className="bg-slate-800/40 backdrop-blur-md border border-blue-500/30 rounded-2xl p-8" data-testid="corp-testimonial-featured">
+              <Quote size={28} className="text-blue-400 mb-4" />
+              <blockquote className="text-lg md:text-xl text-slate-200 leading-relaxed italic">&ldquo;{EXEC_TESTIMONIALS.featured.quote}&rdquo;</blockquote>
+              <figcaption className="mt-5">
+                <p className="text-white font-bold">{EXEC_TESTIMONIALS.featured.name}</p>
+                <p className="text-blue-300 text-sm">{EXEC_TESTIMONIALS.featured.role}</p>
+              </figcaption>
+            </figure>
+            {/* Two shorter quotes side by side */}
+            <div className="grid md:grid-cols-2 gap-6">
+              {EXEC_TESTIMONIALS.others.map((t, i) => (
+                <figure key={i} className="bg-slate-800/30 backdrop-blur-md border border-slate-700/50 rounded-2xl p-6 flex flex-col" data-testid={`corp-testimonial-${i}`}>
+                  <Quote size={22} className="text-blue-400 mb-3" />
+                  <blockquote className="text-slate-200 leading-relaxed italic flex-1">&ldquo;{t.quote}&rdquo;</blockquote>
+                  <figcaption className="mt-4">
+                    <p className="text-white font-bold text-sm">{t.name}</p>
+                    <p className="text-blue-300 text-xs">{t.role}</p>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </div>
+          <div className="text-center mt-8">
+            <a href="/#testimonials" className="inline-flex items-center gap-1 text-blue-400 hover:text-white text-sm font-semibold underline underline-offset-4 transition-colors" data-testid="corp-exec-testimonials-more">
+              {text.execTestimonials.moreLabel} <ArrowRight size={14} />
+            </a>
           </div>
         </div>
       </section>
