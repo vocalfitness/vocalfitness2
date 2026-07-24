@@ -10,6 +10,16 @@ VocalFitness è un sito web per un servizio di formazione Business English per p
 4. **Admin** - Gestore del sito che può creare utenti e gestire contenuti
 
 
+### 24/07/2026 · Pulizia codice morto — 6 componenti orfani cancellati (FATTO ✅)
+
+- **Cancellati** (0 import statici/lazy/dinamici/stringa, verificati su tutto `src`+`public`): `HeroSection.jsx`, `ProfessorSection.jsx`, `ProfessorSection_backup.jsx`, `ClientsSection.jsx`, `CorporateClientsSection.jsx`, `CorporateSolutionsSection.jsx`. Contenevano vecchi claim vietati (trappole per i grep di controllo).
+- **Verifica**: app compila (webpack ok, nessun import rotto), home renderizza, `grep` site-wide claim vietati → ZERO.
+- **Lezione operativa**: il grep "zero occorrenze" può ingannare se il file corretto non è montato → d'ora in poi confermare SEMPRE che il componente sia effettivamente renderizzato, non solo che il file esista.
+
+### BACKLOG · P2 — Pulizia codice morto (post-deploy)
+9 componenti-sezione orfani rimasti (puliti, nessun claim, ma non importati): `AudienceSection.jsx`, `CTASection.jsx`, `DappersClassSection.jsx`, `MethodSection.jsx`, `ProcessSection.jsx`, `SocialProofBanner.jsx`, `StatsSection.jsx`, `SuccessStoriesSection.jsx` (+ eventuali `components/ui/*` shadcn non usati, DA TENERE). Rimuovere con calma dopo il deploy, verificando che nessuno sia caricato in modi che l'analisi statica non rileva.
+
+
 ### 24/07/2026 · Verifica rendering home + dati societari corporate (FATTO ✅)
 
 - **Chi renderizza la home `/`**: `pages/HomePage.jsx` con **hero inline** ("Un metodo scientifico per l'inglese parlato…"). `HeroSection.jsx` e `ProfessorSection.jsx` sono **componenti ORFANI** (nessun import in tutto il codebase; esiste solo `ProfessorSection_backup.jsx` autoconclusivo). Le mie correzioni lì restano (innocue) ma NON sono ciò che l'utente vede.
