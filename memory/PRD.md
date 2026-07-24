@@ -10,6 +10,13 @@ VocalFitness è un sito web per un servizio di formazione Business English per p
 4. **Admin** - Gestore del sito che può creare utenti e gestire contenuti
 
 
+### 24/07/2026 · Verifica rendering home + dati societari corporate (FATTO ✅)
+
+- **Chi renderizza la home `/`**: `pages/HomePage.jsx` con **hero inline** ("Un metodo scientifico per l'inglese parlato…"). `HeroSection.jsx` e `ProfessorSection.jsx` sono **componenti ORFANI** (nessun import in tutto il codebase; esiste solo `ProfessorSection_backup.jsx` autoconclusivo). Le mie correzioni lì restano (innocue) ma NON sono ciò che l'utente vede.
+- **Live home pulito**: grep su `HomePage.jsx` → nessun "brevettato/patented/certificazione CEFR/ISO". Uniche voci "proprietari…": "piattaforma proprietaria/proprietary platform" (FAQ, si riferisce alla piattaforma di registrazione, veritiero) e in `data/professorBio.js` "metodo proprietario/proprietary VocalFitness method" — **"proprietario" NON è tra i termini vietati** dalla regola (vietati solo brevetto/brevettato e certificazione CEFR). SEGNALATO all'utente per decisione, non modificato.
+- **Dati societari** aggiunti in fondo a `/corporate-training` (sopra il Footer, `corp-legal-details`): "Steve Dapper — Speech Pathologist / Via Toveda 3, 6535 Roveredo, Svizzera / admissions@vocalfitness.org / [Informativa privacy → /privacy]". Nessun campo P.IVA/ragione sociale (Prof. ricercatore e autonomo in Svizzera). Route `/privacy` verificata esistente. Compila.
+
+
 ### 24/07/2026 · Correzioni claim site-wide (FATTO ✅, grep verified)
 
 - **`HeroSection.jsx`** (home): badge "Metodo Proprietario Brevettato / Proprietary Patented Method" → "Metodo Depositato / Registered Method"; floating card "Metodo Brevettato / Patented Method" → "Metodo Depositato / Registered Method".

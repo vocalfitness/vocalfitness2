@@ -754,6 +754,22 @@ const CorporateTrainingPage = () => {
         </div>
       </section>
 
+      {/* Legal / operator details — what an HR/legal office looks for */}
+      <section className="py-10 px-4 sm:px-6 lg:px-8 border-t border-slate-800" data-testid="corp-legal-details">
+        <div className="max-w-6xl mx-auto text-center text-sm text-slate-400 leading-relaxed">
+          <p className="text-slate-300 font-semibold">Steve Dapper — Speech Pathologist</p>
+          <p>Via Toveda 3, 6535 Roveredo, Svizzera</p>
+          <p>
+            <a href="mailto:admissions@vocalfitness.org" className="text-blue-400 hover:text-white transition-colors" data-testid="corp-legal-email">admissions@vocalfitness.org</a>
+          </p>
+          <p className="mt-2">
+            <a href="/privacy" className="text-blue-400 hover:text-white underline underline-offset-4 transition-colors" data-testid="corp-legal-privacy">
+              {language === 'en' ? 'Privacy Policy' : 'Informativa privacy'}
+            </a>
+          </p>
+        </div>
+      </section>
+
       <Footer />
       
       {/* Quote Form Modal */}
