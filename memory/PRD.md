@@ -20,6 +20,13 @@ VocalFitness è un sito web per un servizio di formazione Business English per p
 - **Backend invariato**: `BookingFormSubmission` (Pydantic) ignora campi extra; `source`+`message` già nel modello. Verificato via curl (201, source persistito, englishLevel=B1, message diagnostico salvato).
 - **PENDING utente**: (1) copy 2/3 e 3/3 del Level Test (in arrivo); (2) testi corretti di `/corporate-training` (rimuovere "brevettato"/% non sostenibili — in arrivo); (3) chiave OpenAI diretta per Whisper — LASCIATA PER ULTIMA (pre-deploy): cablaggio percorso ASR + STOP + ri-test a voce (law/low/board/bad/palestra) prima di chiudere. Flusso microfono del Level Test da verificare dall'utente in preview (non automatizzabile headless).
 
+### BACKLOG · P1 (impegno preso con l'utente) — Email di riepilogo Level Test via Resend
+- Nella copy del gate email è scritto: «Il report completo lo vedi subito qui, e te ne mando una copia». **L'email OGGI non parte → promessa non mantenuta.** Da risolvere DOPO il deploy con una di due opzioni (decisione utente al momento):
+  - (a) **PREFERIBILE** — implementare l'invio reale via Resend: al submit del gate (`/api/level-test/lead`) inviare al lead una copia del report (livello VF, 3 suoni da allenare, bidialettale). Richiede API key Resend dell'utente + template.
+  - (b) fallback — correggere la copy del gate rimuovendo la promessa dell'invio.
+- Priorità **P1** (non P2): riguarda un impegno esplicito verso l'utente finale.
+
+
 
 
 ### 24/07/2026 · Level Test · Gestione fallimento ASR (degrado onesto) + telemetria admin (FATTO e VERIFICATO)
