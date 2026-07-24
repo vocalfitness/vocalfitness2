@@ -60,7 +60,7 @@ const HeroSection = () => {
           <div className="inline-flex items-center gap-2 bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-full px-4 py-2 mb-8 group hover:border-blue-500/50 transition-all duration-300">
             <Sparkles size={16} className="text-blue-400 group-hover:animate-pulse" />
             <span className="text-sm text-slate-300 font-medium">
-              {isItalian ? 'Metodo Proprietario Brevettato' : 'Proprietary Patented Method'}
+              {isItalian ? 'Metodo Depositato' : 'Registered Method'}
             </span>
           </div>
 
@@ -102,11 +102,11 @@ const HeroSection = () => {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
             {(isItalian ? [
               { title: "Risultati in 8-12 Settimane", desc: "Trasformazione rapida e permanente" },
-              { title: "Metodo Brevettato", desc: "Approccio scientifico validato" },
+              { title: "Metodo Depositato", desc: "Approccio scientifico validato" },
               { title: "Leader Globali", desc: "Migliaia di professionisti formati" }
             ] : [
               { title: "Results in 8-12 Weeks", desc: "Rapid and permanent transformation" },
-              { title: "Patented Method", desc: "Scientifically validated approach" },
+              { title: "Registered Method", desc: "Scientifically validated approach" },
               { title: "Global Leaders", desc: "Thousands of professionals trained" }
             ]).map((item, index) => (
               <div 

@@ -10,6 +10,17 @@ VocalFitness è un sito web per un servizio di formazione Business English per p
 4. **Admin** - Gestore del sito che può creare utenti e gestire contenuti
 
 
+### 24/07/2026 · Correzioni claim site-wide (FATTO ✅, grep verified)
+
+- **`HeroSection.jsx`** (home): badge "Metodo Proprietario Brevettato / Proprietary Patented Method" → "Metodo Depositato / Registered Method"; floating card "Metodo Brevettato / Patented Method" → "Metodo Depositato / Registered Method".
+- **`ProfessorSection.jsx`** (home): "Metodo VocalFitness brevettato / Patented VocalFitness method" → "…depositato / Registered VocalFitness method".
+- **`data/mock.js`**: 8 occorrenze (subtitle IT/EN, bio IT/EN, credenziali/titoli) "brevettato/patented/proprietario brevettato" → "depositato / registered". Claim **Fortune 500 mantenuto** nella bio (documentato, >50 testimonianze incl. ex GM Hitachi Europe).
+- **Verifica**: `grep -rniE "brevett|patented|proprietary patented|vocalfitness™"` su tutto `frontend/src` → **ZERO occorrenze**. Restano solo i disclaimer corretti "NON è una certificazione CEFR ufficiale". Frontend compila. NB: la home attuale renderizza un hero redesign diverso da `HeroSection.jsx`, ma i claim vietati sono comunque rimossi dai sorgenti.
+
+### BACKLOG · P2 — Loghi aziendali NON usare accanto alle testimonianze
+- Deciso di NON mostrare loghi (Google/La Marzocco/Mazak) accanto alle citazioni: implicherebbe un'approvazione aziendale non concessa (i testimonial parlano a titolo personale). Le policy sui marchi sono restrittive su questo. Solo nome+ruolo. Registrato, non implementare.
+
+
 ### 24/07/2026 · /corporate-training · Testimonianze executive a supporto del claim Fortune 500 (FATTO, source+compile verified ✅)
 
 - **Claim Fortune 500 mantenuto** (l'utente lo conferma sostenuto): ripristinato il riferimento nella descrizione soluzione (IT+EN) in forma conforme (SENZA "brevettato").
