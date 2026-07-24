@@ -295,12 +295,18 @@ export default function LevelTestPage() {
             <>
               <p className="text-[11px] uppercase tracking-[0.3em] text-orange-400 font-bold mb-6">{S.welcome.kicker}</p>
               <JarvisOrb speaking={speaking} onReplay={replayJarvis} />
-              <h1 className="mt-8 text-3xl sm:text-4xl lg:text-5xl font-black leading-tight tracking-tight">
-                {S.welcome.heading}
+              <h1 className="mt-8 font-black leading-tight tracking-tight" data-testid="lt-welcome-heading">
+                <span className="block text-slate-300 text-2xl sm:text-3xl lg:text-4xl">{S.welcome.headingLine1}</span>
+                <span className="block mt-1 text-3xl sm:text-4xl lg:text-6xl text-transparent bg-clip-text bg-gradient-to-r from-orange-400 via-amber-300 to-orange-400">{S.welcome.headingLine2}</span>
               </h1>
-              <p className="mt-6 text-sm sm:text-base text-slate-300/90 leading-relaxed max-w-xl mx-auto">
-                {S.welcome.jarvis.text}
+              <p className="mt-5 text-base sm:text-lg font-semibold text-white max-w-xl mx-auto" data-testid="lt-welcome-subheading">
+                {S.welcome.subheading}
               </p>
+              <div className="mt-6 space-y-3 text-sm sm:text-base text-slate-300/90 leading-relaxed max-w-xl mx-auto" data-testid="lt-welcome-body">
+                {(S.welcome.body || []).map((para, i) => (
+                  <p key={i}>{para}</p>
+                ))}
+              </div>
               <button
                 onClick={() => go(1)}
                 data-testid="lt-start-btn"
@@ -309,6 +315,7 @@ export default function LevelTestPage() {
                 {S.welcome.cta} <ArrowRight size={18} />
               </button>
               <p className="mt-4 text-xs text-slate-500">{S.welcome.note}</p>
+              <p className="mt-2 text-xs text-slate-400 max-w-md mx-auto leading-relaxed" data-testid="lt-welcome-microcopy">{S.welcome.microcopy}</p>
             </>
           )}
 

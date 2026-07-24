@@ -10,6 +10,14 @@ VocalFitness è un sito web per un servizio di formazione Business English per p
 4. **Admin** - Gestore del sito che può creare utenti e gestire contenuti
 
 
+### 24/07/2026 · Level Test · Copy 3/3 — Hook prima schermata (FATTO, verificato a video ✅)
+
+- **`levelTestContent.js` welcome**: nuovi campi `headingLine1`/`headingLine2`, `subheading`, `body[3]`, `cta`, `note`, `microcopy` (rimosso vecchio `heading`). Testo definitivo: "L'italiano ha 7 vocali. / L'inglese britannico ne ha 20." + "Tredici suoni che la tua bocca non ha mai prodotto." + corpo 3 paragrafi + CTA "Scopri quali suoni ti mancano" + "3 minuti · non serve registrarsi" + microcopy analisi acustica. `jarvis` (audio parlato) invariato (milestone ElevenLabs separata). Editabile via content store.
+- **`LevelTestPage.jsx` welcome render**: headline su 2 righe con **gerarchia tipografica** (riga 1 muted/smaller, riga 2 grande in gradient arancio/amber — "colpisce"), sottotitolo, mappa 3 paragrafi, microcopy sotto CTA. Orb (`JarvisOrb`), pulsante, spaziatura e struttura **invariati** (nessun redesign, come richiesto). testid: `lt-welcome-heading/subheading/body/microcopy`.
+- **Verifica**: screenshot `/level-test` → tutti gli elementi resi correttamente, numeri 7/20/13 intatti, Vocal Fitness® in header, layout preservato. Compila.
+- Redesign visivo/adattivo desktop-mobile = **milestone separata** (non toccato).
+
+
 ### 24/07/2026 · Pulizia codice morto — 6 componenti orfani cancellati (FATTO ✅)
 
 - **Cancellati** (0 import statici/lazy/dinamici/stringa, verificati su tutto `src`+`public`): `HeroSection.jsx`, `ProfessorSection.jsx`, `ProfessorSection_backup.jsx`, `ClientsSection.jsx`, `CorporateClientsSection.jsx`, `CorporateSolutionsSection.jsx`. Contenevano vecchi claim vietati (trappole per i grep di controllo).

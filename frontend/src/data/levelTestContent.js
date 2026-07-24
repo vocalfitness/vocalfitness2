@@ -34,12 +34,20 @@ export const LEVEL_TEST_CONTENT = {
     steps: {
       welcome: {
         kicker: 'Test di pronuncia',
-        heading: 'Non quanto sai l\u2019inglese. Come suona quando lo parli.',
+        headingLine1: 'L\u2019italiano ha 7 vocali.',
+        headingLine2: 'L\u2019inglese britannico ne ha 20.',
+        subheading: 'Tredici suoni che la tua bocca non ha mai prodotto.',
+        body: [
+          'Non che non li conosci: che non li hai mai fatti. I muscoli che servono a produrli non si sono mai mossi in quel modo.',
+          'E c\u2019\u00e8 di peggio. Le vocali italiane vivono tutte sui bordi della bocca. Quelle inglesi stanno al centro \u2014 nella zona che tu, parlando italiano, non hai mai usato.',
+          'Ecco perch\u00e9 ascoltare non basta. Puoi sentire la differenza e continuare a non riuscire a farla: \u00e8 una questione di muscoli, non di orecchio.',
+        ],
         jarvis: jarvis(
           'Ciao, sono il Prof. Steve Dapper. Nei prossimi tre minuti ti faccio pronunciare tre parole inglesi. Non per correggerti l\u2019accento \u2014 per misurare, con l\u2019analisi acustica, dove si posiziona la tua lingua quando le dici. Ti serve solo un posto tranquillo e il microfono acceso. Cominciamo.'
         ),
-        cta: 'Inizia',
-        note: 'Nessun dato richiesto per iniziare. Bastano 3 minuti.',
+        cta: 'Scopri quali suoni ti mancano',
+        note: '3 minuti \u00b7 non serve registrarsi',
+        microcopy: 'Analisi acustica reale. Nessun quiz a risposta multipla: parli tu, e misuro le frequenze della tua voce.',
       },
       mic: {
         jarvis: jarvis(
