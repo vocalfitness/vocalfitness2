@@ -10,6 +10,16 @@ VocalFitness è un sito web per un servizio di formazione Business English per p
 4. **Admin** - Gestore del sito che può creare utenti e gestire contenuti
 
 
+### 24/07/2026 · Level Test · Copy definitivi 1/3 + Jarvis prima persona + content store (FATTO, smoke-verified)
+
+- **Content store backend**: `GET /api/level-test/content` (override pubblico) + `PUT /api/admin/level-test/content` (admin), doc `lms_config {key:'level_test_copy'}`. Il frontend fa deep-merge dell'override sui default JS (`data/levelTestContent.js`). Editabile senza rideploy → nuovo tab admin **"Copy Test"** (editor JSON grezzo, mostra la copy effettiva default+override).
+- **Copy definitiva** integrata in `levelTestContent.js` (fonte default): step Jarvis 0–5, errore-che-insegna (header + per-fonema /ɔː/ɜː/æ/), gate R-americana, non-misurato (422), momento bidialettale LAW (opening/body/btnUK/btnUS/micro/microCompare/beforeAfter), risultato parziale, gate email (consensi separati), verdetto (subtitle scala VF® ispirata CEFR, opening, callback, chiusure PRIVATO/AZIENDA + CTA).
+- **Fix strutturale "Jarvis in prima persona"**: rimosse tutte le occorrenze terza persona. `IsolatedStep.jsx` ora consuma `copy` (prop) invece di stringhe hardcoded; bottone "Ascolta il Prof. 🇬🇧" → **"Ascoltami 🇬🇧"**; "Il Prof. ti fa notare…" → "Aspetta un secondo." (LAW). `LevelTestModal` "con Prof. Dapper" → "con me".
+- **CTA verdetto cablati** (prima non portavano a nulla): PRIVATO primario "Lavora con me" → modale prenotazione (`LevelTestModal`); PRIVATO secondario → `/lms/phonemes`; AZIENDA primario "Parliamo del tuo team" → WhatsApp `wa.me/393515765749`; AZIENDA secondario → stesso WhatsApp. NON puntato a `/corporate-training` (pagina da revisionare, claim non sostenibili).
+- Smoke: welcome renderizza copy first-person, 0 errori console, backend GET/PUT/merge ok, tab admin carica JSON effettivo. Flussi isolated/verdetto (richiedono audio+mic) da verificare dall'utente.
+- **PENDING utente**: copy 2/3 e 3/3; chiave OpenAI propria per Whisper (pre-deploy); decisione su gestione fallimento OpenAI (vedi sotto).
+
+
 ### 24/07/2026 · FIX · Paywall PayPal "errore pagamento" → era 500 su /lead (indice unique session_id)
 
 - **Sintomo**: cliccando PayPal Subscribe (sandbox) → messaggio generico "Si è verificato un errore col pagamento".

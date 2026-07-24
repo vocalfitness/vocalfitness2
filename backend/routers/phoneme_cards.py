@@ -2878,6 +2878,32 @@ def build_phoneme_cards_router(db, get_admin_user, get_optional_admin_user=None)
             "tiers": tiers,
         }
 
+    # ------------------------------------------------------------------ #
+    # Level Test copy — editable content store (override deep-merged over  #
+    # the frontend defaults). Public GET returns the override blob; admin  #
+    # PUT saves the full edited copy. Lets us change Jarvis copy without a  #
+    # redeploy (e.g. when ElevenLabs audio makes written↔spoken drift).    #
+    # ------------------------------------------------------------------ #
+    @router.get("/level-test/content")
+    async def get_level_test_content():
+        doc = await db.lms_config.find_one({"key": "level_test_copy"}, {"_id": 0})
+        return (doc or {}).get("content", {}) or {}
+
+    @router.put("/admin/level-test/content")
+    async def set_level_test_content(
+        payload: dict = Body(...),
+        admin: dict = Depends(get_admin_user),
+    ):
+        if not isinstance(payload, dict):
+            raise HTTPException(status_code=422, detail="Il contenuto deve essere un oggetto JSON")
+        await db.lms_config.update_one(
+            {"key": "level_test_copy"},
+            {"$set": {"key": "level_test_copy", "content": payload,
+                      "updatedAt": _now_iso(), "updatedBy": (admin or {}).get("username")}},
+            upsert=True,
+        )
+        return {"ok": True}
+
     @router.get("/lms/pricing")
     async def get_lms_pricing():
         doc = await db.lms_config.find_one({"key": "pricing"}, {"_id": 0})

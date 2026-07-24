@@ -4,7 +4,7 @@ import {
   ArrowLeft, ArrowRight, Camera, CameraOff, Sparkles, Lock,
   Volume2, Award, Target, Check, Mail, ChevronRight,
 } from 'lucide-react';
-import { getLevelTestContent, LEVEL_TEST_SEGMENTS } from '../data/levelTestContent';
+import { getLevelTestContent, mergeLevelTestContent, LEVEL_TEST_SEGMENTS } from '../data/levelTestContent';
 import { BACKEND_URL } from '../lib/backend';
 import {
   AURAL_QUESTION, ISOLATED_TARGETS, PHRASE_TARGET,
@@ -13,14 +13,33 @@ import {
 import JarvisOrb from '../components/levelTest/JarvisOrb';
 import MockRecorder from '../components/levelTest/MockRecorder';
 import IsolatedStep from '../components/levelTest/IsolatedStep';
+import LevelTestModal from '../components/LevelTestModal';
 
 const STEPS = ['welcome', 'mirror', 'aural', 'isolated', 'phrase', 'partial', 'gate', 'verdict'];
+const WHATSAPP_URL = 'https://wa.me/393515765749';
 
 export default function LevelTestPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const content = getLevelTestContent('it');
+  // Copy: defaults + backend override (deep-merged). Editable without redeploy.
+  const [content, setContent] = useState(() => getLevelTestContent('it'));
   const S = content.steps;
+  const [showBooking, setShowBooking] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(`${BACKEND_URL}/api/level-test/content`);
+        if (!res.ok) return;
+        const override = await res.json();
+        if (!cancelled && override && Object.keys(override).length) {
+          setContent(mergeLevelTestContent(override, 'it'));
+        }
+      } catch { /* keep defaults */ }
+    })();
+    return () => { cancelled = true; };
+  }, []);
 
   const initialStep = Math.max(0, STEPS.indexOf(searchParams.get('step')));
   const [stepIdx, setStepIdx] = useState(initialStep);
@@ -356,6 +375,7 @@ export default function LevelTestPage() {
               <IsolatedStep
                 sessionId={sessionId}
                 targets={ISOLATED_TARGETS}
+                copy={S.isolated}
                 wordAudio={wordAudio}
                 frontViews={frontViews}
                 playClip={playClip}
@@ -399,7 +419,9 @@ export default function LevelTestPage() {
               <p className="text-[11px] uppercase tracking-[0.3em] text-orange-400 font-bold mb-6">{S.partial.title}</p>
               <JarvisOrb speaking={speaking} onReplay={replayJarvis} />
               <h2 className="mt-8 text-2xl sm:text-3xl font-black">{S.partial.teaserHeading}</h2>
-              <p className="mt-5 text-sm sm:text-base text-slate-300/90 leading-relaxed max-w-xl mx-auto">{S.partial.jarvis.text}</p>
+              <p className="mt-5 text-sm sm:text-base text-slate-300/90 leading-relaxed max-w-xl mx-auto">
+                {(S.partial.bodyTemplate || S.partial.jarvis.text).replace('{n_deboli}', String(verdict?.focus?.length ?? ''))}
+              </p>
 
               {/* Teaser: the REAL band (same verdict object), detail locked */}
               <div className="relative mt-8 max-w-md mx-auto rounded-2xl border border-cyan-500/20 bg-slate-900/50 p-6 overflow-hidden">
@@ -552,7 +574,13 @@ export default function LevelTestPage() {
               <div className="w-16 h-16 mx-auto rounded-full bg-orange-500/15 border border-orange-400/50 flex items-center justify-center mb-6 shadow-[0_0_30px_rgba(251,146,60,0.4)]">
                 <Award className="text-orange-400" size={30} />
               </div>
-              <h2 className="text-2xl sm:text-3xl font-black">{S.verdict.title}</h2>
+              <h2 className="text-2xl sm:text-3xl font-black">{(S.verdict.title || '').replace('{livello}', verdict.cefr.band)}</h2>
+              {S.verdict.subtitle && (
+                <p className="mt-2 text-xs text-slate-400">{S.verdict.subtitle}</p>
+              )}
+              {S.verdict.opening && (
+                <p className="mt-4 text-sm text-slate-300/90 max-w-md mx-auto">{S.verdict.opening}</p>
+              )}
 
               {/* Score + band */}
               <div className="mt-8 max-w-md mx-auto rounded-2xl border border-cyan-500/25 bg-slate-900/60 p-6" data-testid="lt-verdict-score">
@@ -630,36 +658,49 @@ export default function LevelTestPage() {
                 </div>
               )}
 
-              {/* Branch routing */}
+              {/* Bidialectal callback (§8) */}
+              {S.verdict.callback && (
+                <p className="mt-8 max-w-md mx-auto text-sm text-slate-300/90 leading-relaxed text-left">{S.verdict.callback}</p>
+              )}
+
+              {/* Branch routing — PRIVATO (booking modal) vs AZIENDA (WhatsApp) */}
               {branch === 'B' ? (
-                <div className="mt-8 max-w-md mx-auto rounded-2xl border border-orange-400/40 bg-gradient-to-br from-orange-500/10 to-slate-900/60 p-6 text-left" data-testid="lt-branch-b">
-                  <h3 className="text-lg font-black text-white">{S.verdict.branchB.heading}</h3>
-                  <p className="mt-2 text-sm text-slate-300">{S.verdict.branchB.body}</p>
+                <div className="mt-6 max-w-md mx-auto rounded-2xl border border-orange-400/40 bg-gradient-to-br from-orange-500/10 to-slate-900/60 p-6 text-left" data-testid="lt-branch-b">
+                  <p className="text-sm text-slate-200 leading-relaxed">{S.verdict.corporate.closing}</p>
                   <button
+                    onClick={() => window.open(WHATSAPP_URL, '_blank', 'noopener')}
                     data-testid="lt-branch-b-submit"
                     className="mt-5 w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-orange-500 hover:bg-orange-400 text-slate-950 font-bold uppercase tracking-wider text-sm transition-all hover:scale-[1.02] shadow-[0_0_28px_rgba(251,146,60,0.5)]"
                   >
-                    {S.verdict.branchB.cta} <ChevronRight size={17} />
+                    {S.verdict.corporate.ctaPrimary} <ChevronRight size={17} />
+                  </button>
+                  <button
+                    onClick={() => window.open(WHATSAPP_URL, '_blank', 'noopener')}
+                    data-testid="lt-branch-b-whatsapp"
+                    className="mt-3 w-full text-center text-sm font-semibold text-cyan-300 hover:text-white underline underline-offset-2 transition-colors"
+                  >
+                    {S.verdict.corporate.ctaSecondary}
                   </button>
                 </div>
               ) : (
-                <div className="mt-8 max-w-md mx-auto rounded-2xl border border-orange-400/40 bg-gradient-to-br from-orange-500/10 to-slate-900/60 p-6 text-left" data-testid="lt-branch-a">
-                  <div className="flex items-center gap-2 text-orange-400 mb-2">
-                    <Target size={18} /><h3 className="text-lg font-black text-white">{S.verdict.branchA.heading}</h3>
-                  </div>
-                  <p className="text-sm text-slate-300">{S.verdict.branchA.body}</p>
-                  <div className="mt-4 flex items-baseline gap-3">
-                    <span className="text-2xl font-black text-white">{S.verdict.branchA.priceMonthly}</span>
-                    <span className="text-sm text-slate-400">/ {S.verdict.branchA.priceYearly}</span>
-                    <span className="text-[10px] uppercase tracking-widest font-bold text-orange-400 bg-orange-500/15 px-2 py-0.5 rounded-full">{S.verdict.branchA.yearlyBadge}</span>
-                  </div>
-                  <p className="mt-3 text-xs text-emerald-400 font-semibold flex items-center gap-1.5"><Check size={14} /> {S.verdict.branchA.freeNote}</p>
+                <div className="mt-6 max-w-md mx-auto rounded-2xl border border-orange-400/40 bg-gradient-to-br from-orange-500/10 to-slate-900/60 p-6 text-left" data-testid="lt-branch-a">
+                  <p className="text-sm text-slate-200 leading-relaxed">{S.verdict.private.closing}</p>
                   <button
-                    onClick={() => navigate('/lms/phonemes')}
+                    onClick={() => setShowBooking(true)}
                     data-testid="lt-branch-a-cta"
                     className="mt-5 w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-orange-500 hover:bg-orange-400 text-slate-950 font-bold uppercase tracking-wider text-sm transition-all hover:scale-[1.02] shadow-[0_0_28px_rgba(251,146,60,0.5)]"
                   >
-                    {S.verdict.branchA.cta} <ChevronRight size={17} />
+                    {S.verdict.private.ctaPrimary} <ChevronRight size={17} />
+                  </button>
+                  {S.verdict.private.ctaPrimaryNote && (
+                    <p className="mt-2 text-[11px] text-slate-500 text-center">{S.verdict.private.ctaPrimaryNote}</p>
+                  )}
+                  <button
+                    onClick={() => navigate('/lms/phonemes')}
+                    data-testid="lt-branch-a-secondary"
+                    className="mt-3 w-full text-center text-sm font-semibold text-cyan-300 hover:text-white underline underline-offset-2 transition-colors"
+                  >
+                    {S.verdict.private.ctaSecondary} →
                   </button>
                 </div>
               )}
@@ -700,6 +741,8 @@ export default function LevelTestPage() {
           </div>
         </footer>
       )}
+
+      <LevelTestModal isOpen={showBooking} onClose={() => setShowBooking(false)} />
     </div>
   );
 }

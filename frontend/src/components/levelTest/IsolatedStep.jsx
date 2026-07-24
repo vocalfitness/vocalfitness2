@@ -23,8 +23,12 @@ import MockRecorder from './MockRecorder';
 const LAW_IPA = 'ɔː';
 
 export const IsolatedStep = ({
-  sessionId, targets, wordAudio, frontViews, playClip, onPhonemeDone,
+  sessionId, targets, copy = {}, wordAudio, frontViews, playClip, onPhonemeDone,
 }) => {
+  const T = copy.teach || {};
+  const RH = copy.rhotic || {};
+  const UM = copy.unmeasured || {};
+  const BL = copy.bidialectLaw || {};
   const [isoIdx, setIsoIdx] = useState(0);
   const [phase, setPhase] = useState('record');   // record|submitting|teach|unmeasured|done
   const [info, setInfo] = useState({});            // ipa -> {count,max_reached,teachable,primo_a_freddo,migliore}
@@ -163,7 +167,7 @@ export const IsolatedStep = ({
             )}
             {curInfo.count === 0 && (
               <p className="mt-3 text-[11px] text-slate-500 italic" data-testid="lt-cold-note">
-                Prova prima a orecchio — l'ascolto del Prof. arriva dopo.
+                {copy.coldNote || 'Prova prima a orecchio — ti faccio sentire come la dico io solo se serve.'}
               </p>
             )}
           </div>
@@ -197,8 +201,10 @@ export const IsolatedStep = ({
             <GraduationCap size={20} />
             <span className="text-sm font-black uppercase tracking-wider">
               {lastResult?.rhoticity?.detected
-                ? 'R americana — nel britannico non c\u2019\u00e8'
-                : lastResult?.lexical?.status === 'wrong' ? 'Parola diversa — correggiamo' : 'Suono da correggere'}
+                ? (RH.header || 'Ho sentito la r americana')
+                : lastResult?.lexical?.status === 'wrong'
+                  ? (T.wrongWordHeader || 'Ho sentito un\u2019altra parola')
+                  : (T.soundHeader || 'Il suono non \u00e8 quello')}
             </span>
           </div>
 
@@ -220,7 +226,14 @@ export const IsolatedStep = ({
           )}
 
           <p className="text-sm text-slate-200 leading-relaxed mb-4" data-testid="lt-teach-instruction">
-            {lastResult?.rhoticity?.detected ? lastResult.rhoticity.message : current.teach}
+            {lastResult?.rhoticity?.detected
+              ? (RH.body || lastResult.rhoticity.message)
+              : lastResult?.lexical?.status === 'wrong'
+                ? (T.wrongWordBody || '')
+                    .replace('{heard}', lastResult?.lexical?.heard || lastResult?.lexical?.transcript || '…')
+                    .replace('{target}', current.word)
+                  || current.teach
+                : (T.perPhoneme && T.perPhoneme[current.ipa]) || current.teach}
           </p>
 
           <div className="flex flex-col sm:flex-row gap-3">
@@ -231,7 +244,7 @@ export const IsolatedStep = ({
                 data-testid="lt-teach-listen-rp"
                 className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-cyan-500/15 border border-cyan-400/40 text-cyan-200 hover:bg-cyan-500/25 hover:text-white font-bold text-sm uppercase tracking-wider transition-all"
               >
-                <Volume2 size={16} /> Ascolta il Prof. 🇬🇧
+                <Volume2 size={16} /> {T.listenBtn || 'Ascoltami'} 🇬🇧
               </button>
             )}
             <button
@@ -240,10 +253,10 @@ export const IsolatedStep = ({
               data-testid="lt-teach-retry"
               className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-orange-500 hover:bg-orange-400 text-slate-950 font-bold text-sm uppercase tracking-wider transition-all hover:scale-[1.02] shadow-[0_0_24px_rgba(251,146,60,0.45)]"
             >
-              <RotateCcw size={16} /> Riprova
+              <RotateCcw size={16} /> {T.retryBtn || 'Riprova'}
             </button>
           </div>
-          <p className="mt-3 text-[11px] text-slate-500 text-center">Ti restano {Math.max(0, 3 - (curInfo.count || 0))} tentativi su questo suono.</p>
+          <p className="mt-3 text-[11px] text-slate-500 text-center">{(T.remaining || 'Ti restano {n} tentativi su questo suono.').replace('{n}', String(Math.max(0, 3 - (curInfo.count || 0))))}</p>
         </div>
       )}
 
@@ -253,9 +266,9 @@ export const IsolatedStep = ({
           <div className="w-14 h-14 mx-auto rounded-full bg-slate-800 border border-slate-600 flex items-center justify-center mb-4">
             <MicOff className="text-slate-300" size={26} />
           </div>
-          <p className="text-sm font-bold text-slate-100 mb-1">Non ti ho sentito chiaramente</p>
-          <p className="text-xs text-slate-400 leading-relaxed mb-3" data-testid="lt-unmeasured-msg">{unmeasuredMsg}</p>
-          <p className="text-[11px] text-emerald-400/80 font-semibold mb-2">Questa presa non conta come tentativo.</p>
+          <p className="text-sm font-bold text-slate-100 mb-1">{UM.header || 'Non ti ho sentito bene'}</p>
+          <p className="text-xs text-slate-400 leading-relaxed mb-3" data-testid="lt-unmeasured-msg">{unmeasuredMsg || UM.body}</p>
+          <p className="text-[11px] text-emerald-400/80 font-semibold mb-2">{UM.notCounted || 'Questa presa non conta come tentativo — non hai perso nulla.'}</p>
           {(curInfo.count || 0) > 0 && (
             <p className="text-[11px] text-slate-400 mb-5" data-testid="lt-valid-attempts">
               Tentativi validi già registrati: <span className="text-cyan-300 font-bold">{curInfo.count}/3</span>
@@ -294,13 +307,10 @@ export const IsolatedStep = ({
             <div className="max-w-md mx-auto mt-5 rounded-2xl border border-cyan-500/25 bg-slate-900/50 p-5 text-left" data-testid="lt-law-bidialect">
               <div className="flex items-center gap-2 text-cyan-200 mb-2">
                 <Waves size={18} />
-                <span className="text-xs font-black uppercase tracking-widest">Il Prof. ti fa notare una cosa · LAW</span>
+                <span className="text-xs font-black uppercase tracking-widest">{BL.opening || 'Aspetta un secondo.'} · LAW</span>
               </div>
-              {/* Conversational message (PLACEHOLDER copy) */}
               <p className="text-sm text-slate-200 leading-relaxed mb-4" data-testid="lt-law-message">
-                «Questo suono vive in due mondi. Nell'inglese britannico /ɔː/ è lungo e arrotondato;
-                l'americano lo apre di più. Ascoltali di fila e senti come cambia — non c'è giusto o
-                sbagliato, c'è il mondo in cui vuoi suonare a casa.» <span className="text-slate-500 italic">(copy provvisorio)</span>
+                {BL.body || ''}
               </p>
 
               {/* HONEST prima→dopo: only if >1 attempt AND the model was truly
@@ -311,15 +321,24 @@ export const IsolatedStep = ({
                   && p && m && Math.round(p.target_score ?? 0) !== Math.round(m.target_score ?? 0);
                 if (!improved) return null;
                 return (
-                  <div className="flex items-center justify-center gap-4 mb-4 rounded-xl bg-slate-950/50 border border-orange-400/25 py-3" data-testid="lt-law-prima-dopo">
-                    <div className="text-center" data-testid="lt-law-prima">
-                      <div className="text-[10px] uppercase tracking-widest font-bold text-slate-500">Prima (a freddo)</div>
-                      <div className="text-2xl font-black text-slate-300">{Math.round(p.target_score ?? 0)}</div>
-                    </div>
-                    <ArrowRight className="text-orange-400" size={20} />
-                    <div className="text-center" data-testid="lt-law-dopo">
-                      <div className="text-[10px] uppercase tracking-widest font-bold text-orange-400/80">Dopo aver ascoltato</div>
-                      <div className="text-2xl font-black text-orange-400 drop-shadow-[0_0_10px_rgba(251,146,60,0.5)]">{Math.round(m.target_score ?? 0)}</div>
+                  <div className="rounded-xl bg-slate-950/50 border border-orange-400/25 py-3 px-3 mb-4" data-testid="lt-law-prima-dopo">
+                    {BL.beforeAfter && (
+                      <p className="text-xs text-slate-300 leading-relaxed mb-3 text-center">
+                        {BL.beforeAfter
+                          .replace('{primo}', String(Math.round(p.target_score ?? 0)))
+                          .replace('{migliore}', String(Math.round(m.target_score ?? 0)))}
+                      </p>
+                    )}
+                    <div className="flex items-center justify-center gap-4">
+                      <div className="text-center" data-testid="lt-law-prima">
+                        <div className="text-[10px] uppercase tracking-widest font-bold text-slate-500">Prima (a freddo)</div>
+                        <div className="text-2xl font-black text-slate-300">{Math.round(p.target_score ?? 0)}</div>
+                      </div>
+                      <ArrowRight className="text-orange-400" size={20} />
+                      <div className="text-center" data-testid="lt-law-dopo">
+                        <div className="text-[10px] uppercase tracking-widest font-bold text-orange-400/80">Dopo avermi ascoltato</div>
+                        <div className="text-2xl font-black text-orange-400 drop-shadow-[0_0_10px_rgba(251,146,60,0.5)]">{Math.round(m.target_score ?? 0)}</div>
+                      </div>
                     </div>
                   </div>
                 );
@@ -330,18 +349,19 @@ export const IsolatedStep = ({
                   {wordAudio[current.ipa]?.RP && (
                     <button type="button" onClick={() => playProf(wordAudio[current.ipa].RP)} data-testid="lt-law-rp"
                       className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-cyan-500/15 border border-cyan-400/40 text-cyan-200 hover:bg-cyan-500/25 hover:text-white font-bold text-sm transition-all">
-                      <Volume2 size={16} /> 🇬🇧 Britannico
+                      <Volume2 size={16} /> {BL.btnUK || '🇬🇧 Britannico'}
                     </button>
                   )}
                   {wordAudio[current.ipa]?.AmE && (
                     <button type="button" onClick={() => playClip(wordAudio[current.ipa].AmE)} data-testid="lt-law-us"
                       className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-orange-500/15 border border-orange-400/40 text-orange-200 hover:bg-orange-500/25 hover:text-white font-bold text-sm transition-all">
-                      <Volume2 size={16} /> 🇺🇸 Americano
+                      <Volume2 size={16} /> {BL.btnUS || '🇺🇸 Americano'}
                     </button>
                   )}
                 </div>
               )}
-              <p className="mt-3 text-[10px] text-slate-500">L'americano lo senti solo per confronto — non viene valutato.</p>
+              {BL.micro && <p className="mt-3 text-xs text-slate-300 leading-relaxed">{BL.micro}</p>}
+              <p className="mt-2 text-[10px] text-slate-500">{BL.microCompare || 'L\u2019americano lo senti solo per confronto: non entra nel punteggio.'}</p>
             </div>
           )}
 

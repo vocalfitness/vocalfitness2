@@ -180,8 +180,8 @@ const LevelTestModal = ({ isOpen, onClose, onBookingOpen }) => {
       focus: 'Focus',
       expectedOutcome: 'Risultato Atteso',
       nextSteps: 'Prossimi Passi',
-      bookNow: 'Prenota Valutazione Gratuita con Prof. Dapper',
-      bookDescription: 'La prima sessione diagnostica è completamente gratuita. Il Prof. Dapper analizzerà il tuo profilo articolatorio e creerà un protocollo personalizzato.'
+      bookNow: 'Prenota la tua valutazione gratuita con me',
+      bookDescription: 'La prima sessione diagnostica è completamente gratuita. Analizzerò il tuo profilo articolatorio e creerò con te un protocollo personalizzato.'
     },
     en: {
       title: "Professional English Level Test",
@@ -318,8 +318,8 @@ const LevelTestModal = ({ isOpen, onClose, onBookingOpen }) => {
       focus: 'Focus',
       expectedOutcome: 'Expected Outcome',
       nextSteps: 'Next Steps',
-      bookNow: 'Book Free Assessment with Prof. Dapper',
-      bookDescription: 'The first diagnostic session is completely free. Prof. Dapper will analyze your articulatory profile and create a personalized protocol.'
+      bookNow: 'Book your free assessment with me',
+      bookDescription: 'The first diagnostic session is completely free. I\u2019ll analyze your articulatory profile and build a personalized protocol with you.'
     }
   };
 
