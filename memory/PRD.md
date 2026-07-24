@@ -10,6 +10,16 @@ VocalFitness è un sito web per un servizio di formazione Business English per p
 4. **Admin** - Gestore del sito che può creare utenti e gestire contenuti
 
 
+### 24/07/2026 · FIX · Paywall PayPal "errore pagamento" → era 500 su /lead (indice unique session_id)
+
+- **Sintomo**: cliccando PayPal Subscribe (sandbox) → messaggio generico "Si è verificato un errore col pagamento".
+- **Diagnosi con prove**: (1) piani sandbox verificati **ACTIVE** via GET PayPal (non era quello); (2) client_id e plan_id dalla stessa app sandbox (ok); (3) console browser: `create_order_error {err: Salvataggio contatto non riuscito}` + `Failed to load resource: 500 /api/lms/paywall/lead`; (4) backend log: `pymongo DuplicateKeyError E11000 leads index session_id_1 dup key {session_id: null}`.
+- **Root cause**: la collection `leads` ha un indice **unique su `session_id`** (per i lead del level-test). I lead del paywall inserivano `session_id: null` → il 1° passava, dal 2° in poi (email nuova) violava l'unique → 500 → `createSubscription` rejecta → PayPal `onError`. (Ecco perché il primo curl/test passava e poi falliva.)
+- **Fix**: `paywall_lead` ora assegna un `session_id` univoco (`paywall_{uuid4}`) in `$setOnInsert`. 
+- **Prova fix**: 3 email distinte → tutte 200 (prima 2ª/3ª = 500); click browser → `/lead` 200, nessun errore, PayPal apre il browser sicuro (createSubscription ok).
+- Ambiente sandbox configurato e attivo: client_id sandbox + Plan ID mensile `P-34979172HS357093DNJRX2NY` / annuale `P-9M545465MK245815SNJRX2OA` (Prodotto `PROD-0N41376273064525A`). Credenziali live intatte per il deploy.
+
+
 ### 23/07/2026 · LMS · PayPal sandbox↔live switch da config (FATTO e VERIFICATO via curl+screenshot)
 
 - La config `lms_config {key:"pricing"}` ora tiene ENTRAMBI i set di credenziali: `client_id_sandbox` / `client_id_live` e per ogni tier `plan_id_sandbox` / `plan_id_live`, più un flag `environment` ('sandbox'|'live'). Default: `environment='sandbox'`, live pre-popolato con le credenziali fornite dall'utente, sandbox vuoto (da inserire).

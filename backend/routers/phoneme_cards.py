@@ -2947,7 +2947,8 @@ def build_phoneme_cards_router(db, get_admin_user, get_optional_admin_user=None)
         }
         await db.leads.update_one(
             {"source": "paywall_phonemes", "email": email},
-            {"$set": lead, "$setOnInsert": {"id": str(uuid.uuid4()), "created_at": now}},
+            {"$set": lead, "$setOnInsert": {"id": str(uuid.uuid4()), "created_at": now,
+                                            "session_id": f"paywall_{uuid.uuid4()}"}},
             upsert=True,
         )
         return {"ok": True}
