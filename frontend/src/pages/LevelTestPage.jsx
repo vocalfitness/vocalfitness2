@@ -14,6 +14,7 @@ import JarvisOrb from '../components/levelTest/JarvisOrb';
 import MockRecorder from '../components/levelTest/MockRecorder';
 import IsolatedStep from '../components/levelTest/IsolatedStep';
 import BookingFormModal from '../components/BookingFormModal';
+import { usePageMeta } from '../hooks/usePageMeta';
 
 const STEPS = ['welcome', 'mirror', 'aural', 'isolated', 'phrase', 'partial', 'gate', 'verdict'];
 const WHATSAPP_URL = 'https://wa.me/393515765749';
@@ -24,6 +25,7 @@ export default function LevelTestPage() {
   // Copy: defaults + backend override (deep-merged). Editable without redeploy.
   const [content, setContent] = useState(() => getLevelTestContent('it'));
   const S = content.steps;
+  usePageMeta({ title: 'Test di pronuncia inglese — Vocal Fitness®', canonicalPath: '/level-test' });
 
   useEffect(() => {
     let cancelled = false;

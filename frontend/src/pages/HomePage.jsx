@@ -10,6 +10,7 @@ import TestimonialsSection from '../components/TestimonialsSection';
 import { Button } from '../components/ui/button';
 import { useLanguage } from '../context/LanguageContext';
 import { bioBlocks as professorBioBlocks } from '../data/professorBio';
+import { usePageMeta } from '../hooks/usePageMeta';
 import {
   ArrowRight, Check, Mail, MessageCircle, Calendar, Play,
   Mic2, AudioWaveform, Activity, GraduationCap, Briefcase, Award,
@@ -577,6 +578,7 @@ const VideoWithLoader = ({ src, className = '', wrapperClassName = '', poster, .
 const HomePage = () => {
   const { language } = useLanguage();
   const t = COPY[language] || COPY.en;
+  usePageMeta({ title: 'Vocal Fitness® — La scienza della pronuncia inglese', canonicalPath: '/' });
 
   const [isCorpFormOpen, setIsCorpFormOpen] = useState(false);
   const [isBookingOpen, setIsBookingOpen] = useState(false);

@@ -5,6 +5,7 @@ import Footer from '../components/Footer';
 import { Button } from '../components/ui/button';
 import { Building2, Users, Award, TrendingUp, CheckCircle, Target, Globe, Sparkles, ArrowRight, Star, Shield, Quote } from 'lucide-react';
 import CorporateQuoteForm from '../components/CorporateQuoteForm';
+import { usePageMeta } from '../hooks/usePageMeta';
 
 // Executive testimonials — real quotes (do NOT translate/abbreviate). Shown in
 // both IT and EN pages verbatim: they back the Fortune 500 claim.
@@ -21,6 +22,7 @@ const EXEC_TESTIMONIALS = {
 };
 
 const CorporateTrainingPage = () => {
+  usePageMeta({ title: 'Corsi di inglese aziendali con fonetica articolatoria — Vocal Fitness®', canonicalPath: '/corporate-training' });
   const { language } = useLanguage();
   const [isQuoteFormOpen, setIsQuoteFormOpen] = useState(false);
 

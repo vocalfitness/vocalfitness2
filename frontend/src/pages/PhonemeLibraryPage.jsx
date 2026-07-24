@@ -12,6 +12,7 @@ import {
   getInventoryTotals,
 } from '../data/phonemeCatalogue';
 import useDialect from '../hooks/useDialect';
+import { usePageMeta } from '../hooks/usePageMeta';
 import { useAuth } from '../context/AuthContext';
 import { BACKEND_URL } from '../lib/backend';
 import LMSPremiumPaywall from '../components/LMSPremiumPaywall';
@@ -298,6 +299,7 @@ const DialectToggle = ({ dialect, onChange }) => (
 
 // =========================================================================
 const PhonemeLibraryPage = () => {
+  usePageMeta({ title: 'Libreria fonetica inglese: tutti i suoni RP e US — Vocal Fitness®', canonicalPath: '/lms/phonemes' });
   const { dialect, setDialect } = useDialect();
   const { user } = useAuth();
   const [groupFilter, setGroupFilter] = useState('all');

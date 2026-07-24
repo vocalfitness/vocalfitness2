@@ -10,6 +10,15 @@ VocalFitness è un sito web per un servizio di formazione Business English per p
 4. **Admin** - Gestore del sito che può creare utenti e gestire contenuti
 
 
+### 24/07/2026 · SEO/Social meta — OG globale hook Level Test + canonical/title per-route (FATTO ✅)
+
+- **Vincolo confermato (via support)**: deploy Emergent = build statica + fallback SPA a un solo index.html, nessun SSR/prerender. I crawler social leggono solo l'HTML statico.
+- **Opzione (c) scelta dall'utente**: `public/index.html` og/twitter `title`+`description` impostati sull'**hook del Level Test** ("L'italiano ha 7 vocali. L'inglese britannico ne ha 20." / "Tredici suoni…3 minuti — analisi acustica reale, non un quiz."). Immagine = quella attuale come **fallback** (la 1200×630 dedicata la fornisce il cliente). `og:url`/`twitter:url` → /level-test. `<title>` statico = home. **Verificato**: `curl /` restituisce i meta hook. Home/corporate erediteranno l'hook finché non faremo la soluzione per-route (post-deploy) — accettato dall'utente (link Level Test = condiviso per primo e di più).
+- **Per-route canonical + `<title>` (client-side, rischio zero, Googlebot esegue JS)**: nuovo hook `hooks/usePageMeta.js` cablato su Home (`/`), `/level-test`, `/lms/phonemes`, `/corporate-training` con i titoli forniti e canonical corretti su `https://www.vocalfitness.org<path>`. Risolve il problema audit: prima TUTTE le pagine avevano meta duplicati e `canonical` hardcoded alla home.
+- **Dati societari** aggiunti in fondo a `/corporate-training` (Steve Dapper — Speech Pathologist, Via Toveda 3, 6535 Roveredo CH, admissions@…, link /privacy). Nessuna P.IVA/ragione sociale.
+- **Aperto (post-deploy)**: soluzione definitiva OG per-route (prerender react-snap o iniezione edge) — in attesa risposta support Emergent su serving per-path. Immagine OG 1200×630 dal cliente.
+
+
 ### 24/07/2026 · Level Test · Copy 3/3 — Hook prima schermata (FATTO, verificato a video ✅)
 
 - **`levelTestContent.js` welcome**: nuovi campi `headingLine1`/`headingLine2`, `subheading`, `body[3]`, `cta`, `note`, `microcopy` (rimosso vecchio `heading`). Testo definitivo: "L'italiano ha 7 vocali. / L'inglese britannico ne ha 20." + "Tredici suoni che la tua bocca non ha mai prodotto." + corpo 3 paragrafi + CTA "Scopri quali suoni ti mancano" + "3 minuti · non serve registrarsi" + microcopy analisi acustica. `jarvis` (audio parlato) invariato (milestone ElevenLabs separata). Editabile via content store.
