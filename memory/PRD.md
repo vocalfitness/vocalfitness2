@@ -10,6 +10,13 @@ VocalFitness è un sito web per un servizio di formazione Business English per p
 4. **Admin** - Gestore del sito che può creare utenti e gestire contenuti
 
 
+### 24/07/2026 · Level Test · Gestione fallimento ASR (degrado onesto) + telemetria admin (FATTO e VERIFICATO)
+
+- **Degrado onesto (utente)**: se Whisper fallisce a runtime, il test NON si blocca — dà comunque la misura formantica e mostra il messaggio (copy store `steps.isolated.asrDegraded`): «Ho misurato la tua pronuncia, ma in questo momento non ho potuto verificare quale parola hai detto. Il punteggio sui suoni è valido.» Banner in `IsolatedStep` quando `lexical.status === 'unavailable'`. Nessun lead perso.
+- **Telemetria ASR (admin)**: `_transcribe` registra successo/fallimento (solo errori runtime, non "non configurato") in `lms_config {key:'asr_health'}` (persistito, failures capped a 200). Nuovo endpoint admin `GET /api/level-test/admin/asr-health` → `{configured, status(ok|degraded), last_success, last_failure, failures_24h}`. Badge compatto sempre visibile nell'header admin (`AdminAsrHealthBadge`): verde "ASR ok" / rosso "ASR DEGRADATO · N fail/24h". Verificato: fallimento simulato → status degraded + failures_24h.
+- **PENDING punto 4 (pre-deploy, con l'utente)**: switch a chiave OpenAI propria (`backend/.env` → `OPENAI_API_KEY`, secret). ⚠️ NON è mera sostituzione credenziale: la chiave "sk-" reale non passa da `emergentintegrations` → serve cablare una chiamata Whisper diretta a OpenAI (cambio del percorso ASR). REQUISITO UTENTE: dopo il cablaggio, FERMARSI e far ri-testare a voce i casi di accettazione (law/low/board/bad/palestra) PRIMA di chiudere, per non scoprire in prod che il gate lessicale è cambiato.
+
+
 ### 24/07/2026 · Level Test · Copy definitivi 1/3 + Jarvis prima persona + content store (FATTO, smoke-verified)
 
 - **Content store backend**: `GET /api/level-test/content` (override pubblico) + `PUT /api/admin/level-test/content` (admin), doc `lms_config {key:'level_test_copy'}`. Il frontend fa deep-merge dell'override sui default JS (`data/levelTestContent.js`). Editabile senza rideploy → nuovo tab admin **"Copy Test"** (editor JSON grezzo, mostra la copy effettiva default+override).

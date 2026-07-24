@@ -25,6 +25,7 @@ import { AdminYouTubeTab } from './admin/AdminYouTubeTab';
 import { AdminMessagingTab } from './admin/AdminMessagingTab';
 import { AdminLevelTestAudioTab } from './admin/AdminLevelTestAudioTab';
 import { AdminLevelTestCopyTab } from './admin/AdminLevelTestCopyTab';
+import { AdminAsrHealthBadge } from './admin/AdminAsrHealthBadge';
 import { AdminPricingTab } from './admin/AdminPricingTab';
 import { AdminEditorModal } from './admin/AdminEditorModal';
 import { useAdminState } from './admin/useAdminState';
@@ -145,6 +146,9 @@ const AdminPage = () => {
           <Button onClick={() => navigate('/admin/phonemes')} className="bg-gradient-to-r from-cyan-600 to-orange-500 hover:from-cyan-500 hover:to-orange-400 text-white font-bold" data-testid="tab-phonemes-cms">
             <Mic className="w-4 h-4 mr-2" /> Phoneme CMS
           </Button>
+          <div className="ml-auto">
+            <AdminAsrHealthBadge backendUrl={backendUrl} token={token} />
+          </div>
         </div>
 
         {/* Storage Stats */}

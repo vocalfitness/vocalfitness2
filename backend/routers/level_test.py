@@ -27,7 +27,7 @@ import logging
 import tempfile
 import difflib
 import multiprocessing as mp
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from concurrent.futures import ProcessPoolExecutor
 
 from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, UploadFile
@@ -134,6 +134,39 @@ _EMERGENT_KEY = os.environ.get("EMERGENT_LLM_KEY", "")
 _OPENAI_KEY = os.environ.get("OPENAI_API_KEY", "")
 _ASR_KEY = _EMERGENT_KEY or (_OPENAI_KEY if _OPENAI_KEY and _OPENAI_KEY != "REPLACE_IN_PANEL" else "")
 _ASR_READY = bool(OpenAISpeechToText) and bool(_ASR_KEY)
+
+# ---- ASR runtime health (persisted) --------------------------------------
+# Surfaced in the admin panel so a silent key exhaustion (credit/rate-limit)
+# doesn't go unnoticed for days. Only RUNTIME failures (exceptions) count —
+# "not configured" is a separate flag.
+_ASR_DB = None
+
+
+def _set_asr_db(database):
+    global _ASR_DB
+    _ASR_DB = database
+
+
+async def _record_asr(ok: bool):
+    if _ASR_DB is None:
+        return
+    now = datetime.now(timezone.utc).isoformat()
+    try:
+        if ok:
+            await _ASR_DB.lms_config.update_one(
+                {"key": "asr_health"},
+                {"$set": {"key": "asr_health", "last_success": now}},
+                upsert=True,
+            )
+        else:
+            await _ASR_DB.lms_config.update_one(
+                {"key": "asr_health"},
+                {"$set": {"key": "asr_health", "last_failure": now},
+                 "$push": {"failures": {"$each": [now], "$slice": -200}}},
+                upsert=True,
+            )
+    except Exception:  # noqa: BLE001
+        logger.debug("asr health persist failed", exc_info=True)
 
 _MAX_WORKERS = int(os.environ.get("LEVEL_TEST_POOL_WORKERS", "2"))
 _pool: ProcessPoolExecutor | None = None
@@ -296,9 +329,11 @@ async def _transcribe(raw: bytes) -> str | None:
         text = getattr(resp, "text", None)
         if text is None and isinstance(resp, dict):
             text = resp.get("text")
+        await _record_asr(True)
         return text if text is not None else str(resp)
     except Exception:  # noqa: BLE001
         logger.exception("level-test: Whisper transcription failed")
+        await _record_asr(False)
         return None
     finally:
         try:
@@ -401,6 +436,23 @@ def _compute_verdict(iso: list, phrase_score: float | None) -> dict:
 
 def build_level_test_router(db, get_admin_user=None, emergent_put=None, uploads_dir=None) -> APIRouter:
     router = APIRouter(prefix="/level-test", tags=["level-test"])
+    _set_asr_db(db)
+
+    @router.get("/admin/asr-health")
+    async def asr_health(admin: dict = Depends(get_admin_user) if get_admin_user else None):
+        doc = await db.lms_config.find_one({"key": "asr_health"}, {"_id": 0, "key": 0}) or {}
+        cutoff = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
+        failures_24h = len([t for t in (doc.get("failures") or []) if t >= cutoff])
+        ls, lf = doc.get("last_success"), doc.get("last_failure")
+        degraded = bool(lf) and (not ls or lf >= ls)
+        return {
+            "configured": _ASR_READY,
+            "status": "degraded" if degraded else "ok",
+            "last_success": ls,
+            "last_failure": lf,
+            "failures_24h": failures_24h,
+        }
+
     # ------------------------------------------------------------------ #
     # M2.3 · Audio-da-imitare (word-example) — resolver + admin generator.
     # Reads/writes the CANONICAL store on the phoneme cards

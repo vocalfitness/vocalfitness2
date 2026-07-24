@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  ArrowRight, Volume2, Check, RotateCcw, MicOff, GraduationCap, Waves,
+  ArrowRight, Volume2, Check, RotateCcw, MicOff, GraduationCap, Waves, AlertTriangle,
 } from 'lucide-react';
 import { BACKEND_URL } from '../../lib/backend';
 import MockRecorder from './MockRecorder';
@@ -33,6 +33,7 @@ export const IsolatedStep = ({
   const [phase, setPhase] = useState('record');   // record|submitting|teach|unmeasured|done
   const [info, setInfo] = useState({});            // ipa -> {count,max_reached,teachable,primo_a_freddo,migliore}
   const [lastResult, setLastResult] = useState(null); // /score payload of the last measured take
+  const [asrDegraded, setAsrDegraded] = useState(false); // Whisper couldn't verify the word (honest notice)
   const [unmeasuredMsg, setUnmeasuredMsg] = useState('');
   const [takeKey, setTakeKey] = useState(0);       // remounts recorder on each retry
   const [submitError, setSubmitError] = useState('');
@@ -83,6 +84,7 @@ export const IsolatedStep = ({
       });
       setInfo((s) => ({ ...s, [current.ipa]: res }));
       setLastResult(data);
+      if (data?.lexical?.status === 'unavailable') setAsrDegraded(true);
       // Teachable (wrong word OR below the tunable threshold) AND attempts left
       // → coach. Otherwise the phoneme is DONE (LAW then shows the bidialectal
       // moment; the others advance).
@@ -134,6 +136,12 @@ export const IsolatedStep = ({
 
   return (
     <div className="mt-8">
+      {asrDegraded && (
+        <div className="mb-6 flex items-start gap-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3" data-testid="lt-asr-degraded">
+          <AlertTriangle className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
+          <p className="text-xs text-amber-100/90 leading-relaxed">{copy.asrDegraded}</p>
+        </div>
+      )}
       {/* progress dots */}
       <div className="flex items-center justify-center gap-3 mb-8" data-testid="lt-isolated-progress">
         {targets.map((t, i) => {

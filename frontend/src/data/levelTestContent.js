@@ -71,6 +71,7 @@ export const LEVEL_TEST_CONTENT = {
         recordCta: 'Registra il suono',
         promptKicker: 'Dì la parola in inglese britannico',
         coldNote: 'Prova prima a orecchio \u2014 ti faccio sentire come la dico io solo se serve.',
+        asrDegraded: 'Ho misurato la tua pronuncia, ma in questo momento non ho potuto verificare quale parola hai detto. Il punteggio sui suoni \u00e8 valido.',
         // §2 Errore-che-insegna
         teach: {
           wrongWordHeader: 'Ho sentito un\u2019altra parola',
