@@ -5,6 +5,7 @@ import { usePageMeta } from '../hooks/usePageMeta';
 import {
   Phone, Mail, MessageCircle, Instagram, MapPin, Music2, Users, User,
   Sparkles, Clock, Check, ChevronDown, ChevronRight, CalendarDays, Star, ArrowRight,
+  Volume2, VolumeX,
 } from 'lucide-react';
 
 const IMG = {
@@ -112,6 +113,23 @@ const MesPianoLanding = () => {
   const [status, setStatus] = useState('idle'); // idle | sending | done | error
   const [openFaq, setOpenFaq] = useState(0);
   const [reduceMotion, setReduceMotion] = useState(false);
+  const [soundOn, setSoundOn] = useState(false);
+  const videoRef = useRef(null);
+
+  const toggleSound = useCallback(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    if (soundOn) {
+      v.muted = true;
+      setSoundOn(false);
+    } else {
+      v.muted = false;
+      if (v.ended || v.currentTime >= v.duration - 0.1) v.currentTime = 0;
+      const p = v.play();
+      if (p && p.catch) p.catch(() => {});
+      setSoundOn(true);
+    }
+  }, [soundOn]);
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -167,6 +185,7 @@ const MesPianoLanding = () => {
             <img src={HERO_POSTER} alt="Lezione di pianoforte per bambini nell'aula MES a Legnano" className="h-full w-full object-cover" data-testid="mes-hero-poster" />
           ) : (
             <video
+              ref={videoRef}
               autoPlay
               muted
               playsInline
@@ -180,6 +199,17 @@ const MesPianoLanding = () => {
           )}
           <div className="absolute inset-0 bg-gradient-to-r from-[#14213D]/92 via-[#14213D]/70 to-[#14213D]/25" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#14213D]/60 to-transparent" />
+          {!reduceMotion && (
+            <button
+              onClick={toggleSound}
+              data-testid="mes-hero-sound-toggle"
+              aria-label={soundOn ? 'Disattiva audio' : 'Attiva audio'}
+              className="absolute bottom-6 right-6 z-10 inline-flex items-center gap-2 rounded-full border border-[#F7F1E6]/25 bg-[#14213D]/40 px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-[#F7F1E6] backdrop-blur-md transition-all duration-300 hover:border-[#E9D9AE] hover:text-[#E9D9AE]"
+            >
+              {soundOn ? <Volume2 size={16} /> : <VolumeX size={16} />}
+              <span className="hidden sm:inline">{soundOn ? 'Audio attivo' : 'Ascolta l’aula'}</span>
+            </button>
+          )}
         </div>
         <div className="relative mx-auto w-full max-w-6xl px-5">
           <div className="max-w-2xl">

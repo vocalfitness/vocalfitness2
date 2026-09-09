@@ -40,3 +40,8 @@
 - Face-swap AI: nelle 2 foto AI dei percorsi (gruppo + individuale) sostituito il volto dell'insegnante inventata con quello di Licia (riferimenti: IMG_1032 reale + ritratto approvato), massima attenzione alla somiglianza.
 - Mantenuti invariati scena, posa, abiti, mani, bambini, ambiente e luce; cambiati solo volto+capelli dell'adulta.
 - Aggiornati IMG.group / IMG.individual in `MesPianoLanding.jsx`. Verificato via screenshot. (IMG.keys = dettaglio meccanica, nessun volto, non toccato.)
+
+### 09/09/2026 · MES landing — pulsante audio hero
+- Aggiunto toggle audio sull'hero (in basso a destra): "Ascolta l'aula" (muto) ↔ "Audio attivo" (audio on), icone VolumeX/Volume2.
+- Logica: al primo click attiva l'audio; se il fly-in è già terminato, riparte da capo con il suono; secondo click rimette il muto. Nascosto in prefers-reduced-motion.
+- videoRef + stato soundOn in `MesPianoLanding.jsx`. Verificato via screenshot + check muted=false.
