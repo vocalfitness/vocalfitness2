@@ -35,3 +35,8 @@
 - Poster = ultimo frame estratto dal video stesso via ffmpeg (imageio-ffmpeg), salvato in `frontend/public/mes-hero-poster.jpg` — nessuna generazione AI, somiglianza di Licia identica al video.
 - Fallback accessibilità: `prefers-reduced-motion: reduce` → mostra il poster statico invece del video. Mantenuti i gradienti navy per leggibilità di titolo/CTA. Rimosso Ken Burns sull'hero.
 - Verificato via screenshot: video si ferma sull'aula, testo leggibile.
+
+### 09/09/2026 · MES landing — volto Licia nelle foto dei Percorsi
+- Face-swap AI: nelle 2 foto AI dei percorsi (gruppo + individuale) sostituito il volto dell'insegnante inventata con quello di Licia (riferimenti: IMG_1032 reale + ritratto approvato), massima attenzione alla somiglianza.
+- Mantenuti invariati scena, posa, abiti, mani, bambini, ambiente e luce; cambiati solo volto+capelli dell'adulta.
+- Aggiornati IMG.group / IMG.individual in `MesPianoLanding.jsx`. Verificato via screenshot. (IMG.keys = dettaglio meccanica, nessun volto, non toccato.)
