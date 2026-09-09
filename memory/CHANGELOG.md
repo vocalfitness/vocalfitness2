@@ -16,3 +16,9 @@
 - Rimosse le scritture locali flagged (open(...,'wb')/shutil) e i fallback su disco; rimossi import inutilizzati (shutil, THUMBNAILS_DIR).
 - Backend riavvia correttamente ("Emergent Object Storage initialized"), endpoint funzionanti.
 - NB: la delete di un upload ora è un no-op sui file locali (i file vivono in storage) — miglioria futura: delete anche da storage/soft-delete DB. Storage stats basate su UPLOADS_DIR riportano ~0 in deploy (cosmetico).
+
+### 09/09/2026 · MES landing — ritratto reale Maestra Licia (somiglianza totale ✅)
+- Sostituito il ritratto AI (che invecchiava/distorceva la Maestra) con un RITOCCO LEGGERO della sua foto reale (base: IMG_1032 caricata dall'utente).
+- Approccio: image-editing preservando il volto al 100% (stessa età, stessi tratti, nessun ringiovanimento); modificati solo sfondo (bokeh caldo elegante), luce e color grading professionale.
+- Aggiornato `IMG.teacher` in `pages/MesPianoLanding.jsx`. Verificato via screenshot: somiglianza fedele, integrazione premium con sezione navy + badge "30+".
+- Variante alternativa disponibile (sfondo neutro pulito) se l'utente preferisce.
