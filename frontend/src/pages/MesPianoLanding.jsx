@@ -24,6 +24,10 @@ const PHONE = 'tel:+393000000000';
 const EMAIL = 'info@mesmusicandenglish.it';
 const INSTAGRAM = 'https://instagram.com/mesmusicandenglish';
 
+// Hero: video fly-in nell'aula + poster (ultimo frame del video stesso)
+const HERO_VIDEO = 'https://customer-assets-4nw71qhi.emergentagent.net/job_3466f891-9364-4da2-b820-b9fab48b4f44/artifacts/uiueclan_flying-scene-into-class.mp4';
+const HERO_POSTER = '/mes-hero-poster.jpg';
+
 const scrollTo = (id) => {
   const el = document.getElementById(id);
   if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -107,6 +111,15 @@ const MesPianoLanding = () => {
   });
   const [status, setStatus] = useState('idle'); // idle | sending | done | error
   const [openFaq, setOpenFaq] = useState(0);
+  const [reduceMotion, setReduceMotion] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setReduceMotion(mq.matches);
+    const onChange = () => setReduceMotion(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
 
   const onChange = (e) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
 
@@ -150,7 +163,21 @@ const MesPianoLanding = () => {
       {/* Hero */}
       <section className="relative flex min-h-[92vh] items-center overflow-hidden pt-16">
         <div className="absolute inset-0">
-          <img src={IMG.hero} alt="Mani di bambino sul pianoforte" className="mes-kenburns h-full w-full object-cover" />
+          {reduceMotion ? (
+            <img src={HERO_POSTER} alt="Lezione di pianoforte per bambini nell'aula MES a Legnano" className="h-full w-full object-cover" data-testid="mes-hero-poster" />
+          ) : (
+            <video
+              autoPlay
+              muted
+              playsInline
+              preload="auto"
+              poster={HERO_POSTER}
+              className="h-full w-full object-cover"
+              data-testid="mes-hero-video"
+            >
+              <source src={HERO_VIDEO} type="video/mp4" />
+            </video>
+          )}
           <div className="absolute inset-0 bg-gradient-to-r from-[#14213D]/92 via-[#14213D]/70 to-[#14213D]/25" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#14213D]/60 to-transparent" />
         </div>

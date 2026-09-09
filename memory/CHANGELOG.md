@@ -28,3 +28,10 @@
 - Aula 1 rifinita: rimossi il mobile beige nel vano porta a destra e la sedia di legno (richiesta utente).
 - Nuova sezione `#aula` "L'aula di pianoforte a Legnano" con mini-galleria 2 foto (aspect 3/2, caption), inserita tra "Come si svolgono" e "Prezzi" in `MesPianoLanding.jsx`. Aggiunta voce "L'aula" alla nav.
 - IMG.aula1 / IMG.aula2 in `IMG`. Verificato via screenshot.
+
+### 09/09/2026 · MES landing — hero video fly-in nell'aula
+- Sostituita l'immagine hero statica con il video fly-in fornito dall'utente (esterno → ingresso → aula con Licia che insegna). Referenziato da CDN customer-assets (uiueclan_flying-scene-into-class.mp4, 9s, 1280x720, ~6MB).
+- Comportamento (scelte utente): autoPlay + muted + playsInline, NESSUN loop → play una volta e si ferma sul frame finale (aula). Muto sempre.
+- Poster = ultimo frame estratto dal video stesso via ffmpeg (imageio-ffmpeg), salvato in `frontend/public/mes-hero-poster.jpg` — nessuna generazione AI, somiglianza di Licia identica al video.
+- Fallback accessibilità: `prefers-reduced-motion: reduce` → mostra il poster statico invece del video. Mantenuti i gradienti navy per leggibilità di titolo/CTA. Rimosso Ken Burns sull'hero.
+- Verificato via screenshot: video si ferma sull'aula, testo leggibile.
