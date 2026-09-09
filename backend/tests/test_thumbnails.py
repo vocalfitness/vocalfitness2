@@ -243,7 +243,7 @@ class TestContentThumbnailIntegration:
         for content_id in self.created_content_ids:
             try:
                 self.session.delete(f"{BASE_URL}/api/admin/content/{content_id}")
-            except:
+            except:  # noqa: E722
                 pass
         self.session.close()
 
@@ -332,7 +332,7 @@ class TestPopupThumbnailIntegration:
         for popup_id in self.created_popup_ids:
             try:
                 self.session.delete(f"{BASE_URL}/api/admin/popups/{popup_id}")
-            except:
+            except:  # noqa: E722
                 pass
         self.session.close()
 
@@ -450,7 +450,7 @@ class TestMembersAreaThumbnailDisplay:
         for content_id in self.created_content_ids:
             try:
                 self.session.delete(f"{BASE_URL}/api/admin/content/{content_id}")
-            except:
+            except:  # noqa: E722
                 pass
         self.session.close()
 

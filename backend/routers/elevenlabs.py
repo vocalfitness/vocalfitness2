@@ -394,11 +394,8 @@ def build_elevenlabs_router(
         ts = int(datetime.now(timezone.utc).timestamp())
         filename = f"manual/{safe_hint}_{ts}.{ext}"
 
-        ok = emergent_put(filename, raw, content_type)
-        if not ok:
-            local_path = uploads_dir / filename
-            local_path.parent.mkdir(parents=True, exist_ok=True)
-            local_path.write_bytes(raw)
+        if not emergent_put(filename, raw, content_type):
+            raise HTTPException(status_code=502, detail="Upload audio non riuscito, riprova")
 
         base = os.environ.get("FRONTEND_URL", "").rstrip("/")
         public_url   = f"{base}/api/uploads/{filename}" if base else f"/api/uploads/{filename}"

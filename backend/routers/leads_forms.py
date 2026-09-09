@@ -125,6 +125,34 @@ class CorporateQuoteResponse(BaseModel):
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 
+class MESLeadSubmission(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    parent_name: str
+    child_name: str = ""
+    child_age: str = ""
+    phone: str = ""
+    email: str
+    interest: str = ""  # "group_4_6" | "individual_6_plus" | "open_day"
+    message: str = ""
+    source: str = "mes_landing"
+
+
+class MESLeadResponse(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    parent_name: str
+    child_name: str = ""
+    child_age: str = ""
+    phone: str = ""
+    email: str
+    interest: str = ""
+    message: str = ""
+    source: str = "mes_landing"
+    status: str = "new"
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+
 # --------------------------------------------------------------------------- #
 # Router factory
 # --------------------------------------------------------------------------- #
@@ -134,6 +162,16 @@ def build_leads_forms_router(
     create_access_token: Callable,
 ) -> APIRouter:
     router = APIRouter()
+
+
+    @router.post("/mes/lead", response_model=MESLeadResponse, status_code=201)
+    async def submit_mes_lead(input: MESLeadSubmission):
+        """MES Music and English School — piano landing lead (DB persist)."""
+        lead = MESLeadResponse(**input.model_dump())
+        await db.mes_leads.insert_one(lead.model_dump())
+        logger.info("MES lead saved: %s (%s)", lead.email, lead.interest)
+        return lead
+
 
 
     @router.post("/contact", response_model=ContactFormResponse, status_code=201)

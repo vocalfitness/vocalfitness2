@@ -29,7 +29,7 @@ class TestUserRoles:
         for user_id in self.created_users:
             try:
                 requests.delete(f"{BASE_URL}/api/admin/users/{user_id}", headers=self.headers)
-            except:
+            except:  # noqa: E722
                 pass
     
     def test_create_user_with_lead_role(self):

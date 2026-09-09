@@ -96,11 +96,8 @@ def build_phoneme_recordings_router(
         ts = int(datetime.now(timezone.utc).timestamp())
         filename = f"recordings/{safe_student}/{card_id}_{ts}_{uuid.uuid4().hex[:8]}.{ext}"
 
-        ok = emergent_put(filename, raw, content_type)
-        if not ok:
-            local_path = uploads_dir / filename
-            local_path.parent.mkdir(parents=True, exist_ok=True)
-            local_path.write_bytes(raw)
+        if not emergent_put(filename, raw, content_type):
+            raise HTTPException(status_code=502, detail="Salvataggio audio non riuscito, riprova")
 
         doc = {
             "id": str(uuid.uuid4()),

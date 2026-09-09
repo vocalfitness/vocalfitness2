@@ -1,3 +1,6 @@
+/* eslint-disable no-undef */
+/* global registerProcessor, currentTime, AudioWorkletProcessor, sampleRate */
+
 const ParameterDescriptors = [
   {
     name: "noise",

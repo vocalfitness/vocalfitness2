@@ -24,8 +24,9 @@ injected via the factory.
 
 from __future__ import annotations
 
+import io
 import logging
-import shutil
+import tempfile
 import uuid
 from pathlib import Path
 from typing import Callable, Optional
@@ -37,7 +38,6 @@ from pydantic import BaseModel
 
 from utils.storage import (
     ALLOWED_EXTENSIONS,
-    THUMBNAILS_DIR,
     UPLOAD_MAX_FILE_SIZE,
     UPLOAD_MAX_TOTAL_STORAGE,
     UPLOADS_DIR,
@@ -133,17 +133,10 @@ def build_uploads_router(
 
         unique_id = str(uuid.uuid4())[:8]
         safe_filename = f"{unique_id}_{file.filename.replace(' ', '_')}"
-        file_path = UPLOADS_DIR / safe_filename
 
-        try:
-            with open(file_path, "wb") as buffer:
-                shutil.copyfileobj(file.file, buffer)
-        except Exception as e:
-            raise HTTPException(status_code=500, detail=f"Errore nel salvataggio del file: {str(e)}")
-
-        file_size = file_path.stat().st_size
+        data = file.file.read()
+        file_size = len(data)
         if file_size > UPLOAD_MAX_FILE_SIZE:
-            file_path.unlink()
             raise HTTPException(
                 status_code=400,
                 detail=(
@@ -154,7 +147,6 @@ def build_uploads_router(
 
         new_total = current_storage + file_size
         if new_total > UPLOAD_MAX_TOTAL_STORAGE:
-            file_path.unlink()
             raise HTTPException(
                 status_code=400,
                 detail=(
@@ -163,16 +155,22 @@ def build_uploads_router(
                 ),
             )
 
+        # Persist to Emergent Object Storage (source of truth in production)
+        if not emergent_put(safe_filename, data, guess_mime(safe_filename)):
+            raise HTTPException(status_code=502, detail="Errore nel salvataggio del file")
+
         file_url = f"/api/uploads/{safe_filename}"
 
-        # Mirror to Emergent Object Storage (survives container restarts)
+        # Thumbnail generation needs a filesystem path → ephemeral tempfile
+        thumbnail_url = ""
         try:
-            with open(file_path, "rb") as fh:
-                emergent_put(safe_filename, fh.read(), guess_mime(safe_filename))
+            with tempfile.NamedTemporaryFile(suffix=file_ext, delete=False) as tmp:
+                tmp.write(data)
+                tmp_path = Path(tmp.name)
+            thumbnail_url = auto_generate_thumbnail(tmp_path, content_type=file_type) or ""
+            tmp_path.unlink(missing_ok=True)
         except Exception as e:
-            logger.warning(f"Emergent storage put failed for {safe_filename}: {e}")
-
-        thumbnail_url = auto_generate_thumbnail(file_path, content_type=file_type)
+            logger.warning(f"Thumbnail generation failed for {safe_filename}: {e}")
 
         return {
             "success":            True,
@@ -217,17 +215,22 @@ def build_uploads_router(
 
         unique_id = str(uuid.uuid4())[:8]
         safe_name = f"thumb_custom_{unique_id}{file_ext}"
-        thumb_path = THUMBNAILS_DIR / safe_name
 
         try:
-            with open(thumb_path, "wb") as buffer:
-                shutil.copyfileobj(file.file, buffer)
-            # Resize to standard thumbnail size
-            img = Image.open(thumb_path)
+            img = Image.open(io.BytesIO(file.file.read()))
             img.thumbnail((480, 480), Image.LANCZOS)
-            img.save(str(thumb_path), quality=85)
+            buf = io.BytesIO()
+            if file_ext in (".jpg", ".jpeg"):
+                img.convert("RGB").save(buf, format="JPEG", quality=85)
+            else:
+                img.save(buf, format="PNG")
+            out = buf.getvalue()
         except Exception as e:
             raise HTTPException(status_code=500, detail=f"Errore: {str(e)}")
+
+        stored_name = f"thumbnails/{safe_name}"
+        if not emergent_put(stored_name, out, guess_mime(safe_name)):
+            raise HTTPException(status_code=502, detail="Errore nel salvataggio della miniatura")
 
         return {
             "success": True,
