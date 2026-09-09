@@ -22,3 +22,9 @@
 - Approccio: image-editing preservando il volto al 100% (stessa età, stessi tratti, nessun ringiovanimento); modificati solo sfondo (bokeh caldo elegante), luce e color grading professionale.
 - Aggiornato `IMG.teacher` in `pages/MesPianoLanding.jsx`. Verificato via screenshot: somiglianza fedele, integrazione premium con sezione navy + badge "30+".
 - Variante alternativa disponibile (sfondo neutro pulito) se l'utente preferisce.
+
+### 09/09/2026 · MES landing — sezione "L'aula a Legnano" (foto reali aula Syrinx)
+- Rielaborate con AI le 2 foto reali dell'aula (base IMG_6789, IMG_6788): portate a 4 tastiere digitali su stand a X, luce dim → calda/accogliente, rimossi scopa/cavi/disordine, aggiunto decoro discreto (pianta, stampa chiave di violino, lampade).
+- Aula 1 rifinita: rimossi il mobile beige nel vano porta a destra e la sedia di legno (richiesta utente).
+- Nuova sezione `#aula` "L'aula di pianoforte a Legnano" con mini-galleria 2 foto (aspect 3/2, caption), inserita tra "Come si svolgono" e "Prezzi" in `MesPianoLanding.jsx`. Aggiunta voce "L'aula" alla nav.
+- IMG.aula1 / IMG.aula2 in `IMG`. Verificato via screenshot.

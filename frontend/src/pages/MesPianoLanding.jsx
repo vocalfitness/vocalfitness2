@@ -14,6 +14,8 @@ const IMG = {
   individual: 'https://static.prod-images.emergentagent.com/jobs/3466f891-9364-4da2-b820-b9fab48b4f44/images/cc5a4479ae5f5e5551b4c641ca34f82bc24b50b56b7884ebfff80c6ee490a138.jpeg',
   teacher: 'https://static.prod-images.emergentagent.com/jobs/3466f891-9364-4da2-b820-b9fab48b4f44/images/419e2332ee127bc2e84773bf9291a06b84bfee3128c3e59b5a0ec2ebc8711ca0.jpeg',
   logo: 'https://customer-assets-4nw71qhi.emergentagent.net/job_3466f891-9364-4da2-b820-b9fab48b4f44/artifacts/b8iysmyu_logo_1.jpeg',
+  aula1: 'https://static.prod-images.emergentagent.com/jobs/3466f891-9364-4da2-b820-b9fab48b4f44/images/051c507d977c72ff7dee4343d391fa413274cd83be71f53021ee1bb72047d4d0.jpeg',
+  aula2: 'https://static.prod-images.emergentagent.com/jobs/3466f891-9364-4da2-b820-b9fab48b4f44/images/c85182df09c2b79ad21919390dc42279e8d2f1d73dead6f6ca2df21163b9551a.jpeg',
 };
 
 // Contatti — WhatsApp/telefono placeholder cliccabili (aggiornabili dopo)
@@ -136,6 +138,7 @@ const MesPianoLanding = () => {
           <nav className="hidden items-center gap-7 text-sm font-medium text-[#14213D]/70 lg:flex">
             <button onClick={() => scrollTo('percorsi')} className="transition-colors hover:text-[#14746F]">Percorsi</button>
             <button onClick={() => scrollTo('metodo')} className="transition-colors hover:text-[#14746F]">Il metodo</button>
+            <button onClick={() => scrollTo('aula')} className="transition-colors hover:text-[#14746F]">L’aula</button>
             <button onClick={() => scrollTo('prezzi')} className="transition-colors hover:text-[#14746F]">Prezzi</button>
             <button onClick={() => scrollTo('open-day')} className="transition-colors hover:text-[#14746F]">Open Day</button>
             <button onClick={() => scrollTo('faq')} className="transition-colors hover:text-[#14746F]">FAQ</button>
@@ -301,6 +304,34 @@ const MesPianoLanding = () => {
               </Reveal>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* L'aula a Legnano */}
+      <section id="aula" className="mx-auto max-w-6xl px-5 py-24">
+        <Reveal className="mb-14 text-center">
+          <Kicker>La nostra aula</Kicker>
+          <h2 className="font-serif text-3xl font-bold sm:text-4xl" style={{ fontFamily: 'Georgia, serif' }}>L’aula di pianoforte a Legnano</h2>
+          <p className="mx-auto mt-4 max-w-2xl text-[#14213D]/70">
+            Uno spazio reale, curato e accogliente all’interno della Scuola Associazione Syrinx: quattro postazioni con pianoforte digitale, luce calda e un ambiente pensato per i bambini.
+          </p>
+        </Reveal>
+        <div className="grid gap-6 md:grid-cols-2">
+          {[
+            { img: IMG.aula1, cap: 'Quattro postazioni per le lezioni di gruppo' },
+            { img: IMG.aula2, cap: 'Ambiente sereno, strumenti Montessori e spazio morbido' },
+          ].map((a, i) => (
+            <Reveal key={a.cap} delay={i * 120}>
+              <figure className="group overflow-hidden rounded-3xl bg-white shadow-[0_20px_60px_-30px_rgba(20,33,61,0.4)] ring-1 ring-[#14213D]/5">
+                <div className="aspect-[3/2] overflow-hidden">
+                  <img src={a.img} alt={a.cap} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                </div>
+                <figcaption className="flex items-center gap-2.5 px-6 py-4 text-sm text-[#14213D]/75">
+                  <MapPin size={16} className="shrink-0 text-[#C9A24B]" /> {a.cap}
+                </figcaption>
+              </figure>
+            </Reveal>
+          ))}
         </div>
       </section>
 
