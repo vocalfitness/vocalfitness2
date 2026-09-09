@@ -12,7 +12,7 @@ const IMG = {
   group: 'https://static.prod-images.emergentagent.com/jobs/3466f891-9364-4da2-b820-b9fab48b4f44/images/000c21ef1a8d0474d99ff3182a394c03cfde5b65f367ecc4b85a8ed8cb56aa1f.jpeg',
   keys: 'https://static.prod-images.emergentagent.com/jobs/3466f891-9364-4da2-b820-b9fab48b4f44/images/281d868248970b53176a9244c991b008a1a5397b33fa38c84af9f8cf2fde9895.jpeg',
   individual: 'https://static.prod-images.emergentagent.com/jobs/3466f891-9364-4da2-b820-b9fab48b4f44/images/cc5a4479ae5f5e5551b4c641ca34f82bc24b50b56b7884ebfff80c6ee490a138.jpeg',
-  teacher: 'https://static.prod-images.emergentagent.com/jobs/3466f891-9364-4da2-b820-b9fab48b4f44/images/a2c1d61ba128a1348a4877979ffaf6c6a8c3ba2ebfbea69572b51adee5c88967.jpeg',
+  teacher: 'https://static.prod-images.emergentagent.com/jobs/3466f891-9364-4da2-b820-b9fab48b4f44/images/deab8278bc37b9924a6fa44ecf9213fa6287a51df183a7ca970ae0a2bc1b77dc.jpeg',
   logo: 'https://customer-assets-4nw71qhi.emergentagent.net/job_3466f891-9364-4da2-b820-b9fab48b4f44/artifacts/b8iysmyu_logo_1.jpeg',
 };
 
