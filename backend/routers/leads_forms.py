@@ -159,6 +159,11 @@ class MESAdminAuth(BaseModel):
     password: str
 
 
+class MESAdminDelete(BaseModel):
+    password: str
+    ids: List[str]
+
+
 MES_NOTIFY_TO = "info@mesmusicandenglish.it"
 MES_NOTIFY_CC = "licialuanamorelli@gmail.com"
 MES_INTEREST_LABELS = {
@@ -261,6 +266,18 @@ def build_leads_forms_router(
             raise HTTPException(status_code=401, detail="Password non valida")
         res = await db.mes_leads.update_one({"id": lead_id}, {"$set": {"status": "read"}})
         return {"ok": True, "matched": res.matched_count, "status": "read"}
+
+
+    @router.post("/mes/admin/leads/delete")
+    async def mes_delete_leads(payload: MESAdminDelete):
+        """Delete one or more MES leads by id (password-protected)."""
+        expected = os.environ.get("MES_ADMIN_PASSWORD", "")
+        if not expected or not hmac.compare_digest(payload.password, expected):
+            raise HTTPException(status_code=401, detail="Password non valida")
+        if not payload.ids:
+            return {"ok": True, "deleted": 0}
+        res = await db.mes_leads.delete_many({"id": {"$in": payload.ids}})
+        return {"ok": True, "deleted": res.deleted_count}
 
 
 

@@ -59,3 +59,8 @@
 - Stato lead lato server: campo status ('new' default → 'read'). Nuovo endpoint POST /api/mes/admin/leads/{id}/read (password) segna letto by id.
 - /mes-admin: pallino oro + sfondo dorato tenue + pulsante "Nuovo · segna letto" per i lead 'new'; "✓ Letto" per gli altri; contatore "N nuovi" nell'header. Aggiornamento ottimistico con rollback su errore. Verificato via screenshot (6→5 nuovi dopo mark-read).
 - REDEPLOY avviato (update app VocalFitness). PROMEMORIA: impostare MES_ADMIN_PASSWORD tra le env di produzione (altrimenti /mes-admin → 401).
+
+### 15/09/2026 · MES admin — eliminazione lead (selezione + bulk delete)
+- Backend: POST /api/mes/admin/leads/delete {password, ids[]} → delete_many by id (password hmac.compare_digest). Verificato: 401 pwd errata, deleted:0 id inesistente, ciclo crea→elimina deleted:1.
+- Frontend /mes-admin: checkbox per riga + "seleziona tutti", pulsante rosso "Elimina selezionati (N)" con conferma window.confirm; rimozione ottimistica dalla tabella; selezione azzerata al logout. Verificato via screenshot.
+- NB: queste modifiche (delete) + WhatsApp non sono ancora in produzione: serve un nuovo redeploy.
