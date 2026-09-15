@@ -20,8 +20,8 @@ const IMG = {
 };
 
 // Contatti — WhatsApp/telefono placeholder cliccabili (aggiornabili dopo)
-const WHATSAPP = 'https://wa.me/393000000000';
-const PHONE = 'tel:+393000000000';
+const WHATSAPP = 'https://wa.me/393447341134';
+const PHONE = 'tel:+393447341134';
 const EMAIL = 'info@mesmusicandenglish.it';
 const INSTAGRAM = 'https://instagram.com/mesmusicandenglish';
 
@@ -518,8 +518,8 @@ const MesPianoLanding = () => {
               A Legnano, un nuovo modo di iniziare il pianoforte. Lasciaci i tuoi dati o contattaci direttamente: ti rispondiamo con calma e attenzione.
             </p>
             <div className="mt-8 space-y-4 text-sm">
-              <a href={PHONE} className="flex items-center gap-3 text-[#F7F1E6]/85 transition-colors hover:text-[#E9D9AE]"><span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F7F1E6]/8"><Phone size={17} /></span> Telefono</a>
-              <a href={WHATSAPP} target="_blank" rel="noopener noreferrer" data-testid="mes-whatsapp" className="flex items-center gap-3 text-[#F7F1E6]/85 transition-colors hover:text-[#E9D9AE]"><span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F7F1E6]/8"><MessageCircle size={17} /></span> WhatsApp · mesmusicandenglish</a>
+              <a href={PHONE} className="flex items-center gap-3 text-[#F7F1E6]/85 transition-colors hover:text-[#E9D9AE]"><span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F7F1E6]/8"><Phone size={17} /></span> +39 344 734 1134</a>
+              <a href={WHATSAPP} target="_blank" rel="noopener noreferrer" data-testid="mes-whatsapp" className="flex items-center gap-3 text-[#F7F1E6]/85 transition-colors hover:text-[#E9D9AE]"><span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F7F1E6]/8"><MessageCircle size={17} /></span> WhatsApp · +39 344 734 1134</a>
               <a href={`mailto:${EMAIL}`} className="flex items-center gap-3 text-[#F7F1E6]/85 transition-colors hover:text-[#E9D9AE]"><span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F7F1E6]/8"><Mail size={17} /></span> {EMAIL}</a>
               <a href={INSTAGRAM} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 text-[#F7F1E6]/85 transition-colors hover:text-[#E9D9AE]"><span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F7F1E6]/8"><Instagram size={17} /></span> @mesmusicandenglish</a>
               <div className="flex items-start gap-3 text-[#F7F1E6]/85"><span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F7F1E6]/8"><MapPin size={17} /></span> <span>Corso Sempione, 117 — angolo Via Savonarola<br />20025 Legnano (MI) · presso Scuola Associazione Syrinx</span></div>

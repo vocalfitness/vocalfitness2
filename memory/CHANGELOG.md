@@ -7,7 +7,7 @@
 - Art direction: avorio caldo #F7F1E6, blu notte #14213D, teal/petrolio #0E4C4C/#14746F, oro #C9A24B; serif editoriale.
 - Backend: `POST /api/mes/lead` (routers/leads_forms.py) → salva in `db.mes_leads` (parent_name, child_name, child_age, phone, email, interest, message, source). Verificato curl 201 + testing agent E2E.
 - Immagini: generate AI (hero, gruppo, individuale, ritratto Maestra evocativo, tastiera) — sostituibili. Logo MES reale dagli asset.
-- SEGNAPOSTO da aggiornare: numero telefono/WhatsApp (attualmente `+393000000000` placeholder cliccabile), foto reale della Maestra Licia (l'utente ce l'ha, da caricare).
+- SEGNAPOSTO da aggiornare: numero telefono/WhatsApp (attualmente `+393000000000` placeholder cliccabile), TELEFONO REALE inserito: +39 344 734 1134.
 - Testing: `/app/test_reports/iteration_46.json` — frontend 100%, nessun bug.
 
 ### 09/09/2026 · Object Storage migration — 5 flussi upload (pre-deploy blocker risolto ✅)
@@ -45,3 +45,6 @@
 - Aggiunto toggle audio sull'hero (in basso a destra): "Ascolta l'aula" (muto) ↔ "Audio attivo" (audio on), icone VolumeX/Volume2.
 - Logica: al primo click attiva l'audio; se il fly-in è già terminato, riparte da capo con il suono; secondo click rimette il muto. Nascosto in prefers-reduced-motion.
 - videoRef + stato soundOn in `MesPianoLanding.jsx`. Verificato via screenshot + check muted=false.
+
+### 15/09/2026 · MES landing — numero di contatto reale
+- Sostituito il placeholder +393000000000 con il numero reale +39 344 734 1134 in WHATSAPP (wa.me/393447341134) e PHONE (tel:+393447341134); numero mostrato anche nel testo dei contatti (telefono + WhatsApp). Verificato via screenshot.
