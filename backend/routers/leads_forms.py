@@ -18,6 +18,8 @@ injected via the factory so this router stays free of ``server.py``.
 
 from __future__ import annotations
 
+import asyncio
+import hmac
 import logging
 import os
 import smtplib
@@ -27,7 +29,7 @@ from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from typing import Callable, List
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 logger = logging.getLogger(__name__)
@@ -153,6 +155,63 @@ class MESLeadResponse(BaseModel):
 
 
 
+class MESAdminAuth(BaseModel):
+    password: str
+
+
+MES_NOTIFY_TO = "info@mesmusicandenglish.it"
+MES_NOTIFY_CC = "licialuanamorelli@gmail.com"
+MES_INTEREST_LABELS = {
+    "group_4_6": "Gruppo 4-6 anni",
+    "individual_6_plus": "Individuale dai 6 anni",
+    "open_day": "Open Day",
+}
+
+
+def _send_mes_notification(lead: "MESLeadResponse") -> bool:
+    """Send an SMTP notification for a new MES lead to the school inbox + CC."""
+    smtp_server = os.environ.get("SMTP_SERVER", "smtp.zoho.eu")
+    smtp_port = int(os.environ.get("SMTP_PORT", "587"))
+    smtp_user = os.environ.get("SMTP_USER", "")
+    smtp_password = os.environ.get("SMTP_PASSWORD", "")
+    if not (smtp_user and smtp_password):
+        logger.warning("SMTP not configured — MES notification skipped")
+        return False
+
+    interest = MES_INTEREST_LABELS.get(lead.interest, lead.interest or "—")
+    msg = MIMEMultipart("alternative")
+    msg["Subject"] = f"Nuovo contatto MES — {lead.parent_name}"
+    msg["From"] = smtp_user
+    msg["To"] = MES_NOTIFY_TO
+    msg["Cc"] = MES_NOTIFY_CC
+    if lead.email:
+        msg["Reply-To"] = lead.email
+
+    html_body = f"""
+    <html><body style="font-family: Arial, sans-serif; line-height:1.6; color:#14213D;">
+      <div style="max-width:600px; margin:0 auto; padding:24px; border:1px solid #eee; border-radius:12px;">
+        <h2 style="color:#14746F; border-bottom:2px solid #C9A24B; padding-bottom:10px;">Nuova richiesta — Corsi di pianoforte MES</h2>
+        <p><strong>Genitore:</strong> {lead.parent_name}</p>
+        <p><strong>Bambino:</strong> {lead.child_name or '—'} {f'({lead.child_age} anni)' if lead.child_age else ''}</p>
+        <p><strong>Email:</strong> <a href="mailto:{lead.email}">{lead.email}</a></p>
+        <p><strong>Telefono:</strong> {f'<a href="tel:{lead.phone}">{lead.phone}</a>' if lead.phone else '—'}</p>
+        <p><strong>Interesse:</strong> {interest}</p>
+        {f'<p><strong>Messaggio:</strong><br/>{lead.message}</p>' if lead.message else ''}
+        <div style="margin-top:24px; padding-top:16px; border-top:1px solid #eee; color:#888; font-size:12px;">
+          Ricevuto il {datetime.now(timezone.utc).strftime('%d/%m/%Y alle %H:%M')} UTC · via landing MES
+        </div>
+      </div>
+    </body></html>
+    """
+    msg.attach(MIMEText(html_body, "html"))
+    with smtplib.SMTP(smtp_server, smtp_port) as server:
+        server.starttls()
+        server.login(smtp_user, smtp_password)
+        server.send_message(msg, to_addrs=[MES_NOTIFY_TO, MES_NOTIFY_CC])
+    logger.info("MES notification sent to %s (cc %s)", MES_NOTIFY_TO, MES_NOTIFY_CC)
+    return True
+
+
 # --------------------------------------------------------------------------- #
 # Router factory
 # --------------------------------------------------------------------------- #
@@ -166,11 +225,32 @@ def build_leads_forms_router(
 
     @router.post("/mes/lead", response_model=MESLeadResponse, status_code=201)
     async def submit_mes_lead(input: MESLeadSubmission):
-        """MES Music and English School — piano landing lead (DB persist)."""
+        """MES Music and English School — piano landing lead (DB persist + email notify)."""
         lead = MESLeadResponse(**input.model_dump())
         await db.mes_leads.insert_one(lead.model_dump())
         logger.info("MES lead saved: %s (%s)", lead.email, lead.interest)
+        try:
+            await asyncio.to_thread(_send_mes_notification, lead)
+        except Exception as exc:  # noqa: BLE001 — email must never break the lead
+            logger.error("MES notification email failed: %s", exc)
         return lead
+
+
+    @router.post("/mes/admin/leads")
+    async def mes_admin_leads(auth: MESAdminAuth):
+        """Password-protected listing of MES leads (single shared password)."""
+        expected = os.environ.get("MES_ADMIN_PASSWORD", "")
+        if not expected or not hmac.compare_digest(auth.password, expected):
+            raise HTTPException(status_code=401, detail="Password non valida")
+        docs = await db.mes_leads.find().sort("created_at", -1).to_list(2000)
+        leads = []
+        for d in docs:
+            d.pop("_id", None)
+            ca = d.get("created_at")
+            if hasattr(ca, "isoformat"):
+                d["created_at"] = ca.isoformat()
+            leads.append(d)
+        return {"count": len(leads), "leads": leads}
 
 
 

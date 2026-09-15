@@ -49,3 +49,10 @@ If admin login stops working in production:
 - Admin messages chat (since 05/06/2026) accepts `content_html` (rich text from TipTap editor)
   alongside legacy `content` plain text. Email notifications render HTML when available,
   fallback to escaped plain text + nl2br.
+
+## MES Admin (pagina lead scuola di pianoforte)
+- **URL**: `/mes-admin`
+- **Password**: `MesPiano2026!` (env `MES_ADMIN_PASSWORD` in backend/.env)
+- **Accesso**: tabella lead `mes_leads` (view + download CSV). Gate a password singola, confronto a tempo costante (hmac.compare_digest). Nessun account utente.
+- **Endpoint**: `POST /api/mes/admin/leads` body `{"password":"..."}` → `{count, leads[]}`
+- NB in PRODUZIONE: impostare `MES_ADMIN_PASSWORD` tra le env vars di produzione (altrimenti l'accesso è disabilitato: se la env non è impostata, l'endpoint risponde 401).

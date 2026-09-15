@@ -20,6 +20,7 @@ import SettingsPage from "./pages/SettingsPage";
 import LevelTestPage from "./pages/LevelTestPage";
 import PrivacyPolicyPage from "./pages/PrivacyPolicyPage";
 import MesPianoLanding from "./pages/MesPianoLanding";
+import MesAdmin from "./pages/MesAdmin";
 import { LanguageProvider } from "./context/LanguageContext";
 import { AuthProvider } from "./context/AuthContext";
 
@@ -53,6 +54,7 @@ function App() {
               <Route path="/scopri-il-tuo-livello" element={<LevelTestPage />} />
               <Route path="/privacy" element={<PrivacyPolicyPage />} />
               <Route path="/mes-pianoforte" element={<MesPianoLanding />} />
+              <Route path="/mes-admin" element={<MesAdmin />} />
             </Routes>
           </BrowserRouter>
         </LanguageProvider>

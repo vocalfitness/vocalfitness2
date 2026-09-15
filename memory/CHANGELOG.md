@@ -48,3 +48,9 @@
 
 ### 15/09/2026 · MES landing — numero di contatto reale
 - Sostituito il placeholder +393000000000 con il numero reale +39 344 734 1134 in WHATSAPP (wa.me/393447341134) e PHONE (tel:+393447341134); numero mostrato anche nel testo dei contatti (telefono + WhatsApp). Verificato via screenshot.
+
+### 15/09/2026 · MES — notifiche email lead + pagina admin /mes-admin
+- Notifica email: ogni nuovo lead (POST /api/mes/lead) invia una mail HTML a info@mesmusicandenglish.it con CC a licialuanamorelli@gmail.com, riusando SMTP Zoho (admissions@vocalfitness.org). Invio non-bloccante via asyncio.to_thread; se fallisce non blocca il salvataggio. Reply-To = email del genitore. Testato invio reale (SENT OK).
+- Endpoint admin: POST /api/mes/admin/leads protetto da password singola (env MES_ADMIN_PASSWORD, hmac.compare_digest) → ritorna tutti i mes_leads (created_at desc). Verificato 401/200 via curl.
+- Pagina /mes-admin (MesAdmin.jsx): login a password (sessionStorage), tabella lead + Scarica CSV + Aggiorna + Esci. Rotta in App.js. noindex via usePageMeta. Verificato via screenshot (6 righe).
+- .env: aggiunta MES_ADMIN_PASSWORD="MesPiano2026!" (preview). In produzione va impostata tra le env vars.

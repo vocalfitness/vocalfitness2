@@ -9,7 +9,7 @@ const SITE = 'https://www.vocalfitness.org';
  * JS still read the static index.html defaults — per-route social meta is a
  * separate prerender/edge milestone (post-deploy).
  */
-export function usePageMeta({ title, canonicalPath }) {
+export function usePageMeta({ title, canonicalPath, noindex = false }) {
   useEffect(() => {
     if (title) document.title = title;
     if (canonicalPath != null) {
@@ -22,7 +22,23 @@ export function usePageMeta({ title, canonicalPath }) {
       }
       link.setAttribute('href', href);
     }
-  }, [title, canonicalPath]);
+    let robots = document.querySelector('meta[name="robots"][data-page-meta]');
+    if (noindex) {
+      if (!robots) {
+        robots = document.createElement('meta');
+        robots.setAttribute('name', 'robots');
+        robots.setAttribute('data-page-meta', '');
+        document.head.appendChild(robots);
+      }
+      robots.setAttribute('content', 'noindex, nofollow');
+    } else if (robots) {
+      robots.remove();
+    }
+    return () => {
+      const r = document.querySelector('meta[name="robots"][data-page-meta]');
+      if (r) r.remove();
+    };
+  }, [title, canonicalPath, noindex]);
 }
 
 export default usePageMeta;
