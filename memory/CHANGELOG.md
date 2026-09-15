@@ -54,3 +54,8 @@
 - Endpoint admin: POST /api/mes/admin/leads protetto da password singola (env MES_ADMIN_PASSWORD, hmac.compare_digest) → ritorna tutti i mes_leads (created_at desc). Verificato 401/200 via curl.
 - Pagina /mes-admin (MesAdmin.jsx): login a password (sessionStorage), tabella lead + Scarica CSV + Aggiorna + Esci. Rotta in App.js. noindex via usePageMeta. Verificato via screenshot (6 righe).
 - .env: aggiunta MES_ADMIN_PASSWORD="MesPiano2026!" (preview). In produzione va impostata tra le env vars.
+
+### 15/09/2026 · MES admin — badge "Nuovo" (lead non letti)
+- Stato lead lato server: campo status ('new' default → 'read'). Nuovo endpoint POST /api/mes/admin/leads/{id}/read (password) segna letto by id.
+- /mes-admin: pallino oro + sfondo dorato tenue + pulsante "Nuovo · segna letto" per i lead 'new'; "✓ Letto" per gli altri; contatore "N nuovi" nell'header. Aggiornamento ottimistico con rollback su errore. Verificato via screenshot (6→5 nuovi dopo mark-read).
+- REDEPLOY avviato (update app VocalFitness). PROMEMORIA: impostare MES_ADMIN_PASSWORD tra le env di produzione (altrimenti /mes-admin → 401).

@@ -2,7 +2,7 @@ import React, { useState, useCallback, useEffect } from 'react';
 import axios from 'axios';
 import { BACKEND_URL } from '../lib/backend';
 import { usePageMeta } from '../hooks/usePageMeta';
-import { Lock, Download, RefreshCw, LogOut, Users, Music2 } from 'lucide-react';
+import { Lock, Download, RefreshCw, LogOut, Users, Music2, Check } from 'lucide-react';
 
 const INTEREST_LABELS = {
   group_4_6: 'Gruppo 4-6 anni',
@@ -60,6 +60,19 @@ const MesAdmin = () => {
     setLeads([]);
   };
 
+  const markRead = async (id) => {
+    const pw = sessionStorage.getItem('mes_admin_pw');
+    if (!pw || !id) return;
+    setLeads((prev) => prev.map((l) => (l.id === id ? { ...l, status: 'read' } : l)));
+    try {
+      await axios.post(`${BACKEND_URL}/api/mes/admin/leads/${id}/read`, { password: pw });
+    } catch {
+      setLeads((prev) => prev.map((l) => (l.id === id ? { ...l, status: 'new' } : l)));
+    }
+  };
+
+  const newCount = leads.filter((l) => (l.status || 'new') === 'new').length;
+
   const downloadCsv = () => {
     const headers = ['Data', 'Genitore', 'Bambino', 'Età', 'Telefono', 'Email', 'Interesse', 'Messaggio'];
     const rows = leads.map((l) => [
@@ -110,7 +123,7 @@ const MesAdmin = () => {
             <h1 className="mt-1 flex items-center gap-2 font-serif text-3xl font-bold" style={{ fontFamily: 'Georgia, serif' }}>
               <Music2 size={26} className="text-[#C9A24B]" /> Lead ricevuti
             </h1>
-            <p className="mt-1 flex items-center gap-1.5 text-sm text-[#14213D]/60"><Users size={15} /> {leads.length} contatti totali</p>
+            <p className="mt-1 flex items-center gap-1.5 text-sm text-[#14213D]/60"><Users size={15} /> {leads.length} contatti totali{newCount > 0 && <span className="ml-1 rounded-full bg-[#C9A24B] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#14213D]" data-testid="mes-admin-newcount">{newCount} nuovi</span>}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <button onClick={() => fetchLeads(sessionStorage.getItem('mes_admin_pw'))} data-testid="mes-admin-refresh"
@@ -145,13 +158,21 @@ const MesAdmin = () => {
                   <th className="px-4 py-3 font-semibold">Email</th>
                   <th className="px-4 py-3 font-semibold">Interesse</th>
                   <th className="px-4 py-3 font-semibold">Messaggio</th>
+                  <th className="px-4 py-3 font-semibold">Stato</th>
                 </tr>
               </thead>
               <tbody>
-                {leads.map((l, i) => (
-                  <tr key={l.id || i} className="border-b border-[#14213D]/5 last:border-0 hover:bg-[#14746F]/[0.03]" data-testid={`mes-admin-row-${i}`}>
+                {leads.map((l, i) => {
+                  const isNew = (l.status || 'new') === 'new';
+                  return (
+                  <tr key={l.id || i} className={`border-b border-[#14213D]/5 last:border-0 transition-colors hover:bg-[#14746F]/[0.03] ${isNew ? 'bg-[#C9A24B]/[0.06]' : ''}`} data-testid={`mes-admin-row-${i}`}>
                     <td className="whitespace-nowrap px-4 py-3 text-[#14213D]/70">{fmtDate(l.created_at)}</td>
-                    <td className="px-4 py-3 font-medium">{l.parent_name || '—'}</td>
+                    <td className="px-4 py-3 font-medium">
+                      <span className="inline-flex items-center gap-2">
+                        {isNew && <span className="h-2 w-2 shrink-0 rounded-full bg-[#C9A24B]" title="Nuovo" />}
+                        {l.parent_name || '—'}
+                      </span>
+                    </td>
                     <td className="px-4 py-3">{l.child_name || '—'}</td>
                     <td className="px-4 py-3">{l.child_age || '—'}</td>
                     <td className="whitespace-nowrap px-4 py-3">{l.phone ? <a href={`tel:${l.phone}`} className="text-[#14746F] hover:underline">{l.phone}</a> : '—'}</td>
@@ -160,8 +181,19 @@ const MesAdmin = () => {
                       <span className="rounded-full bg-[#C9A24B]/15 px-2.5 py-1 text-xs font-medium text-[#8a6d24]">{INTEREST_LABELS[l.interest] || l.interest || '—'}</span>
                     </td>
                     <td className="max-w-xs px-4 py-3 text-[#14213D]/70">{l.message || '—'}</td>
+                    <td className="whitespace-nowrap px-4 py-3">
+                      {isNew ? (
+                        <button onClick={() => markRead(l.id)} data-testid={`mes-admin-markread-${i}`}
+                          className="inline-flex items-center gap-1.5 rounded-full bg-[#C9A24B] px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#14213D] transition-colors hover:bg-[#14213D] hover:text-[#E9D9AE]">
+                          Nuovo · segna letto
+                        </button>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#14213D]/40"><Check size={13} /> Letto</span>
+                      )}
+                    </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>

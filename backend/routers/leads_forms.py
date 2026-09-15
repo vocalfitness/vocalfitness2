@@ -253,6 +253,16 @@ def build_leads_forms_router(
         return {"count": len(leads), "leads": leads}
 
 
+    @router.post("/mes/admin/leads/{lead_id}/read")
+    async def mes_mark_read(lead_id: str, auth: MESAdminAuth):
+        """Mark a single MES lead as read (password-protected)."""
+        expected = os.environ.get("MES_ADMIN_PASSWORD", "")
+        if not expected or not hmac.compare_digest(auth.password, expected):
+            raise HTTPException(status_code=401, detail="Password non valida")
+        res = await db.mes_leads.update_one({"id": lead_id}, {"$set": {"status": "read"}})
+        return {"ok": True, "matched": res.matched_count, "status": "read"}
+
+
 
     @router.post("/contact", response_model=ContactFormResponse, status_code=201)
     async def submit_contact_form(input: ContactFormSubmission):
