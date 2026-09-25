@@ -64,3 +64,12 @@
 - Backend: POST /api/mes/admin/leads/delete {password, ids[]} → delete_many by id (password hmac.compare_digest). Verificato: 401 pwd errata, deleted:0 id inesistente, ciclo crea→elimina deleted:1.
 - Frontend /mes-admin: checkbox per riga + "seleziona tutti", pulsante rosso "Elimina selezionati (N)" con conferma window.confirm; rimozione ottimistica dalla tabella; selezione azzerata al logout. Verificato via screenshot.
 - NB: queste modifiche (delete) + WhatsApp non sono ancora in produzione: serve un nuovo redeploy.
+
+### 25/09/2026 · VocalFitness — utenze onboarding wizard come LEAD (non client)
+- CAUSA: /api/booking con source=onboarding_wizard creava l'utenza con role="client" → appariva "Cliente" nel tab Utenti e poteva accedere all'Area Clienti via magic-link, pur non avendo pagato (carrello non attivo).
+- FIX (solo da ora in avanti; utenti esistenti NON migrati per scelta utente):
+  - role dell'utenza creata dal wizard → "lead" (frontend AdminUsersTab già mostra badge "📝 Lead").
+  - Rimosso magic-link: email onboarding sostituita con "grazie, ti ricontattiamo" senza link d'accesso (it/en).
+  - Blocco accesso lead: /auth/login e /auth/magic ritornano 403 se role=="lead".
+- Verificato: submit wizard → role lead; login lead → 403; test data ripulito.
+- NB: modifiche in preview → richiedono un REDEPLOY per andare in produzione. Diventeranno "client" solo dopo il pagamento dal carrello (da costruire).

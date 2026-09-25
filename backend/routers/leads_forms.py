@@ -481,8 +481,8 @@ def build_leads_forms_router(
 
         await db.bookings.insert_one(doc)
 
-        # ===== Magic-link auto-registration (only for onboarding wizard submissions) =====
-        magic_link_sent = False
+        # ===== Onboarding wizard: create a LEAD account + thank-you email (no access link) =====
+        welcome_sent = False
         if input.source == 'onboarding_wizard' and input.email:
             try:
                 existing_user = await db.users.find_one({"email": input.email})
@@ -506,7 +506,7 @@ def build_leads_forms_router(
                         "hashed_password": get_password_hash(random_password),
                         "is_admin": False,
                         "user_type": "individual",
-                        "role": "client",
+                        "role": "lead",
                         "is_active": True,
                         "english_level": input.englishLevel or "",
                         "sector": input.sector or "",
@@ -517,15 +517,7 @@ def build_leads_forms_router(
                     }
                     await db.users.insert_one(user_doc)
 
-                # Issue 24h magic-link token
-                magic_token = create_access_token(
-                    {"sub": user_doc["username"], "magic": True},
-                    expires_delta=timedelta(hours=24)
-                )
-                frontend_base = os.environ.get('FRONTEND_URL', 'https://vocalfitness.org').rstrip('/')
-                magic_link = f"{frontend_base}/login?magic={magic_token}"
-
-                # Send magic-link email via existing Zoho SMTP
+                # Send a plain "thank you, we'll be in touch" email (NO access link — lead not yet active)
                 smtp_server = os.environ.get('SMTP_SERVER', 'smtp.zoho.eu')
                 smtp_port = int(os.environ.get('SMTP_PORT', 587))
                 smtp_user = os.environ.get('SMTP_USER')
@@ -534,22 +526,21 @@ def build_leads_forms_router(
                 if smtp_password:
                     lang = input.language or 'en'
                     if lang == 'it':
-                        subj = "Benvenuto in VocalFitness — Accesso alla tua Area Clienti"
+                        subj = "Grazie — abbiamo ricevuto la tua richiesta | VocalFitness"
                         greet = f"Ciao {input.name},"
-                        intro = "Grazie per aver completato l'onboarding di VocalFitness. La tua valutazione diagnostica è in fase di pianificazione."
-                        cta = "Accedi alla tua Area Clienti"
-                        note = "Il link è valido 24 ore. Se non hai richiesto l'accesso, ignora questa email."
+                        intro = "Grazie per aver completato l'onboarding di VocalFitness. Abbiamo ricevuto le tue informazioni e ti ricontatteremo a breve per i prossimi passi della tua valutazione diagnostica."
+                        note = "Non è richiesta alcuna azione da parte tua: ti scriveremo noi. Se hai domande, puoi rispondere direttamente a questa email."
                     else:
-                        subj = "Welcome to VocalFitness — Access your Members Area"
+                        subj = "Thank you — we've received your request | VocalFitness"
                         greet = f"Hi {input.name},"
-                        intro = "Thank you for completing the VocalFitness onboarding. Your diagnostic assessment is being scheduled."
-                        cta = "Access your Members Area"
-                        note = "This link is valid for 24 hours. If you did not request access, please ignore this email."
+                        intro = "Thank you for completing the VocalFitness onboarding. We've received your information and will be in touch shortly with the next steps for your diagnostic assessment."
+                        note = "No action is needed on your side — we'll reach out to you. If you have any questions, just reply to this email."
 
-                    magic_msg = MIMEMultipart('alternative')
-                    magic_msg['Subject'] = subj
-                    magic_msg['From'] = smtp_user
-                    magic_msg['To'] = input.email
+                    welcome_msg = MIMEMultipart('alternative')
+                    welcome_msg['Subject'] = subj
+                    welcome_msg['From'] = smtp_user
+                    welcome_msg['To'] = input.email
+                    welcome_msg['Reply-To'] = smtp_user
                     html = f"""
                     <html><body style="font-family:-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;background:#f8fafc;padding:20px;">
                       <div style="max-width:560px;margin:0 auto;background:white;border-radius:14px;overflow:hidden;border:1px solid #e2e8f0;">
@@ -559,27 +550,22 @@ def build_leads_forms_router(
                         <div style="padding:32px;color:#334155;">
                           <p style="font-size:16px;margin:0 0 16px;">{greet}</p>
                           <p style="font-size:15px;line-height:1.6;margin:0 0 24px;">{intro}</p>
-                          <div style="text-align:center;margin:32px 0;">
-                            <a href="{magic_link}" style="display:inline-block;background:linear-gradient(135deg,#2563eb,#1d4ed8);color:white;text-decoration:none;padding:14px 28px;border-radius:10px;font-weight:700;letter-spacing:0.02em;">{cta}</a>
-                          </div>
                           <p style="font-size:13px;color:#64748b;line-height:1.6;margin:0;">{note}</p>
-                          <p style="font-size:12px;color:#94a3b8;word-break:break-all;margin:16px 0 0;">{magic_link}</p>
                         </div>
                       </div>
                     </body></html>
                     """
-                    magic_msg.attach(MIMEText(html, 'html'))
+                    welcome_msg.attach(MIMEText(html, 'html'))
                     with smtplib.SMTP(smtp_server, smtp_port) as srv:
                         srv.starttls()
                         srv.login(smtp_user, smtp_password)
-                        srv.send_message(magic_msg)
-                    magic_link_sent = True
+                        srv.send_message(welcome_msg)
+                    welcome_sent = True
             except Exception as e:
-                logger.warning(f"Magic link onboarding flow failed: {e}")
+                logger.warning(f"Onboarding thank-you flow failed: {e}")
 
-        # Attach magic flag (response model ignores it but useful for logs)
-        if magic_link_sent:
-            logger.info(f"Magic-link email sent to {input.email}")
+        if welcome_sent:
+            logger.info(f"Onboarding thank-you email sent to {input.email}")
         return booking
 
     @router.post("/corporate-quote", response_model=CorporateQuoteResponse, status_code=201)

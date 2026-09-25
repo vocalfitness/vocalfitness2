@@ -125,6 +125,11 @@ def build_auth_router(
                 headers={"WWW-Authenticate": "Bearer"},
             )
         access_token = create_access_token(data={"sub": user["username"]})
+        if user.get("role") == "lead":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Il tuo account non è ancora attivo. Ti ricontatteremo a breve.",
+            )
         return TokenResponse(access_token=access_token, user=_make_user_response(user))
 
     @router.post("/auth/magic", response_model=TokenResponse)
@@ -146,6 +151,11 @@ def build_auth_router(
         user = await db.users.find_one({"username": username}, {"_id": 0})
         if not user:
             raise HTTPException(status_code=404, detail="User not found")
+        if user.get("role") == "lead":
+            raise HTTPException(
+                status_code=403,
+                detail="Il tuo account non è ancora attivo. Ti ricontatteremo a breve.",
+            )
 
         access_token = create_access_token(data={"sub": user["username"]})
         return TokenResponse(access_token=access_token, user=_make_user_response(user))
