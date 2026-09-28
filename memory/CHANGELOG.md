@@ -73,3 +73,8 @@
   - Blocco accesso lead: /auth/login e /auth/magic ritornano 403 se role=="lead".
 - Verificato: submit wizard → role lead; login lead → 403; test data ripulito.
 - NB: modifiche in preview → richiedono un REDEPLOY per andare in produzione. Diventeranno "client" solo dopo il pagamento dal carrello (da costruire).
+
+### 28/09/2026 · VocalFitness — blocco /level-test solo su host di anteprima
+- Motivo: il link di PREVIEW /level-test era stato condiviso per errore a un cliente.
+- App.js: route /level-test avvolta in LevelTestRoute → se hostname include 'preview.emergentagent.com' mostra "Pagina non disponibile" (data-testid level-test-unavailable); in produzione resta LevelTestPage attiva. /scopri-il-tuo-livello invariato ovunque.
+- Verificato via screenshot: preview /level-test bloccato; preview /scopri-il-tuo-livello funzionante.

@@ -24,6 +24,44 @@ import MesAdmin from "./pages/MesAdmin";
 import { LanguageProvider } from "./context/LanguageContext";
 import { AuthProvider } from "./context/AuthContext";
 
+// Il vecchio link di ANTEPRIMA /level-test è stato reso irraggiungibile (condiviso per errore).
+// Su host di preview mostra "non disponibile"; in produzione la pagina resta attiva.
+const IS_PREVIEW =
+  typeof window !== "undefined" &&
+  window.location.hostname.includes("preview.emergentagent.com");
+
+function LevelTestRoute() {
+  if (IS_PREVIEW) {
+    return (
+      <div
+        data-testid="level-test-unavailable"
+        style={{
+          minHeight: "100vh",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          background: "#0b1220",
+          color: "#e2e8f0",
+          padding: "24px",
+          textAlign: "center",
+          fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif",
+        }}
+      >
+        <div style={{ maxWidth: 460 }}>
+          <h1 style={{ fontSize: 26, fontWeight: 800, margin: "0 0 12px" }}>
+            Pagina non disponibile
+          </h1>
+          <p style={{ fontSize: 15, lineHeight: 1.6, color: "#94a3b8", margin: 0 }}>
+            Questo indirizzo non è più attivo. Per favore utilizza il link ufficiale
+            fornito da VocalFitness.
+          </p>
+        </div>
+      </div>
+    );
+  }
+  return <LevelTestPage />;
+}
+
 function App() {
   return (
     <div className="App">
@@ -50,7 +88,7 @@ function App() {
               <Route path="/admin/help/phoneme-cms" element={<PhonemeCmsHelpPage />} />
               <Route path="/admin/audio-studio" element={<PhonemeAudioStudioPage />} />
               <Route path="/impostazioni" element={<SettingsPage />} />
-              <Route path="/level-test" element={<LevelTestPage />} />
+              <Route path="/level-test" element={<LevelTestRoute />} />
               <Route path="/scopri-il-tuo-livello" element={<LevelTestPage />} />
               <Route path="/privacy" element={<PrivacyPolicyPage />} />
               <Route path="/mes-pianoforte" element={<MesPianoLanding />} />
