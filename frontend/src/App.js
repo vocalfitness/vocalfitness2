@@ -18,6 +18,7 @@ import MembersAreaPage from "./pages/MembersAreaPage";
 import AdminPage from "./pages/AdminPage";
 import SettingsPage from "./pages/SettingsPage";
 import LevelTestPage from "./pages/LevelTestPage";
+import VowelTourPage from "./pages/VowelTourPage";
 import PrivacyPolicyPage from "./pages/PrivacyPolicyPage";
 import MesPianoLanding from "./pages/MesPianoLanding";
 import MesAdmin from "./pages/MesAdmin";
@@ -90,6 +91,7 @@ function App() {
               <Route path="/impostazioni" element={<SettingsPage />} />
               <Route path="/level-test" element={<LevelTestRoute />} />
               <Route path="/scopri-il-tuo-livello" element={<LevelTestPage />} />
+              <Route path="/lezioni/vocali-rp-us" element={<VowelTourPage />} />
               <Route path="/privacy" element={<PrivacyPolicyPage />} />
               <Route path="/mes-pianoforte" element={<MesPianoLanding />} />
               <Route path="/mes-admin" element={<MesAdmin />} />

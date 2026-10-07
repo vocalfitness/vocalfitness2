@@ -78,3 +78,8 @@
 - Motivo: il link di PREVIEW /level-test era stato condiviso per errore a un cliente.
 - App.js: route /level-test avvolta in LevelTestRoute → se hostname include 'preview.emergentagent.com' mostra "Pagina non disponibile" (data-testid level-test-unavailable); in produzione resta LevelTestPage attiva. /scopri-il-tuo-livello invariato ovunque.
 - Verificato via screenshot: preview /level-test bloccato; preview /scopri-il-tuo-livello funzionante.
+
+### 07/10/2026 · VocalFitness — pagina lezione "Vocali RP e US" (/lezioni/vocali-rp-us)
+- Nuova pagina pubblica standalone basata sul doc Gamma "RP and US Vowels: A Segmental Tour", ricostruita in stile sito (slate-950, kicker arancio, titoli gradient orange→amber, accenti ciano, griglia di sfondo).
+- Interattiva/classroom: hero + obiettivi; sezione "4 domande"; MAPPA RP cliccabile (chip → scroll+espandi scheda); 12 monottonghi in schede espandibili (articolazione/errore/drill) con espandi-tutto; 8 dittonghi con quadrilatero IPA animato (glide inizio→target via transizione SVG); confronto US (tabelle classificazione + 5 contrasti); QUIZ "nomina la vocale" con punteggio live e reset; CTA finale → /scopri-il-tuo-livello.
+- Componente pages/VowelTourPage.jsx (contenuti in dati inline, sub-componenti Reveal/VowelQuad/VowelCard). Rotta in App.js. UI in italiano, simboli/parole-esempio in inglese. Nessun audio (per ora). Verificato via screenshot (map→card, diphthong glide, quiz scoring).
