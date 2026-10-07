@@ -83,3 +83,9 @@
 - Nuova pagina pubblica standalone basata sul doc Gamma "RP and US Vowels: A Segmental Tour", ricostruita in stile sito (slate-950, kicker arancio, titoli gradient orange→amber, accenti ciano, griglia di sfondo).
 - Interattiva/classroom: hero + obiettivi; sezione "4 domande"; MAPPA RP cliccabile (chip → scroll+espandi scheda); 12 monottonghi in schede espandibili (articolazione/errore/drill) con espandi-tutto; 8 dittonghi con quadrilatero IPA animato (glide inizio→target via transizione SVG); confronto US (tabelle classificazione + 5 contrasti); QUIZ "nomina la vocale" con punteggio live e reset; CTA finale → /scopri-il-tuo-livello.
 - Componente pages/VowelTourPage.jsx (contenuti in dati inline, sub-componenti Reveal/VowelQuad/VowelCard). Rotta in App.js. UI in italiano, simboli/parole-esempio in inglese. Nessun audio (per ora). Verificato via screenshot (map→card, diphthong glide, quiz scoring).
+
+### 07/10/2026 · VowelTourPage — potenziamento didattico (RP + General American completo)
+- Aggiunte dimensioni esplicite Apertura (open3: chiusa/semi-aperta/aperta) e Tensione (tense/lax) su ogni scheda (badge Apertura/Tensione/Durata/Labbra); metodo ampliato a 6 dimensioni (incl. coloritura /r/).
+- Riferimento in alto a 2 viste commutabili con le CHART UFFICIALI dell'utente: griglia semplice 3×4 (vowel_chart_vf_mono_diph_sounds.webp) e trapezoide IPA con GA evidenziato (Vowel_Position.webp) + nota didattica Underhill (Sound Foundations).
+- Sezione General American completa: 10 monottonghi GA, vocali rotiche r-colored /ɝ/ (tonica) e /ɚ/ (atona), tabella sequenze rotiche (/ɑr ɔr ɪr ɛr ʊr/), 5 dittonghi GA con glide animato; trapezoide GA con highlight verde.
+- Contrasti RP↔US estesi (6 righe), quiz esteso a 6 domande. Sub-componente DiphBlock riusato per RP e GA. Verificato via screenshot (toggle ref, badge apertura/tensione, GA r-colored, GA diphthong glide).
