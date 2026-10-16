@@ -16,6 +16,9 @@ const LoginPage = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [magicState, setMagicState] = useState(null); // 'verifying' | 'success' | 'error' | null
 
+  const nextParam = new URLSearchParams(window.location.search).get('next') || '';
+  const afterLogin = nextParam.startsWith('/') && !nextParam.startsWith('//') ? nextParam : '/area-clienti';
+
   // Auto-handle magic link tokens from query string
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -30,7 +33,7 @@ const LoginPage = () => {
           setAuth(access_token, user);
         }
         setMagicState('success');
-        setTimeout(() => navigate('/area-clienti'), 600);
+        setTimeout(() => navigate(afterLogin), 600);
       } catch (e) {
         setMagicState('error');
         setError(e.response?.data?.detail || 'Magic link invalid or expired');
@@ -44,9 +47,9 @@ const LoginPage = () => {
   // Redirect if already logged in
   React.useEffect(() => {
     if (isAuthenticated && !loading && magicState !== 'verifying') {
-      navigate('/area-clienti');
+      navigate(afterLogin);
     }
-  }, [isAuthenticated, loading, navigate, magicState]);
+  }, [isAuthenticated, loading, navigate, magicState, afterLogin]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -56,7 +59,7 @@ const LoginPage = () => {
     const result = await login(username, password);
     
     if (result.success) {
-      navigate('/area-clienti');
+      navigate(afterLogin);
     } else {
       setError(result.error);
     }

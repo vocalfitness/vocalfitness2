@@ -15,7 +15,7 @@
  * `AdminPage`, so the JSX is unchanged.
  */
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import {
   Video, FileText, Music, Link as LinkIcon, FolderOpen,
@@ -25,9 +25,13 @@ import { useLanguage } from '../../context/LanguageContext';
 import { sanitizeRichHtml } from '../../components/RichTextEditor';
 import { BACKEND_URL } from '../../lib/backend';
 import { adminTranslations } from '../adminTranslations';
+import { NOTIF_DATA_EVENT, NOTIF_REFRESH_EVENT } from '../../components/admin/AdminNotificationCenter';
+
+const STAFF_ROLES = ['admin', 'manager', 'editor'];
 
 export const useAdminState = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, token, isAdmin, loading: authLoading } = useAuth();
   const { language } = useLanguage();
   const t = adminTranslations[language] || adminTranslations.en;
@@ -68,6 +72,9 @@ export const useAdminState = () => {
   const [msgTaskDesc, setMsgTaskDesc] = useState('');
   const [msgTaskDue, setMsgTaskDue] = useState('');
   const [msgFileName, setMsgFileName] = useState('');
+  const [msgResource, setMsgResource] = useState(null);
+  const [groups, setGroups] = useState([]);
+  const [broadcast, setBroadcast] = useState({ open: false, preset: null });
   const chatEndRef = useRef(null);
   const popupFileInputRef = useRef(null);
   const thumbnailFileInputRef = useRef(null);
@@ -144,6 +151,54 @@ export const useAdminState = () => {
 
   // Get client users (not admins)
   const clientUsers = users.filter(u => u.role === 'client');
+  const messageableUsers = users.filter(u => !STAFF_ROLES.includes(u.role));
+
+  const fetchGroups = async () => {
+    try {
+      const res = await axios.get(`${backendUrl}/api/admin/groups`, { headers: { Authorization: `Bearer ${token}` } });
+      setGroups(res.data || []);
+    } catch {}
+  };
+  const openBroadcast = (preset) => setBroadcast({ open: true, preset });
+  const closeBroadcast = () => setBroadcast({ open: false, preset: null });
+
+  useEffect(() => { if (token) fetchGroups(); }, [token]);
+
+  // Deep link: /admin?tab=messaging&user=<id> | /admin?tab=leads (used by the notification center)
+  useEffect(() => {
+    if (loading) return;
+    const params = new URLSearchParams(location.search);
+    const tab = params.get('tab');
+    if (!tab) return;
+    setActiveTab(tab);
+    if (tab === 'messaging') {
+      fetchConversations();
+      const uid = params.get('user');
+      if (uid) openChat(uid);
+    }
+    if (tab === 'leads') fetchLeads();
+    navigate('/admin', { replace: true });
+  }, [location.search, loading]);
+
+  // Mark new leads as seen whenever the Lead Inbox is opened
+  useEffect(() => {
+    if (activeTab !== 'leads' || !token) return;
+    axios.post(`${backendUrl}/api/admin/notifications/leads-seen`, {}, { headers: { Authorization: `Bearer ${token}` } })
+      .then(() => window.dispatchEvent(new Event(NOTIF_REFRESH_EVENT)))
+      .catch(() => {});
+  }, [activeTab, token, backendUrl]);
+
+  // Live refresh of the open chat / conversation list when new messages arrive
+  useEffect(() => {
+    const onData = (e) => {
+      if (activeTab !== 'messaging') return;
+      const convs = e.detail?.conversations || [];
+      if (convs.length) fetchConversations();
+      if (chatUser && convs.some(c => c.user_id === chatUser.id)) openChat(chatUser.id);
+    };
+    window.addEventListener(NOTIF_DATA_EVENT, onData);
+    return () => window.removeEventListener(NOTIF_DATA_EVENT, onData);
+  }, [activeTab, chatUser]);
 
   // File Upload Handler
   const handleFileUpload = async (file) => {
@@ -424,6 +479,7 @@ export const useAdminState = () => {
 
   const openChat = async (userId) => {
     const user = users.find(u => u.id === userId);
+    window.setTimeout(() => window.dispatchEvent(new Event(NOTIF_REFRESH_EVENT)), 600);
     setChatUser(user || { id: userId, full_name: 'Utente', username: 'user' });
     try {
       const res = await axios.get(`${backendUrl}/api/admin/messages/${userId}`, { headers: { Authorization: `Bearer ${token}` } });
@@ -433,7 +489,11 @@ export const useAdminState = () => {
   };
 
   const handleSendMessage = async () => {
-    if (!chatUser || (!newMessage.trim() && !msgMediaUrl && !msgTaskDesc)) return;
+    if (!chatUser || (!newMessage.trim() && !msgMediaUrl && !msgTaskDesc && !msgResource)) return;
+    if (msgType === 'resource' && !msgResource) {
+      showToast('error', language === 'it' ? 'Seleziona una risorsa' : 'Pick a resource');
+      return;
+    }
     try {
       // Only attach content_html when we have actual rich formatting (not just a plain paragraph).
       const richHtml = newMessageHtml || '';
@@ -450,8 +510,20 @@ export const useAdminState = () => {
         task_due_date: msgTaskDue,
         file_name: msgFileName,
       };
-      const res = await axios.post(`${backendUrl}/api/admin/messages`, payload, { headers: { Authorization: `Bearer ${token}` } });
-      setChatMessages(prev => [...prev, res.data]);
+      let sent;
+      if (msgType === 'resource') {
+        const res = await axios.post(`${backendUrl}/api/admin/messages/broadcast`, {
+          user_ids: [chatUser.id], content: newMessage, content_html: cleanHtml,
+          resource: { kind: msgResource.kind, id: msgResource.id }, grant_access: true,
+        }, { headers: { Authorization: `Bearer ${token}` } });
+        sent = res.data.messages[0];
+        if (res.data.access_granted) showToast('success', language === 'it' ? 'Accesso alla risorsa concesso' : 'Access granted');
+      } else {
+        const res = await axios.post(`${backendUrl}/api/admin/messages`, payload, { headers: { Authorization: `Bearer ${token}` } });
+        sent = res.data;
+      }
+      setChatMessages(prev => [...prev, sent]);
+      setMsgResource(null);
       setNewMessage('');
       setNewMessageHtml('');
       setMsgMediaUrl('');
@@ -816,7 +888,7 @@ export const useAdminState = () => {
     conversations, chatMessages, chatUser, newMessage, newMessageHtml,
     showEmailPreview, msgType, msgMediaUrl, msgTaskDesc, msgTaskDue, msgFileName,
     thumbnailUploading, regeneratingThumbs, regeneratingThumbId,
-    crmSections,
+    crmSections, msgResource, groups, broadcast,
     // Setters
     setActiveTab, setContents, setFolders, setUsers, setLoading, setShowModal,
     setEditItem, setFormData, setSubmitting, setMessage, setUploadProgress,
@@ -827,11 +899,11 @@ export const useAdminState = () => {
     setNewMessage, setNewMessageHtml, setShowEmailPreview, setMsgType,
     setMsgMediaUrl, setMsgTaskDesc, setMsgTaskDue, setMsgFileName,
     setThumbnailUploading, setRegeneratingThumbs, setRegeneratingThumbId,
-    setCrmSections,
+    setCrmSections, setMsgResource,
     // Refs
     chatEndRef, popupFileInputRef, thumbnailFileInputRef, fileInputRef,
     // Derived
-    clientUsers,
+    clientUsers, messageableUsers,
     // Helpers
     showToast, toggleCrmSection, autoGenerateThumbnailFromUrl,
     toggleUserSelection, getUserName, getYouTubeVideoId, getContentIcon,
@@ -846,6 +918,7 @@ export const useAdminState = () => {
     handleCreateUser, handleUpdateUser, handleDeleteUser,
     // Handlers - Messaging
     fetchConversations, openChat, handleSendMessage, handleDeleteMessage,
+    fetchGroups, openBroadcast, closeBroadcast,
     // Handlers - Leads
     fetchLeads, updateLead,
     // Handlers - YouTube

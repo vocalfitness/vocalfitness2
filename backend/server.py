@@ -1832,7 +1832,7 @@ def send_notification_email(recipient_email: str, sender_name: str, message_prev
         if not smtp_password:
             return False
         
-        type_label = {"text": "Messaggio", "audio": "Audio", "video": "Video", "task": "Compito"}.get(message_type, "Messaggio")
+        type_label = {"text": "Messaggio", "audio": "Audio", "video": "Video", "task": "Compito", "resource": "Risorsa"}.get(message_type, "Messaggio")
         
         msg = MIMEMultipart('alternative')
         msg['Subject'] = f"VocalFitness - Nuovo {type_label} da {sender_name}"
@@ -1899,6 +1899,7 @@ from routers.proposals import build_proposals_router
 from routers.uploads import build_uploads_router
 from routers.testimonials_clients import build_testimonials_clients_router
 from routers.messages import build_messages_router
+from routers.crm_groups import build_crm_groups_router
 from routers.popups import build_popups_router
 from routers.leads_forms import build_leads_forms_router
 from routers.chat_alice import build_chat_alice_router
@@ -1916,6 +1917,7 @@ api_router.include_router(build_admin_leads_router(db, get_admin_user))
 api_router.include_router(build_proposals_router(db, get_admin_user))
 api_router.include_router(build_uploads_router(get_admin_user, emergent_put, emergent_get, guess_mime))
 api_router.include_router(build_testimonials_clients_router(db))
+api_router.include_router(build_crm_groups_router(db, get_admin_user, get_conversation_id, send_notification_email, os.environ['FRONTEND_URL']))
 api_router.include_router(build_messages_router(db, get_admin_user, get_current_user, get_conversation_id, send_notification_email))
 api_router.include_router(build_popups_router(db, get_admin_user, get_current_user, emergent_put, guess_mime))
 api_router.include_router(build_leads_forms_router(db, get_password_hash, create_access_token))

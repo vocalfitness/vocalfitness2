@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import { 
   LogOut, Video, FileText, Music, Link as LinkIcon, 
@@ -13,6 +13,7 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { sanitizeRichHtml } from '../components/RichTextEditor';
 import { BACKEND_URL } from '../lib/backend';
+import { ResourceCard } from './admin/ResourcePicker';
 
 // Translations for Members Area
 const translations = {
@@ -56,6 +57,7 @@ const translations = {
 
 const MembersAreaPage = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, token, logout, isAdmin, loading: authLoading } = useAuth();
   const { language } = useLanguage();
   const t = translations[language] || translations.en;
@@ -77,9 +79,9 @@ const MembersAreaPage = () => {
   // Redirect if not authenticated
   useEffect(() => {
     if (!authLoading && !user) {
-      navigate('/login');
+      navigate(location.search ? `/login?next=${encodeURIComponent(location.pathname + location.search)}` : '/login');
     }
-  }, [user, authLoading, navigate]);
+  }, [user, authLoading, navigate, location]);
 
   // Fetch folders and content
   useEffect(() => {
@@ -192,6 +194,37 @@ const MembersAreaPage = () => {
       setCurrentPopup(null);
     }
   };
+
+  // Open a resource linked in a message or deep link (?risorsa=<contentId> | ?cartella=<folderId>)
+  const openResource = async ({ kind, id, link }) => {
+    if (kind === 'folder') {
+      const folder = folders.find(f => f.id === id);
+      if (folder) { setShowMessages(false); setSelectedFolder(folder); }
+      return;
+    }
+    if (kind !== 'content') { navigate(link); return; }
+    try {
+      const res = await axios.get(`${backendUrl}/api/members/content/${id}`, { headers: { Authorization: `Bearer ${token}` } });
+      const c = res.data;
+      setShowMessages(false);
+      if (['pdf', 'link'].includes(c.content_type) && c.url) window.open(c.url, '_blank', 'noopener');
+      else setSelectedContent(c);
+    } catch (e) {
+      alert(e.response?.status === 403
+        ? (language === 'it' ? 'Non hai ancora accesso a questa risorsa.' : 'You do not have access to this resource yet.')
+        : (language === 'it' ? 'Risorsa non disponibile.' : 'Resource not available.'));
+    }
+  };
+
+  useEffect(() => {
+    if (loading || !token) return;
+    const params = new URLSearchParams(location.search);
+    const contentId = params.get('risorsa');
+    const folderId = params.get('cartella');
+    if (!contentId && !folderId) return;
+    window.history.replaceState({}, '', '/area-clienti');
+    openResource(contentId ? { kind: 'content', id: contentId } : { kind: 'folder', id: folderId });
+  }, [loading, token]);
 
   // Fetch unread count
   useEffect(() => {
@@ -810,6 +843,14 @@ const MembersAreaPage = () => {
                         </a>
                       )}
                       
+                      {m.message_type === 'resource' && m.resource_id && (
+                        <ResourceCard
+                          m={m}
+                          onOpen={() => openResource({ kind: m.resource_kind, id: m.resource_id, link: m.resource_link })}
+                          testId={`member-msg-resource-${m.id}`}
+                        />
+                      )}
+
                       {m.message_type === 'task' && isAdmin && !m.task_completed && (
                         <button onClick={() => handleCompleteTask(m.id)} className="mt-2 flex items-center gap-1.5 text-xs bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded-lg transition-colors">
                           <Check className="w-3 h-3" /> {language === 'it' ? 'Segna come completato' : 'Mark as completed'}

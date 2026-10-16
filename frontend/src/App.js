@@ -22,6 +22,7 @@ import VowelTourPage from "./pages/VowelTourPage";
 import PrivacyPolicyPage from "./pages/PrivacyPolicyPage";
 import MesPianoLanding from "./pages/MesPianoLanding";
 import MesAdmin from "./pages/MesAdmin";
+import { AdminNotificationCenter } from "./components/admin/AdminNotificationCenter";
 import { LanguageProvider } from "./context/LanguageContext";
 import { AuthProvider } from "./context/AuthContext";
 
@@ -69,6 +70,7 @@ function App() {
       <AuthProvider>
         <LanguageProvider>
           <BrowserRouter>
+            <AdminNotificationCenter />
             <Routes>
               <Route path="/" element={<HomePage />} />
               <Route path="/risorse" element={<ResourcesPage />} />

@@ -29,6 +29,8 @@ import { AdminLmsCopyTab } from './admin/AdminLmsCopyTab';
 import { AdminAsrHealthBadge } from './admin/AdminAsrHealthBadge';
 import { AdminPricingTab } from './admin/AdminPricingTab';
 import { AdminEditorModal } from './admin/AdminEditorModal';
+import { AdminGroupsTab } from './admin/AdminGroupsTab';
+import { BroadcastModal } from './admin/BroadcastModal';
 import { useAdminState } from './admin/useAdminState';
 
 
@@ -46,16 +48,16 @@ const AdminPage = () => {
     conversations, chatMessages, chatUser, newMessage, newMessageHtml,
     showEmailPreview, msgType, msgMediaUrl, msgTaskDesc, msgTaskDue, msgFileName,
     thumbnailUploading, regeneratingThumbs, regeneratingThumbId,
-    crmSections,
+    crmSections, msgResource, groups, broadcast,
     // Setters
     setActiveTab, setShowModal, setEditItem, setFormData,
     setLeadFilters, setSelectedLead,
     setChatUser, setNewMessage, setNewMessageHtml, setShowEmailPreview,
-    setMsgType, setMsgMediaUrl, setMsgTaskDesc, setMsgTaskDue, setMsgFileName,
+    setMsgType, setMsgMediaUrl, setMsgTaskDesc, setMsgTaskDue, setMsgFileName, setMsgResource,
     // Refs
     chatEndRef, popupFileInputRef, thumbnailFileInputRef, fileInputRef,
     // Derived
-    clientUsers,
+    clientUsers, messageableUsers,
     // Helpers
     showToast, toggleCrmSection, autoGenerateThumbnailFromUrl,
     toggleUserSelection, getYouTubeVideoId, getContentIcon,
@@ -66,6 +68,7 @@ const AdminPage = () => {
     handleDeleteContent,
     handleCreateUser, handleUpdateUser, handleDeleteUser,
     fetchConversations, openChat, handleSendMessage, handleDeleteMessage,
+    fetchGroups, openBroadcast, closeBroadcast,
     fetchLeads, updateLead,
     handleImportYoutubePlaylist, handleSyncPlaylist, handleSyncAllPlaylists,
     handleDeleteYoutubePlaylist, handleUpdatePlaylistUsers,
@@ -100,7 +103,7 @@ const AdminPage = () => {
 
       {/* Message Toast */}
       {message && (
-        <div className={`fixed top-20 right-4 z-50 px-4 py-3 rounded-lg shadow-lg ${message.type === 'success' ? 'bg-green-600' : 'bg-red-600'} text-white`}>
+        <div className={`fixed top-20 right-4 z-[100] px-4 py-3 rounded-lg shadow-lg ${message.type === 'success' ? 'bg-green-600' : 'bg-red-600'} text-white`}>
           {message.text}
         </div>
       )}
@@ -119,6 +122,9 @@ const AdminPage = () => {
           </Button>
           <Button onClick={() => setActiveTab('users')} className={activeTab === 'users' ? 'bg-blue-600' : 'bg-slate-700 hover:bg-slate-600'} data-testid="tab-users">
             <Users className="w-4 h-4 mr-2" /> {t.users} ({users.length})
+          </Button>
+          <Button onClick={() => { setActiveTab('groups'); fetchGroups(); }} className={activeTab === 'groups' ? 'bg-amber-500 text-slate-950 hover:bg-amber-400' : 'bg-slate-700 hover:bg-slate-600'} data-testid="tab-groups">
+            <UserPlus className="w-4 h-4 mr-2" /> {language === 'it' ? 'Gruppi' : 'Groups'} ({groups.length})
           </Button>
           <Button onClick={() => setActiveTab('database')} className={activeTab === 'database' ? 'bg-blue-600' : 'bg-slate-700 hover:bg-slate-600'} data-testid="tab-database">
             <HardDrive className="w-4 h-4 mr-2" /> {t.database}
@@ -221,6 +227,23 @@ const AdminPage = () => {
             setActiveTab={setActiveTab}
             fetchConversations={fetchConversations}
             handleDeleteUser={handleDeleteUser}
+            groups={groups}
+            backendUrl={backendUrl}
+            token={token}
+            fetchGroups={fetchGroups}
+            showToast={showToast}
+          />
+        )}
+
+        {activeTab === 'groups' && (
+          <AdminGroupsTab
+            groups={groups}
+            users={messageableUsers}
+            backendUrl={backendUrl}
+            token={token}
+            refreshGroups={fetchGroups}
+            showToast={showToast}
+            openBroadcast={openBroadcast}
           />
         )}
 
@@ -323,7 +346,13 @@ const AdminPage = () => {
         {activeTab === 'messaging' && (
           <AdminMessagingTab
             language={language}
-            clientUsers={clientUsers}
+            clientUsers={messageableUsers}
+            groups={groups}
+            openBroadcast={openBroadcast}
+            msgResource={msgResource}
+            setMsgResource={setMsgResource}
+            backendUrl={backendUrl}
+            token={token}
             conversations={conversations}
             chatUser={chatUser}
             chatMessages={chatMessages}
@@ -386,6 +415,18 @@ const AdminPage = () => {
         handleUpdatePopup={handleUpdatePopup}
       />
 
+
+      <BroadcastModal
+        open={broadcast.open}
+        preset={broadcast.preset}
+        onClose={closeBroadcast}
+        groups={groups}
+        users={messageableUsers}
+        backendUrl={backendUrl}
+        token={token}
+        showToast={showToast}
+        onSent={fetchConversations}
+      />
 
       {/* ===== Email Preview Modal (admin → client) ===== */}
       <EmailPreviewModal

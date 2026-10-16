@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import {
-  User, Send, X, ClipboardList, FileText, ExternalLink, Mail,
+  User, Send, X, ClipboardList, FileText, ExternalLink, Mail, Search, Users,
 } from 'lucide-react';
+import { ResourcePicker, ResourceCard } from './ResourcePicker';
 import { Button } from '../../components/ui/button';
 import { RichTextEditor, sanitizeRichHtml } from '../../components/RichTextEditor';
 
@@ -46,17 +47,44 @@ export const AdminMessagingTab = ({
   newMessage, setNewMessage,
   newMessageHtml, setNewMessageHtml,
   setShowEmailPreview,
+  groups = [], openBroadcast, msgResource, setMsgResource, backendUrl, token,
 }) => {
+  const [q, setQ] = useState('');
+  const [groupFilter, setGroupFilter] = useState('');
+  const sidebarUsers = useMemo(() => {
+    const s = q.toLowerCase();
+    const g = groups.find(x => x.id === groupFilter);
+    const unread = (id) => conversations.find(c => c.partner?.id === id)?.unread_count || 0;
+    const last = (id) => conversations.find(c => c.partner?.id === id)?.last_message?.created_at || '';
+    return clientUsers
+      .filter(u => (!g || g.member_ids.includes(u.id))
+        && (!s || [u.full_name, u.username, u.email, u.company_name].some(v => (v || '').toLowerCase().includes(s))))
+      .sort((a, b) => (unread(b.id) - unread(a.id)) || String(last(b.id)).localeCompare(String(last(a.id))));
+  }, [clientUsers, conversations, groups, groupFilter, q]);
   return (
     <div className="flex gap-4 h-[calc(100vh-220px)]">
       {/* Conversations sidebar */}
       <div className="w-72 bg-slate-800 rounded-xl overflow-hidden flex flex-col flex-shrink-0">
-        <div className="p-3 border-b border-slate-700">
-          <h3 className="text-sm font-semibold text-white">{language === 'it' ? 'Conversazioni' : 'Conversations'}</h3>
+        <div className="p-3 border-b border-slate-700 space-y-2">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-white">{language === 'it' ? 'Conversazioni' : 'Conversations'}</h3>
+            <button onClick={() => openBroadcast({ groupIds: groupFilter ? [groupFilter] : [] })} className="text-xs flex items-center gap-1 px-2 py-1 rounded bg-amber-500 text-slate-950 font-semibold hover:bg-amber-400" data-testid="messaging-broadcast-btn">
+              <Users className="w-3 h-3" /> {language === 'it' ? 'Invio multiplo' : 'Broadcast'}
+            </button>
+          </div>
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <input value={q} onChange={e => setQ(e.target.value)} placeholder={language === 'it' ? 'Cerca utente o azienda' : 'Search user or company'} className="w-full pl-8 pr-2 py-1.5 bg-slate-900 border border-slate-700 rounded text-white text-xs" data-testid="messaging-search" />
+          </div>
+          {groups.length > 0 && (
+            <select value={groupFilter} onChange={e => setGroupFilter(e.target.value)} className="w-full bg-slate-900 border border-slate-700 rounded text-white text-xs px-2 py-1.5" data-testid="messaging-group-filter">
+              <option value="">{language === 'it' ? 'Tutti i gruppi' : 'All groups'}</option>
+              {groups.map(g => <option key={g.id} value={g.id}>{g.name} ({g.member_count})</option>)}
+            </select>
+          )}
         </div>
         <div className="flex-1 overflow-y-auto">
-          {/* Show all clients for starting new conversations */}
-          {clientUsers.map(u => {
+          {sidebarUsers.map(u => {
             const conv = conversations.find(c => c.partner?.id === u.id);
             return (
               <div
@@ -66,9 +94,12 @@ export const AdminMessagingTab = ({
                 data-testid={`conv-${u.id}`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-white text-sm font-medium truncate">{u.full_name || u.username}</span>
+                  <span className="text-white text-sm font-medium truncate">
+                    {u.full_name || u.username}
+                    {u.role === 'lead' && <span className="ml-1.5 text-[9px] px-1 py-0.5 rounded bg-yellow-500/20 text-yellow-300 uppercase align-middle">Lead</span>}
+                  </span>
                   {conv?.unread_count > 0 && (
-                    <span className="bg-emerald-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">{conv.unread_count}</span>
+                    <span className="bg-emerald-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center" data-testid={`conv-unread-${u.id}`}>{conv.unread_count}</span>
                   )}
                 </div>
                 {conv?.last_message && (
@@ -164,6 +195,10 @@ export const AdminMessagingTab = ({
                         </a>
                       )}
 
+                      {m.message_type === 'resource' && m.resource_link && (
+                        <ResourceCard m={m} onOpen={() => window.open(m.resource_link, '_blank', 'noopener')} testId={`admin-msg-resource-${m.id}`} />
+                      )}
+
                       <p className="text-[10px] mt-1 opacity-50">{new Date(m.created_at).toLocaleString(language === 'it' ? 'it-IT' : 'en-US', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: 'short' })}</p>
                     </div>
                   </div>
@@ -175,13 +210,15 @@ export const AdminMessagingTab = ({
             {/* Message input */}
             <div className="p-3 border-t border-slate-700 space-y-2">
               <div className="flex flex-wrap gap-2">
-                {['text', 'video', 'audio', 'file', 'task'].map(mtype => (
+                {['text', 'resource', 'video', 'audio', 'file', 'task'].map(mtype => (
                   <button
                     key={mtype}
                     onClick={() => setMsgType(mtype)}
+                    data-testid={`msg-type-${mtype}`}
                     className={`px-2 py-1 rounded text-xs font-medium transition-colors ${msgType === mtype ? 'bg-emerald-600 text-white' : 'bg-slate-700 text-slate-400 hover:bg-slate-600'}`}
                   >
                     {mtype === 'text' ? (language === 'it' ? 'Testo' : 'Text') :
+                     mtype === 'resource' ? (language === 'it' ? 'Risorsa' : 'Resource') :
                      mtype === 'audio' ? 'Audio' :
                      mtype === 'video' ? 'Video' :
                      mtype === 'file' ? (language === 'it' ? 'File/Link' : 'File/Link') :
@@ -196,6 +233,9 @@ export const AdminMessagingTab = ({
                   className="w-full px-3 py-1.5 bg-slate-700 border border-slate-600 rounded-lg text-white text-sm"
                   placeholder={language === 'it' ? 'URL media (YouTube, Google Drive, link diretto...)' : 'Media URL (YouTube, Google Drive, direct link...)'}
                 />
+              )}
+              {msgType === 'resource' && (
+                <ResourcePicker backendUrl={backendUrl} token={token} value={msgResource} onChange={setMsgResource} testIdPrefix="chat-res" />
               )}
               {msgType === 'file' && (
                 <div className="space-y-2">
