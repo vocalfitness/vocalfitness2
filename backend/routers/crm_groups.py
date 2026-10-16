@@ -169,6 +169,9 @@ def build_crm_groups_router(
     # ---- RESOURCES ---- #
     @router.get("/admin/resources")
     async def list_resources(admin: dict = Depends(get_admin_user)):
+        return await _all_resources()
+
+    async def _all_resources() -> list:
         folders = await db.folders.find({}, {"_id": 0, "id": 1, "name": 1, "is_public": 1}).sort("order", 1).to_list(1000)
         folder_map = {f["id"]: f["name"] for f in folders}
         contents = await db.member_content.find(
@@ -195,6 +198,34 @@ def build_crm_groups_router(
         ]
         items += [{"kind": "page", **p, "subtitle": "Pagina del sito", "is_public": True} for p in SITE_PAGES]
         return items
+
+    # ---- GLOBAL SEARCH ---- #
+    @router.get("/admin/search")
+    async def global_search(q: str = "", admin: dict = Depends(get_admin_user)):
+        q = q.strip()
+        if len(q) < 2:
+            return {"users": [], "groups": [], "leads": [], "resources": []}
+        rx = {"$regex": _re_escape(q), "$options": "i"}
+        users = await db.users.find(
+            {"role": {"$nin": list(STAFF_ROLES)},
+             "$or": [{"full_name": rx}, {"username": rx}, {"email": rx}, {"company_name": rx}, {"phone": rx}]},
+            {"_id": 0, "id": 1, "full_name": 1, "username": 1, "email": 1, "company_name": 1, "role": 1},
+        ).limit(8).to_list(8)
+        groups = await db.user_groups.find(
+            {"$or": [{"name": rx}, {"description": rx}]}, {"_id": 0, "id": 1, "name": 1, "member_ids": 1},
+        ).limit(6).to_list(6)
+        leads = await db.bookings.find(
+            {"$or": [{"name": rx}, {"email": rx}, {"phone": rx}, {"company": rx}, {"motivation": rx}]},
+            {"_id": 0, "id": 1, "name": 1, "email": 1, "source": 1, "status": 1, "created_at": 1},
+        ).sort("created_at", -1).limit(6).to_list(6)
+        low = q.lower()
+        resources = [r for r in await _all_resources() if low in f"{r['title']} {r['subtitle']}".lower()][:8]
+        return {
+            "users": users,
+            "groups": [{"id": g["id"], "name": g["name"], "member_count": len(g.get("member_ids", []))} for g in groups],
+            "leads": leads,
+            "resources": resources,
+        }
 
     async def _resolve_resource(ref: ResourceRef) -> dict:
         if ref.kind == "folder":

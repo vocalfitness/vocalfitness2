@@ -10,6 +10,11 @@ VocalFitness è un sito web per un servizio di formazione Business English per p
 4. **Admin** - Gestore del sito che può creare utenti e gestire contenuti
 
 
+### 16/10/2026 · Ricerca rapida admin (FATTO, verificato a video ✅)
+- `GET /api/admin/search?q=` (min 2 caratteri, solo admin): utenti (nome/username/email/azienda/telefono), gruppi, lead Lead Inbox (bookings), risorse (cartelle, contenuti, fonemi, pagine).
+- `components/admin/AdminSearchPalette.jsx`: pulsante nella barra admin + scorciatoia **Ctrl/Cmd+K**, risultati raggruppati, frecce + Invio. Utente → chat; gruppo → tab Gruppi con card evidenziata (`?group=`); lead → Lead Inbox con scheda aperta (`?lead=`); risorsa → link diretto.
+
+
 ### 16/10/2026 · Navigazione backend — barra admin + link "Vocal Fitness LMS" contestuale (FATTO, verificato a video ✅)
 - `hooks/useBackendHome.js`: admin → `/admin`, utente loggato → `/area-clienti`, visitatore → `/`. Applicato a "Vocal Fitness LMS" in `PhonemeCardPage` e `PhonemeLibraryPage`.
 - `components/admin/AdminTopBar.jsx` (montata in App.js, solo admin, tutte le pagine): Pannello Admin · Messaggi (badge non letti) · Gruppi · Lead (badge nuovi) · Phoneme CMS · Libreria LMS · Area Clienti · Sito pubblico. Link tab via `/admin?tab=messaging|groups|leads`. Barra fissa 36px: `body.has-admin-bar` aggiunge padding-top e sposta a 36px gli header `.sticky.top-0`/`.fixed.top-0` (App.css).

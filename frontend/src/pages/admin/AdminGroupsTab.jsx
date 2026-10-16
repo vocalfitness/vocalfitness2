@@ -1,13 +1,13 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import { Plus, Users, Send, Edit, Trash2 } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { GroupEditorDialog, GROUP_COLORS } from './GroupEditorDialog';
 
-const GroupCard = ({ g, users, onWrite, onEdit, onDelete }) => {
+const GroupCard = ({ g, users, onWrite, onEdit, onDelete, focused }) => {
   const names = g.member_ids.map((id) => users.find((u) => u.id === id)).filter(Boolean);
   return (
-    <div className="bg-slate-800 rounded-xl p-5 border border-slate-700 hover:border-amber-500/40 transition-colors flex flex-col" data-testid={`group-card-${g.id}`}>
+    <div id={`group-card-${g.id}`} className={`bg-slate-800 rounded-xl p-5 border transition-colors flex flex-col ${focused ? 'border-amber-400 ring-2 ring-amber-400/50' : 'border-slate-700 hover:border-amber-500/40'}`} data-testid={`group-card-${g.id}`}>
       <div className="flex items-start gap-3 mb-3">
         <span className={`w-3 h-3 rounded-full mt-1.5 ${GROUP_COLORS[g.color] || GROUP_COLORS.amber}`} />
         <div className="flex-1 min-w-0">
@@ -30,8 +30,11 @@ const GroupCard = ({ g, users, onWrite, onEdit, onDelete }) => {
   );
 };
 
-export const AdminGroupsTab = ({ groups, users, backendUrl, token, refreshGroups, showToast, openBroadcast }) => {
+export const AdminGroupsTab = ({ groups, users, backendUrl, token, refreshGroups, showToast, openBroadcast, focusGroupId }) => {
   const [editor, setEditor] = useState({ open: false, group: null });
+  useEffect(() => {
+    if (focusGroupId) document.getElementById(`group-card-${focusGroupId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [focusGroupId, groups.length]);
   const headers = { Authorization: `Bearer ${token}` };
 
   const save = async (payload) => {
@@ -81,6 +84,7 @@ export const AdminGroupsTab = ({ groups, users, backendUrl, token, refreshGroups
               onWrite={() => openBroadcast({ groupIds: [g.id] })}
               onEdit={() => setEditor({ open: true, group: g })}
               onDelete={() => remove(g)}
+              focused={g.id === focusGroupId}
             />
           ))}
         </div>

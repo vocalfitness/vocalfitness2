@@ -75,6 +75,7 @@ export const useAdminState = () => {
   const [msgResource, setMsgResource] = useState(null);
   const [groups, setGroups] = useState([]);
   const [broadcast, setBroadcast] = useState({ open: false, preset: null });
+  const [focusGroupId, setFocusGroupId] = useState(null);
   const chatEndRef = useRef(null);
   const popupFileInputRef = useRef(null);
   const thumbnailFileInputRef = useRef(null);
@@ -176,7 +177,14 @@ export const useAdminState = () => {
       const uid = params.get('user');
       if (uid) openChat(uid);
     }
-    if (tab === 'leads') fetchLeads();
+    if (tab === 'leads') {
+      const leadId = params.get('lead');
+      fetchLeadsWith(leadId ? { ...leadFilters, search: '', status: '', source: '' } : leadFilters).then(items => {
+        const found = leadId && items.find(l => l.id === leadId);
+        if (found) setSelectedLead(found);
+      });
+    }
+    if (tab === 'groups') setFocusGroupId(params.get('group') || null);
     navigate('/admin', { replace: true });
   }, [location.search, loading]);
 
@@ -551,15 +559,19 @@ export const useAdminState = () => {
   };
 
   // ===================== LEAD INBOX HANDLERS =====================
-  const fetchLeads = async () => {
+  const fetchLeads = () => fetchLeadsWith(leadFilters);
+  const fetchLeadsWith = async (filters) => {
     setLeadsLoading(true);
     try {
       const params = new URLSearchParams();
-      Object.entries(leadFilters).forEach(([k, v]) => { if (v) params.set(k, v); });
+      Object.entries(filters).forEach(([k, v]) => { if (v) params.set(k, v); });
       const res = await axios.get(`${backendUrl}/api/admin/leads?${params.toString()}`, { headers: { Authorization: `Bearer ${token}` } });
-      setLeads(res.data?.items || []);
+      const items = res.data?.items || [];
+      setLeads(items);
+      return items;
     } catch {
       showToast('error', language === 'it' ? 'Errore caricamento lead' : 'Failed to load leads');
+      return [];
     } finally {
       setLeadsLoading(false);
     }
@@ -888,7 +900,7 @@ export const useAdminState = () => {
     conversations, chatMessages, chatUser, newMessage, newMessageHtml,
     showEmailPreview, msgType, msgMediaUrl, msgTaskDesc, msgTaskDue, msgFileName,
     thumbnailUploading, regeneratingThumbs, regeneratingThumbId,
-    crmSections, msgResource, groups, broadcast,
+    crmSections, msgResource, groups, broadcast, focusGroupId,
     // Setters
     setActiveTab, setContents, setFolders, setUsers, setLoading, setShowModal,
     setEditItem, setFormData, setSubmitting, setMessage, setUploadProgress,

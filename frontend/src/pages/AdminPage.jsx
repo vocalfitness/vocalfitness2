@@ -48,7 +48,7 @@ const AdminPage = () => {
     conversations, chatMessages, chatUser, newMessage, newMessageHtml,
     showEmailPreview, msgType, msgMediaUrl, msgTaskDesc, msgTaskDue, msgFileName,
     thumbnailUploading, regeneratingThumbs, regeneratingThumbId,
-    crmSections, msgResource, groups, broadcast,
+    crmSections, msgResource, groups, broadcast, focusGroupId,
     // Setters
     setActiveTab, setShowModal, setEditItem, setFormData,
     setLeadFilters, setSelectedLead,
@@ -244,6 +244,7 @@ const AdminPage = () => {
             refreshGroups={fetchGroups}
             showToast={showToast}
             openBroadcast={openBroadcast}
+            focusGroupId={focusGroupId}
           />
         )}
 

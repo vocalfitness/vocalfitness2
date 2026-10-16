@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
-  LayoutDashboard, Send, Users, Inbox, Mic, BookOpen, UserCircle, Globe,
+  LayoutDashboard, Send, Users, Inbox, Mic, BookOpen, UserCircle, Globe, Search,
 } from 'lucide-react';
+import { AdminSearchPalette } from './AdminSearchPalette';
 import { useAuth } from '../../context/AuthContext';
 import { NOTIF_DATA_EVENT } from './AdminNotificationCenter';
 
@@ -54,12 +55,38 @@ const BarLink = ({ link, active, count }) => {
   );
 };
 
+const useSearchShortcut = (enabled, setOpen) => {
+  useEffect(() => {
+    if (!enabled) return undefined;
+    const onKey = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setOpen((o) => !o); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [enabled, setOpen]);
+};
+
+const SearchTrigger = ({ onClick }) => (
+  <button
+    onClick={onClick}
+    className="ml-auto flex items-center gap-2 h-7 px-2.5 rounded-md bg-white/5 border border-white/10 text-slate-300 hover:text-white hover:border-amber-500/50 transition-colors flex-shrink-0"
+    data-testid="admin-bar-search-btn"
+    title="Ricerca rapida (Ctrl+K)"
+  >
+    <Search className="w-3.5 h-3.5" />
+    <span className="hidden sm:inline text-xs">Cerca utenti, gruppi, lead, risorse…</span>
+    <kbd className="hidden lg:inline text-[10px] text-slate-400 border border-white/10 rounded px-1">Ctrl K</kbd>
+  </button>
+);
+
 export const AdminTopBar = () => {
   const { user } = useAuth();
   const { pathname } = useLocation();
   const isAdmin = user?.role === 'admin';
   const counts = useNotifCounts();
+  const [searchOpen, setSearchOpen] = useState(false);
   useBodyOffset(isAdmin);
+  useSearchShortcut(isAdmin, setSearchOpen);
   if (!isAdmin) return null;
 
   return (
@@ -71,7 +98,9 @@ export const AdminTopBar = () => {
             <BarLink key={l.id} link={l} active={l.match ? l.match(pathname) : false} count={l.badge ? counts[l.badge] : 0} />
           ))}
         </nav>
+        <SearchTrigger onClick={() => setSearchOpen(true)} />
       </div>
+      <AdminSearchPalette open={searchOpen} onClose={() => setSearchOpen(false)} />
     </div>
   );
 };
