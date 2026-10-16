@@ -97,3 +97,8 @@
 - **Invio multiplo** `POST /api/admin/messages/broadcast`: utenti + gruppi (dedup), testo rich + risorsa opzionale; se riservata concede accesso automatico (`assigned_users`). Un messaggio per ogni chat + email con bottone "Apri la risorsa". Lead: solo email (non possono fare login). Chat singola: nuovo tipo **Risorsa**. Card risorsa cliccabile in chat admin e area clienti.
 - **Notifiche admin** `GET /api/admin/notifications` + `POST .../leads-seen`: campanella flottante (basso-sinistra, solo admin, tutte le pagine), polling 20s, toast "Nuovo messaggio da X"/"Nuovo lead", prefisso (N) nel titolo scheda, notifiche desktop opzionali; click → `/admin?tab=messaging&user=<id>` o Lead Inbox. Lead "visti" all'apertura della Lead Inbox. Chat aperta si aggiorna da sola.
 - NB produzione: al primo accesso tutti i lead esistenti appaiono come "nuovi" → "Segna come visti".
+
+
+### 16/10/2026 · Navigazione backend — barra admin + link "Vocal Fitness LMS" contestuale (FATTO, verificato a video ✅)
+- `hooks/useBackendHome.js`: admin → `/admin`, utente loggato → `/area-clienti`, visitatore → `/`. Applicato a "Vocal Fitness LMS" in `PhonemeCardPage` e `PhonemeLibraryPage`.
+- `components/admin/AdminTopBar.jsx` (montata in App.js, solo admin, tutte le pagine): Pannello Admin · Messaggi (badge non letti) · Gruppi · Lead (badge nuovi) · Phoneme CMS · Libreria LMS · Area Clienti · Sito pubblico. Link tab via `/admin?tab=messaging|groups|leads`. Barra fissa 36px: `body.has-admin-bar` aggiunge padding-top e sposta a 36px gli header `.sticky.top-0`/`.fixed.top-0` (App.css).

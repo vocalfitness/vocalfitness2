@@ -10,6 +10,11 @@ VocalFitness è un sito web per un servizio di formazione Business English per p
 4. **Admin** - Gestore del sito che può creare utenti e gestire contenuti
 
 
+### 16/10/2026 · Navigazione backend — barra admin + link "Vocal Fitness LMS" contestuale (FATTO, verificato a video ✅)
+- `hooks/useBackendHome.js`: admin → `/admin`, utente loggato → `/area-clienti`, visitatore → `/`. Applicato a "Vocal Fitness LMS" in `PhonemeCardPage` e `PhonemeLibraryPage`.
+- `components/admin/AdminTopBar.jsx` (montata in App.js, solo admin, tutte le pagine): Pannello Admin · Messaggi (badge non letti) · Gruppi · Lead (badge nuovi) · Phoneme CMS · Libreria LMS · Area Clienti · Sito pubblico. Link tab via `/admin?tab=messaging|groups|leads`. Barra fissa 36px: `body.has-admin-bar` aggiunge padding-top e sposta a 36px gli header `.sticky.top-0`/`.fixed.top-0` (App.css).
+
+
 ### 16/10/2026 · CRM — Gruppi utenti, link diretti a risorse, invio multiplo, notifiche admin (FATTO, testato ✅ iter 47)
 - **Gruppi** (`routers/crm_groups.py`, collezione `user_groups`): CRUD + aggiunta/rimozione membri (lead e clienti; staff escluso), nome univoco (409). Tab admin **Gruppi** con editor (ricerca per nome/email/azienda, "Seleziona risultati"). Tab **Utenti**: ricerca, filtro per gruppo, selezione multipla → "Aggiungi a gruppo", colonna chip gruppi. Cancellando un utente viene tolto dai gruppi.
 - **Risorse linkabili** `GET /api/admin/resources`: cartelle, contenuti, schede fonema pubblicate, pagine sito (lezione vocali, libreria fonemi, risorse, level test, Speak Right 101). Deep link: `/area-clienti?risorsa=<id>` / `?cartella=<id>` (redirect a `/login?next=` se non loggato, poi apre la risorsa).

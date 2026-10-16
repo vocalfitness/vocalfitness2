@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useBackendHome } from '../hooks/useBackendHome';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '../components/ui/sheet';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '../components/ui/dialog';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../components/ui/tooltip';
@@ -386,6 +387,7 @@ const AudioPlayButton = ({ src, size = 'md', label, onPlayingChange }) => {
 // ============================================================
 const PhonemeCardPage = () => {
   const { id = 'u-foot' } = useParams();
+  const backendHome = useBackendHome();
   const { language } = useLanguage();
   // ------------------------------------------------------------------
   // DB-first: try the CMS API, fall back to the legacy hardcoded
@@ -666,10 +668,10 @@ const PhonemeCardPage = () => {
       <nav className="sticky top-0 z-40 backdrop-blur-md bg-slate-950/85 border-b border-cyan-500/15">
         <div className="max-w-[1600px] mx-auto px-5 lg:px-8 py-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 sm:gap-4">
-            <Link to="/" className="flex items-center gap-2 text-cyan-300 hover:text-cyan-100 transition-colors group" data-testid="phoneme-back-link">
+            <Link to={backendHome.path} className="flex items-center gap-2 text-cyan-300 hover:text-cyan-100 transition-colors group" data-testid="phoneme-back-link" title={backendHome.label}>
               <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5" />
               <span className="text-sm font-semibold tracking-wide hidden sm:inline">Vocal Fitness LMS</span>
-              <span className="text-sm font-semibold tracking-wide sm:hidden">Home</span>
+              <span className="text-sm font-semibold tracking-wide sm:hidden">{backendHome.label}</span>
             </Link>
             <span className="text-cyan-500/30">|</span>
             <Link

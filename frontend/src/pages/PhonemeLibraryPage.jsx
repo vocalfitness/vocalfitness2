@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Link } from 'react-router-dom';
+import { useBackendHome } from '../hooks/useBackendHome';
 import {
   ArrowLeft, ArrowRight, Play, Pause, BookOpen, GraduationCap, Sparkles,
   Lock, ChevronRight, Volume2, Globe, Layers, Crown
@@ -299,6 +300,7 @@ const DialectToggle = ({ dialect, onChange }) => (
 
 // =========================================================================
 const PhonemeLibraryPage = () => {
+  const backendHome = useBackendHome();
   usePageMeta({ title: 'Libreria fonetica inglese: tutti i suoni RP e US — Vocal Fitness®', canonicalPath: '/lms/phonemes' });
   const { dialect, setDialect } = useDialect();
   const { user } = useAuth();
@@ -408,7 +410,7 @@ const PhonemeLibraryPage = () => {
       {/* ---------- Sticky header ---------- */}
       <header className="sticky top-0 z-50 backdrop-blur-xl bg-[#04070d]/80 border-b border-slate-800">
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between gap-4">
-          <Link to="/" className="flex items-center gap-3 text-cyan-300 hover:text-white transition-colors" data-testid="library-home-link">
+          <Link to={backendHome.path} className="flex items-center gap-3 text-cyan-300 hover:text-white transition-colors" data-testid="library-home-link" title={backendHome.label}>
             <ArrowLeft className="w-4 h-4" />
             <span className="text-sm font-semibold tracking-wide">Vocal Fitness LMS</span>
           </Link>
