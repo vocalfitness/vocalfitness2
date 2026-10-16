@@ -1,0 +1,44 @@
+{
+  "summary": "Tested both backend and frontend for CRM groups, resource links, group and individual broadcast, and admin notifications. Backend: 20/21 pytest pass (/app/backend/tests/test_crm_groups.py). Groups CRUD, staff exclusion, 409 on duplicate POST, resources list, broadcast (dedup, lead_count, grant_access -> member GET content 200, 400 for empty message or no recipients, 404 for bad resource), notifications unread/conversations/mark-read and leads-seen all work. One failure: renaming a group via PUT to an existing name returns 200 instead of 409. Frontend: Groups tab create/edit/delete/duplicate error, Users tab search + group filter + bulk add + group chips, Messaging search/group filter/lead badge/broadcast modal with resource and grant access, single-chat 'Risorsa' type, notification bell on all pages (admin only) with toast in ~18s and (N) title prefix, panel rows to chat/Lead Inbox, member area resource cards (link opens new tab, video opens modal), and the deep link when already logged in all WORK. BUG: deep link /area-clienti?risorsa=ID when logged out redirects to /login?next=... correctly, but after login the resource does NOT open (next param is lost).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "PUT /api/admin/groups/{id}", "issue": "Renaming a group to an existing name (case-insensitive) returns 200 and creates a duplicate name. The 409 check only exists in POST. Fix: in update_group, if 'name' in patch, look for a group with the same name (regex ^name$, options i) and id != group_id; if found raise 409."},
+      {"endpoint": "DELETE /api/admin/users/{id}", "issue": "Deleting a user does not remove the id from user_groups.member_ids (or from content/folder assigned_users), so group member_count includes stale ids. Fix: db.user_groups.update_many({}, {'$pull': {'member_ids': user_id}}) in delete_user, or compute member_count only from existing users."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "LoginPage deep-link redirect", "issue": "Logged-out /area-clienti?risorsa=<id> -> /login?next=... is OK. After login, navigate(afterLogin) goes to /area-clienti?risorsa=X, but LoginPage re-renders once more before unmounting (setIsSubmitting(false) and the isAuthenticated effect). afterLogin is recalculated from window.location.search, which no longer contains 'next', so it becomes '/area-clienti'. The useEffect [isAuthenticated, loading, afterLogin] then calls navigate('/area-clienti') and drops ?risorsa. MembersAreaPage's deep-link effect (deps [loading, token]) then reads an empty location.search and never calls GET /members/content/{id}. Network trace confirms NAV ...?risorsa=X -> NAV /area-clienti with no /members/content request. Fix: freeze the value at mount, e.g. const [afterLogin] = useState(() => {...}) or useRef, and/or add location.search to the MembersAreaPage effect deps.", "selector": "login-submit-button", "priority": "HIGH"}
+    ],
+    "integration_issues": [
+      {"flow": "Deep link to a pdf/link resource", "issue": "For pdf/link content, openResource calls window.open(c.url) after an async axios call inside a useEffect (no user gesture). Real browsers' popup blockers will block this on deep links. Consider showing the content modal or a 'Apri' button for this case, or using location.assign.", "affected_selectors": []}
+    ],
+    "design_issues": [
+      {"screen": "Admin Messaging sidebar", "issues": ["A conversation whose last message is a resource-only message shows the raw English preview '[resource]'. It should show something like 'Risorsa: <title>' in Italian."]},
+      {"screen": "Area clienti", "issues": ["Existing popup messages (e.g. 'Updated Title') appear on top of the deep-linked resource modal. Consider postponing popups when a deep link is being opened."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_crm_groups.py", "/app/backend/tests/ui_seed_crm.py", "/app/test_reports/pytest/pytest_crm_groups.xml"],
+  "action_items": [
+    "HIGH: Fix the deep link lost after login. In LoginPage, compute afterLogin once (useState initializer or useRef) so later re-renders don't overwrite it with '/area-clienti'. Optionally add location.search to the MembersAreaPage deep-link effect deps.",
+    "Add a 409 duplicate-name check to PUT /api/admin/groups/{id}.",
+    "Pull deleted user ids from user_groups.member_ids in DELETE /api/admin/users/{id}.",
+    "Avoid window.open without a user gesture for pdf/link deep links (popup blocker).",
+    "Localize the '[resource]' preview in the conversations list."
+  ],
+  "critical_code_review_comments": [
+    "crm_groups.py broadcast: one email thread per broadcast is fine, but recipients with a real email will get SMTP mail on every test. Consider a dry-run flag for tests.",
+    "notifications(): bookings sorted by created_at (string ISO). If some bookings store created_at as datetime, Mongo's type ordering may hide new leads. Use consistent types.",
+    "members/messages POST picks the first role=admin user. With multiple admins, the notifications of another admin will not include those messages.",
+    "Clicking a lead row in the notification panel auto-marks leads as seen (count dropped 3->2). This is acceptable but should be intentional.",
+    "Auth playbook: admin hash is bcrypt $2b$ OK. App uses Bearer tokens in localStorage (no httpOnly cookies) and has no brute-force lockout logic (grep found none). This is pre-existing and not in this feature's scope."
+  ],
+  "updated_files": ["/app/backend/tests/test_crm_groups.py", "/app/backend/tests/ui_seed_crm.py"],
+  "success_rate": {"backend": "95% (20/21)", "frontend": "~92% (all flows OK except the deep link after login)"},
+  "seed_data_creation": "All TEST_ users, contents, groups, messages and bookings created during tests were deleted. Remaining: the pre-existing 'TEST Microsoft' group with test_grp_a (untouched). Admin leads_seen_at was updated during tests.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run pytest /app/backend/tests/test_crm_groups.py (it self-creates and cleans TEST_ users with empty email). For UI: python /app/backend/tests/ui_seed_crm.py seed|cleanup creates 2 clients, 1 lead and 2 private contents (link + YouTube video). The client area shows a pre-existing popup 'Updated Title': click the OK button before interacting. To retest: logged out -> /area-clienti?risorsa=<videoId> -> login -> expect a YouTube iframe modal.",
+  "rca of the issue": "Deep link lost after login: LoginPage.jsx line 19-20 computes afterLogin from window.location.search on every render, and line 48-52 runs an effect with afterLogin in its deps. After the first navigate(next), the URL no longer has ?next, so the re-render recomputes afterLogin='/area-clienti' and the effect navigates again, stripping ?risorsa. Repro: open /area-clienti?risorsa=<id> logged out, then log in; the URL ends at /area-clienti and no GET /api/members/content/<id> is made. Mitigation: memoize afterLogin at mount."
+}

@@ -73,6 +73,7 @@ const MembersAreaPage = () => {
   const [newMessage, setNewMessage] = useState('');
   const [unreadCount, setUnreadCount] = useState(0);
   const chatEndRef = useRef(null);
+  const hasDeepLink = useRef(/[?&](risorsa|cartella)=/.test(location.search)).current;
 
   const backendUrl = BACKEND_URL;
 
@@ -145,7 +146,7 @@ const MembersAreaPage = () => {
         const res = await axios.get(`${backendUrl}/api/members/popups`, {
           headers: { Authorization: `Bearer ${token}` }
         });
-        if (res.data && res.data.length > 0) {
+        if (res.data && res.data.length > 0 && !hasDeepLink) {
           setPopupMessages(res.data);
           setCurrentPopup(res.data[0]);
           // Record view for the first popup
@@ -196,7 +197,7 @@ const MembersAreaPage = () => {
   };
 
   // Open a resource linked in a message or deep link (?risorsa=<contentId> | ?cartella=<folderId>)
-  const openResource = async ({ kind, id, link }) => {
+  const openResource = async ({ kind, id, link }, fromDeepLink = false) => {
     if (kind === 'folder') {
       const folder = folders.find(f => f.id === id);
       if (folder) { setShowMessages(false); setSelectedFolder(folder); }
@@ -207,7 +208,7 @@ const MembersAreaPage = () => {
       const res = await axios.get(`${backendUrl}/api/members/content/${id}`, { headers: { Authorization: `Bearer ${token}` } });
       const c = res.data;
       setShowMessages(false);
-      if (['pdf', 'link'].includes(c.content_type) && c.url) window.open(c.url, '_blank', 'noopener');
+      if (['pdf', 'link'].includes(c.content_type) && c.url && !fromDeepLink) window.open(c.url, '_blank', 'noopener');
       else setSelectedContent(c);
     } catch (e) {
       alert(e.response?.status === 403
@@ -223,7 +224,7 @@ const MembersAreaPage = () => {
     const folderId = params.get('cartella');
     if (!contentId && !folderId) return;
     window.history.replaceState({}, '', '/area-clienti');
-    openResource(contentId ? { kind: 'content', id: contentId } : { kind: 'folder', id: folderId });
+    openResource(contentId ? { kind: 'content', id: contentId } : { kind: 'folder', id: folderId }, true);
   }, [loading, token]);
 
   // Fetch unread count
@@ -753,6 +754,11 @@ const MembersAreaPage = () => {
                 />
               )}
               
+              {['pdf', 'link'].includes(selectedContent.content_type) && selectedContent.url && (
+                <a href={selectedContent.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-semibold" data-testid="deeplink-open-resource-btn">
+                  <ExternalLink className="w-4 h-4" /> {language === 'it' ? 'Apri la risorsa' : 'Open resource'}
+                </a>
+              )}
               {selectedContent.description && (
                 <p className="mt-4 text-blue-200">{selectedContent.description}</p>
               )}

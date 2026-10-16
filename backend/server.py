@@ -877,6 +877,7 @@ async def delete_user(user_id: str, admin: dict = Depends(get_admin_user)):
     result = await db.users.delete_one({"id": user_id})
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Utente non trovato")
+    await db.user_groups.update_many({"member_ids": user_id}, {"$pull": {"member_ids": user_id}})
     return {"message": "Utente eliminato con successo"}
 
 # ==================== FOLDER MANAGEMENT ENDPOINTS (Admin) ====================

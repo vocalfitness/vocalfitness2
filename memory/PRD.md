@@ -10,6 +10,14 @@ VocalFitness è un sito web per un servizio di formazione Business English per p
 4. **Admin** - Gestore del sito che può creare utenti e gestire contenuti
 
 
+### 16/10/2026 · CRM — Gruppi utenti, link diretti a risorse, invio multiplo, notifiche admin (FATTO, testato ✅ iter 47)
+- **Gruppi** (`routers/crm_groups.py`, collezione `user_groups`): CRUD + aggiunta/rimozione membri (lead e clienti; staff escluso), nome univoco (409). Tab admin **Gruppi** con editor (ricerca per nome/email/azienda, "Seleziona risultati"). Tab **Utenti**: ricerca, filtro per gruppo, selezione multipla → "Aggiungi a gruppo", colonna chip gruppi. Cancellando un utente viene tolto dai gruppi.
+- **Risorse linkabili** `GET /api/admin/resources`: cartelle, contenuti, schede fonema pubblicate, pagine sito (lezione vocali, libreria fonemi, risorse, level test, Speak Right 101). Deep link: `/area-clienti?risorsa=<id>` / `?cartella=<id>` (redirect a `/login?next=` se non loggato, poi apre la risorsa).
+- **Invio multiplo** `POST /api/admin/messages/broadcast`: utenti + gruppi (dedup), testo rich + risorsa opzionale; se riservata concede accesso automatico (`assigned_users`). Un messaggio per ogni chat + email con bottone "Apri la risorsa". Lead: solo email (non possono fare login). Chat singola: nuovo tipo **Risorsa**. Card risorsa cliccabile in chat admin e area clienti.
+- **Notifiche admin** `GET /api/admin/notifications` + `POST .../leads-seen`: campanella flottante (basso-sinistra, solo admin, tutte le pagine), polling 20s, toast "Nuovo messaggio da X"/"Nuovo lead", prefisso (N) nel titolo scheda, notifiche desktop opzionali; click → `/admin?tab=messaging&user=<id>` o Lead Inbox. Lead "visti" all'apertura della Lead Inbox. Chat aperta si aggiorna da sola.
+- NB produzione: al primo accesso tutti i lead esistenti appaiono come "nuovi" → "Segna come visti".
+
+
 ### 24/07/2026 · SEO/Social meta — OG globale hook Level Test + canonical/title per-route (FATTO ✅)
 
 - **Vincolo confermato (via support)**: deploy Emergent = build statica + fallback SPA a un solo index.html, nessun SSR/prerender. I crawler social leggono solo l'HTML statico.

@@ -16,8 +16,10 @@ const LoginPage = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [magicState, setMagicState] = useState(null); // 'verifying' | 'success' | 'error' | null
 
-  const nextParam = new URLSearchParams(window.location.search).get('next') || '';
-  const afterLogin = nextParam.startsWith('/') && !nextParam.startsWith('//') ? nextParam : '/area-clienti';
+  const [afterLogin] = useState(() => {
+    const next = new URLSearchParams(window.location.search).get('next') || '';
+    return next.startsWith('/') && !next.startsWith('//') ? next : '/area-clienti';
+  });
 
   // Auto-handle magic link tokens from query string
   useEffect(() => {

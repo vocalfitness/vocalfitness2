@@ -138,6 +138,10 @@ def build_crm_groups_router(
         patch = {k: v for k, v in body.model_dump().items() if v is not None}
         if "name" in patch:
             patch["name"] = patch["name"].strip()
+            dup = await db.user_groups.find_one(
+                {"name": {"$regex": f"^{_re_escape(patch['name'])}$", "$options": "i"}, "id": {"$ne": group_id}})
+            if dup:
+                raise HTTPException(status_code=409, detail="Esiste già un gruppo con questo nome")
         if "member_ids" in patch:
             patch["member_ids"] = await _valid_user_ids(patch["member_ids"])
         patch["updated_at"] = _now_iso()
@@ -321,7 +325,8 @@ def build_crm_groups_router(
                 "name": u.get("full_name") or u.get("username") or last.get("sender_name", "Utente"),
                 "role": u.get("role", ""),
                 "count": g["count"],
-                "preview": (last.get("content") or last.get("task_description") or f"[{last.get('message_type', 'messaggio')}]")[:120],
+                "preview": (last.get("content") or last.get("task_description")
+                            or (f"Risorsa: {last['resource_title']}" if last.get("resource_title") else f"[{last.get('message_type', 'messaggio')}]"))[:120],
                 "created_at": created.isoformat() if created else None,
             })
 

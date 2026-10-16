@@ -103,7 +103,7 @@ export const AdminMessagingTab = ({
                   )}
                 </div>
                 {conv?.last_message && (
-                  <p className="text-slate-400 text-xs mt-1 truncate">{conv.last_message.content || `[${conv.last_message.message_type}]`}</p>
+                  <p className="text-slate-400 text-xs mt-1 truncate">{conv.last_message.content || (conv.last_message.resource_title ? `Risorsa: ${conv.last_message.resource_title}` : `[${conv.last_message.message_type}]`)}</p>
                 )}
               </div>
             );
