@@ -44,7 +44,7 @@ const Decision = ({ o, token, onDone }) => {
       body = { reason };
     }
     setBusy(true); setErr('');
-    try { const r = await axios.post(`${BACKEND_URL}/api/offers/public/${token}/${kind}`, body); onDone(r.data.status); }
+    try { const r = await axios.post(`${BACKEND_URL}/api/offers/public/${token}/${kind}`, body); onDone(r.data.status, name.trim()); }
     catch (e) { setErr(e.response?.data?.detail || 'Operazione non riuscita'); }
     setBusy(false);
   };
@@ -86,19 +86,19 @@ export default function OfferPublicPage() {
             <p className="text-slate-400 text-xs uppercase tracking-[0.25em] mt-1">Proposta {o.number}</p>
           </div>
           <button onClick={() => window.print()} className="print:hidden flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 text-white text-sm hover:bg-white/20" data-testid="offer-print-btn">
-            <Printer className="w-4 h-4" /> Scarica PDF
+            <Printer className="w-4 h-4" /> <span className="hidden sm:inline">Scarica PDF</span>
           </button>
         </div>
         <div className="px-8 py-8 space-y-7">
           <div className="flex flex-wrap justify-between gap-4 text-sm">
             <div><p className="text-[11px] uppercase tracking-widest text-slate-400">Per</p><p className="font-semibold text-slate-900">{o.client_name}</p>{o.client_company && <p className="text-slate-600">{o.client_company}</p>}</div>
-            <div className="text-right"><p className="text-[11px] uppercase tracking-widest text-slate-400">Data</p><p className="text-slate-800">{date(o.created_at)}</p><p className="text-[11px] text-slate-500 mt-1">Valida fino al {date(o.valid_until)}</p></div>
+            <div className="sm:text-right"><p className="text-[11px] uppercase tracking-widest text-slate-400">Data</p><p className="text-slate-800">{date(o.created_at)}</p><p className="text-[11px] text-slate-500 mt-1">Valida fino al {date(o.valid_until)}</p></div>
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 leading-tight" data-testid="offer-public-title">{o.title}</h1>
           <div className="prose prose-slate max-w-none text-slate-700" dangerouslySetInnerHTML={{ __html: o.intro }} />
           <ItemsTable o={o} />
           {o.terms && <p className="text-xs text-slate-500 border-t border-slate-100 pt-4">{o.terms}</p>}
-          <div className="border-t border-slate-100 pt-6"><Decision o={o} token={token} onDone={(status) => setO({ ...o, status, accepted_name: status === 'accepted' ? o.client_name : '' })} /></div>
+          <div className="border-t border-slate-100 pt-6"><Decision o={o} token={token} onDone={(status, typed) => setO({ ...o, status, accepted_name: status === 'accepted' ? typed : '' })} /></div>
         </div>
       </div>
     </div>

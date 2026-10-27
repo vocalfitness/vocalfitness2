@@ -10,7 +10,7 @@ const Column = ({ stage, leads, onOpen, onDropLead }) => {
       onDragOver={(e) => { e.preventDefault(); setOver(true); }}
       onDragLeave={() => setOver(false)}
       onDrop={(e) => { e.preventDefault(); setOver(false); const id = e.dataTransfer.getData('text/lead-id'); if (id) onDropLead(id, stage.id); }}
-      className={`w-72 flex-shrink-0 rounded-2xl border bg-slate-900/60 flex flex-col max-h-[70vh] transition-colors ${over ? 'border-amber-400 bg-amber-500/5' : 'border-slate-800'}`}
+      className={`w-64 flex-shrink-0 rounded-2xl border bg-slate-900/60 flex flex-col max-h-[70vh] transition-colors ${over ? 'border-amber-400 bg-amber-500/5' : 'border-slate-800'}`}
       data-testid={`kanban-col-${stage.id}`}
     >
       <div className="px-3 py-2.5 flex items-center gap-2 border-b border-slate-800">

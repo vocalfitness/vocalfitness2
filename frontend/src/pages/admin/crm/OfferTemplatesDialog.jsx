@@ -3,6 +3,7 @@ import { Plus, Save, Trash2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '../../../components/ui/dialog';
 import { Button } from '../../../components/ui/button';
 import { OfferItemsEditor } from './OfferItemsEditor';
+import { RichTextEditor } from '../../../components/RichTextEditor';
 import { PROSPECT_TYPES, errMsg } from './crmConstants';
 
 const EMPTY = { name: 'Nuovo template', prospect_type: 'privato', intro: '<p>Ciao {{name}},</p><p>ecco la tua proposta VocalFitness.</p>', items: [{ description: '', qty: 1, unit_price: 0 }], discount_pct: 0, vat_pct: 22, validity_days: 30, terms: 'Prezzi IVA esclusa.' };
@@ -19,15 +20,15 @@ const TemplateForm = ({ value, onChange }) => (
       </label>
     </div>
     <div>
-      <p className="text-[11px] text-slate-500 mb-1">Testo introduttivo (HTML). Variabili: {'{{name}} {{company}} {{englishLevel}} {{role}} {{sector}}'}</p>
-      <textarea value={value.intro} onChange={(e) => onChange({ ...value, intro: e.target.value })} rows={3} className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white text-xs font-mono" data-testid="tpl-intro-input" />
+      <p className="text-[11px] text-slate-500 mb-1">Testo introduttivo. Variabili: {'{{name}} {{company}} {{englishLevel}} {{role}} {{sector}}'}</p>
+      <div data-testid="tpl-intro-input"><RichTextEditor key={value.id || 'new'} value={value.intro} onChange={(html) => onChange({ ...value, intro: html })} placeholder="Ciao {{name}}, ecco la tua proposta…" minHeight={90} /></div>
     </div>
     <OfferItemsEditor value={value} onChange={onChange} testIdPrefix="tpl-items" />
     <input value={value.terms} onChange={(e) => onChange({ ...value, terms: e.target.value })} placeholder="Condizioni (pagamento, IVA, note)" className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white text-sm" data-testid="tpl-terms-input" />
   </div>
 );
 
-export const OfferTemplatesDialog = ({ open, onClose, api, showToast }) => {
+export const OfferTemplatesDialog = ({ open, onClose, api, showToast, isAdmin }) => {
   const [list, setList] = useState([]);
   const [sel, setSel] = useState(null);
   const load = () => api.get('/admin/offer-templates').then((t) => { setList(t); setSel((s) => (s ? t.find((x) => x.id === s.id) || t[0] : t[0]) || null); });
@@ -58,16 +59,17 @@ export const OfferTemplatesDialog = ({ open, onClose, api, showToast }) => {
                 {t.name}<span className="block text-[10px] uppercase opacity-70">{PROSPECT_TYPES.find((p) => p.id === t.prospect_type)?.label}{t.note ? ' · prezzi di esempio' : ''}</span>
               </button>
             ))}
-            <button onClick={() => setSel({ ...EMPTY })} className="w-full flex items-center gap-1 px-3 py-2 rounded-lg text-sm text-amber-400 border border-dashed border-amber-500/40 hover:bg-amber-500/10" data-testid="tpl-new-btn"><Plus className="w-4 h-4" /> Nuovo template</button>
+            {isAdmin && <button onClick={() => setSel({ ...EMPTY })} className="w-full flex items-center gap-1 px-3 py-2 rounded-lg text-sm text-amber-400 border border-dashed border-amber-500/40 hover:bg-amber-500/10" data-testid="tpl-new-btn"><Plus className="w-4 h-4" /> Nuovo template</button>}
           </div>
           {sel ? (
             <div className="space-y-3">
               {sel.note && <p className="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2">{sel.note}</p>}
               <TemplateForm value={sel} onChange={setSel} />
-              <div className="flex justify-between">
+              {!isAdmin && <p className="text-xs text-slate-400">Solo l'amministratore può modificare i listini.</p>}
+              {isAdmin && <div className="flex justify-between">
                 <Button variant="ghost" onClick={remove} disabled={!sel.id} className="text-rose-400 hover:bg-rose-500/10" data-testid="tpl-delete-btn"><Trash2 className="w-4 h-4 mr-1" /> Elimina</Button>
                 <Button onClick={save} className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold" data-testid="tpl-save-btn"><Save className="w-4 h-4 mr-1" /> Salva template</Button>
-              </div>
+              </div>}
             </div>
           ) : <p className="text-slate-500 text-sm">Seleziona un template</p>}
         </div>

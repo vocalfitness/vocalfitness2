@@ -108,7 +108,7 @@ const AdminPage = () => {
         </div>
       )}
 
-      <div className="max-w-7xl mx-auto px-4 py-8">
+      <div className={`${activeTab === 'leads' ? 'max-w-[1880px]' : 'max-w-7xl'} mx-auto px-4 py-8`}>
         {/* Tabs */}
         <div className="flex flex-wrap gap-2 mb-8">
           <Button onClick={() => setActiveTab('folders')} className={activeTab === 'folders' ? 'bg-blue-600' : 'bg-slate-700 hover:bg-slate-600'} data-testid="tab-folders">

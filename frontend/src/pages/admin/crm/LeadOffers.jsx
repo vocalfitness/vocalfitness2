@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { FilePlus2, Send, Copy, ExternalLink, Trash2, Save, Loader2 } from 'lucide-react';
 import { Button } from '../../../components/ui/button';
 import { OfferItemsEditor } from './OfferItemsEditor';
+import { RichTextEditor } from '../../../components/RichTextEditor';
 import { PROSPECT_TYPES, fmtDate, money, errMsg } from './crmConstants';
 
 const OFFER_STATUS = {
@@ -41,7 +42,9 @@ const OfferEditor = ({ api, offer, onSaved, showToast }) => {
   return (
     <div className="space-y-3 bg-slate-900/70 border border-slate-700 rounded-xl p-4" data-testid={`offer-editor-${offer.id}`}>
       <input value={draft.title} disabled={locked} onChange={(e) => setDraft({ ...draft, title: e.target.value })} className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white text-sm font-semibold" data-testid="offer-title-input" />
-      <textarea value={draft.intro} disabled={locked} onChange={(e) => setDraft({ ...draft, intro: e.target.value })} rows={3} className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white text-xs font-mono" data-testid="offer-intro-input" />
+      <div data-testid="offer-intro-input">{locked
+        ? <div className="text-sm text-slate-300" dangerouslySetInnerHTML={{ __html: draft.intro }} />
+        : <RichTextEditor value={draft.intro} onChange={(html) => setDraft((d) => ({ ...d, intro: html }))} placeholder="Testo introduttivo dell'offerta" minHeight={90} />}</div>
       <OfferItemsEditor value={draft} onChange={(v) => !locked && setDraft(v)} testIdPrefix="offer-items" />
       <div className="grid sm:grid-cols-[auto_1fr] gap-2 items-center text-sm">
         <label className="text-slate-400 text-xs">Valida fino al</label>

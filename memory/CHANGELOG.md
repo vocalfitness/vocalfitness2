@@ -107,3 +107,14 @@
 ### 16/10/2026 · Ricerca rapida admin (FATTO, verificato a video ✅)
 - `GET /api/admin/search?q=` (min 2 caratteri, solo admin): utenti (nome/username/email/azienda/telefono), gruppi, lead Lead Inbox (bookings), risorse (cartelle, contenuti, fonemi, pagine).
 - `components/admin/AdminSearchPalette.jsx`: pulsante nella barra admin + scorciatoia **Ctrl/Cmd+K**, risultati raggruppati, frecce + Invio. Utente → chat; gruppo → tab Gruppi con card evidenziata (`?group=`); lead → Lead Inbox con scheda aperta (`?lead=`); risorsa → link diretto.
+
+
+### 27/10/2026 · CRM Lead completo (FATTO, testato ✅ iter 48 — backend 14/14 dopo fix, frontend OK)
+- **Pipeline 7 fasi** (`crm_common.STAGES`): new → contacted → call_scheduled → offer_sent → negotiation → won / lost. Migrazione all'avvio: pending→new, qualified→call_scheduled, closed→lost. Nuovi lead da form = `new`.
+- **Azioni fatte** `bookings.actions_done.{email_welcome|email_followup|email_proposal|call|meeting|whatsapp|offer_sent|offer_viewed|offer_accepted}` = {at, by} (+ backfill dai vecchi `touches`). Badge sulle card, elenco con data/autore nel drawer, stato "Inviata il … da …" sui template email.
+- **Timeline** collezione `lead_activities` (cambi fase/responsabile/tipo, email, note, telefonate, task, offerte). `GET/POST /admin/leads/{id}/timeline|activities`.
+- **Prossime azioni** collezione `lead_tasks` (scadenza, assegnatario) + Agenda; ritardi in rosso; nella campanella admin (`tasks_due`).
+- **Ruolo `lead_manager`** ("Gestore lead (solo CRM)" nell'editor utente): dipendenza `get_crm_user`, vede lead assegnati a sé + non assegnati, area `/crm`; `/area-clienti` → `/crm`. Listini modificabili solo dall'admin.
+- **Offerte**: `offer_templates` (4 di default con PREZZI DI ESEMPIO: privato, gruppo, asincrono, corporate), `offers` numerate VF-AAAA-NNNN, editor righe/sconto/IVA, invio email con link → pagina pubblica `/offerta/:token` (Scarica PDF via stampa, Accetto / Non mi interessa). Aperta/accettata/rifiutata → timeline + campanella + email ad admin e responsabile. Accettata → fase Vinto.
+- **Riepilogo giornaliero** cron `.emergent/crons.yml` `crm-daily-digest` 08:00 Europe/Rome → `POST /api/cron/crm-digest` (Bearer WEBHOOK_CRON_SECRET) a admin e gestori lead con email.
+- Frontend: `pages/admin/crm/*` (LeadsCrm kanban/lista, LeadDrawer a tab), `OfferPublicPage.jsx`, `CrmPage.jsx`. Vecchio `AdminLeadsTab.jsx` rimosso.

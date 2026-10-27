@@ -1,0 +1,51 @@
+{
+  "summary": "Full CRM Lead feature test (backend + frontend). Backend: 14 pytest tests, 13 pass. Covered lead list/normalization/filters, PATCH validation and timeline, activities, tasks/overdue, offer templates CRUD, offers with VF-YYYY-NNNN numbering and totals, public offer view/accept/decline, lead_manager scoping/403s, client 403, cron 401. One failure: an unescaped regex in lead search returns 500. Frontend: everything requested works. That includes the kanban (7 columns, drag&drop changes the stage), list view, filters, stats, the drawer (stage/owner/type, overview save, timeline activity, tasks add/toggle, email template status, offer generation and editor), the Agenda and Template offerte dialogs (create/edit/save persists), the public offer page (accept, reload stays accepted, missing token), lead_manager /crm with /area-clienti and /admin redirects to /crm, the Ctrl+K deep link to the drawer, and the bell sections Offerte and Attività that open the drawer. One minor UI bug: the accepted message shows client_name instead of the name that was typed.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/admin/leads?search=(abc", "issue": "500 OperationFailure 'Regular expression is invalid'. The search term goes into $regex without escaping (admin_leads.py line 202). Fix: re.escape(search)."},
+      {"endpoint": "GET /api/admin/crm/stats", "issue": "offers_sent/offers_accepted are counted over all offers, not scoped to the lead_manager's leads (the lead_manager sees '2 / 0' from admin-owned leads)."},
+      {"endpoint": "PUT/DELETE /api/admin/offer-templates", "issue": "lead_manager can change or delete the global price lists. PUT does not check prospect_type. DELETE of a missing id returns 200 instead of 404. Decide if price-list editing should be admin-only."},
+      {"endpoint": "PATCH /api/admin/lead-tasks/{id}", "issue": "Changing assignee_id does not update assignee_name. Unknown fields such as due_at are not validated."},
+      {"endpoint": "POST /api/offers/public/{token}/accept|decline", "issue": "Sends real notification emails to all admins and the owner (admissions@vocalfitness.org) on every test accept. Expected behaviour, but test runs will trigger emails."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "OfferPublicPage Decision onDone (line 101)", "issue": "After accepting, the message says 'Proposta accettata da <client_name>' instead of the name the user typed (the DB stores the typed name correctly; it only shows correctly after reload).", "selector": "[data-testid='offer-accepted-msg']", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "Notifications - Offerte section", "issue": "Opening the CRM tab calls /notifications/leads-seen, which also clears offer_events and new leads. Offer open/accept events disappear from the bell as soon as the admin opens the CRM, even if they never saw them. Consider a separate offers_seen_at.", "affected_selectors": ["[data-testid^='notif-offer-']"]}
+    ],
+    "design_issues": [
+      {"screen": "LeadDrawer Panoramica 'Azioni già fatte' + LeadCard", "issues": ["Badges are icon-only (phone/eye/check), with details only in a hover title. The user asked to see EXACTLY which actions were done: show text labels + date in the drawer overview at least."]},
+      {"screen": "LeadOffers editor / OfferTemplatesDialog", "issues": ["The intro textarea shows raw HTML (<p>Ciao …</p>) to the user: consider a rich-text editor (TipTap is already in the project) or plain text with automatic conversion."]},
+      {"screen": "LeadTasks / LeadOffers", "issues": ["Native datetime-local/date inputs instead of the shadcn Calendar/Popover."]},
+      {"screen": "Kanban 1920px", "issues": ["The Vinto/Perso columns are cut off on the right (horizontal scroll with no visual cue)."]},
+      {"screen": "Ctrl+K lead result", "issues": ["Status badge shows the raw value 'WON' instead of the Italian label 'Vinto'."]},
+      {"screen": "OfferPublicPage mobile 390px", "issues": ["The DATA block is center-aligned and the header 'Scarica PDF' button wraps onto 2 lines; otherwise readable."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_crm_leads_offers.py", "/app/backend/tests/ui_seed_crm_leads.py", "/app/test_reports/pytest/pytest_crm_leads.xml"],
+  "action_items": [
+    "Escape the search regex in GET /admin/leads (re.escape) to avoid the 500",
+    "OfferPublicPage: use the typed name in onDone (pass name from Decision) for offer-accepted-msg",
+    "Scope offers_sent/offers_accepted in /admin/crm/stats with lead_scope for lead_manager",
+    "Decide on and restrict offer-template write access to admin if needed; validate prospect_type in PUT",
+    "Do not clear offer_events in the bell just because the CRM tab was opened (separate seen marker)",
+    "Show text labels for 'Azioni già fatte' in the drawer"
+  ],
+  "critical_code_review_comments": [
+    "admin_leads.py:202 unescaped $regex (500 + possible ReDoS)",
+    "crm_offers.py update_template has no prospect_type check and no lead_manager restriction",
+    "admin_leads.py update_task: whitelist OK but assignee_name is not recomputed",
+    "crm_groups notifications: one leads_seen_at covers new leads + offer events"
+  ],
+  "updated_files": ["/app/backend/tests/test_crm_leads_offers.py", "/app/backend/tests/ui_seed_crm_leads.py"],
+  "success_rate": {"backend": "93% (13/14)", "frontend": "97% (1 minor display bug)"},
+  "seed_data_creation": "Temporary TEST-crm-* and TEST-ui-crm-lead bookings, tasks, offers, activities and TEST_ templates were created and then deleted. The pre-existing test-crm-lead-1 and its open task 'Richiamare' were left untouched. Offer counter advanced (VF-2026-0002..0005 used by tests).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run pytest backend/tests/test_crm_leads_offers.py (uses pymongo to set offers to 'sent'; never calls /send or /email). For UI: python backend/tests/ui_seed_crm_leads.py seed -> UI flow -> 'sent' prints public token -> cleanup. Login form: input[name=username] + password + Enter. Admin goes to /area-clienti after login; CRM is at /admin?tab=leads.",
+  "test_credentials": "admin/VocalFitness2026!, test_leadmanager/LeadMgr2026!, mario.rossi/VocalTest2026! (client) - all worked"
+}

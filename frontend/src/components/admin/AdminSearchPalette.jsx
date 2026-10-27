@@ -5,6 +5,7 @@ import { Search, User, Users, Inbox, Loader2, CornerDownLeft } from 'lucide-reac
 import { useAuth } from '../../context/AuthContext';
 import { BACKEND_URL } from '../../lib/backend';
 import { ResourceIcon } from '../../pages/admin/ResourcePicker';
+import { stageOf } from '../../pages/admin/crm/crmConstants';
 
 const SECTIONS = [
   { key: 'users', label: 'Utenti' },
@@ -16,7 +17,7 @@ const SECTIONS = [
 const toItems = (data) => SECTIONS.flatMap(({ key }) => (data?.[key] || []).map((r) => {
   if (key === 'users') return { key, id: r.id, icon: <User className="w-4 h-4 text-blue-300" />, title: r.full_name || r.username, sub: [r.email, r.company_name].filter(Boolean).join(' · '), tag: r.role === 'lead' ? 'Lead' : 'Cliente', to: `/admin?tab=messaging&user=${r.id}` };
   if (key === 'groups') return { key, id: r.id, icon: <Users className="w-4 h-4 text-amber-300" />, title: r.name, sub: `${r.member_count} membri`, to: `/admin?tab=groups&group=${r.id}` };
-  if (key === 'leads') return { key, id: r.id, icon: <Inbox className="w-4 h-4 text-amber-300" />, title: r.name || r.email, sub: [r.email, r.source].filter(Boolean).join(' · '), tag: r.status, to: `/admin?tab=leads&lead=${r.id}` };
+  if (key === 'leads') return { key, id: r.id, icon: <Inbox className="w-4 h-4 text-amber-300" />, title: r.name || r.email, sub: [r.email, r.source].filter(Boolean).join(' · '), tag: stageOf({ pending: 'new', qualified: 'call_scheduled', closed: 'lost' }[r.status] || r.status).label, to: `/admin?tab=leads&lead=${r.id}` };
   return { key, id: `${r.kind}-${r.id}`, icon: <ResourceIcon kind={r.kind} className="w-4 h-4 text-cyan-300" />, title: r.title, sub: r.subtitle, to: r.link };
 }));
 

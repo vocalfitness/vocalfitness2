@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import uuid
 from datetime import datetime, timezone
 from typing import Any, Callable, Dict, Optional
@@ -199,7 +200,7 @@ def build_admin_leads_router(db, get_crm_user: Callable) -> APIRouter:
             query["owner_id"] = owner
         and_clauses = [query, lead_scope(user)]
         if search:
-            rx = {"$regex": search, "$options": "i"}
+            rx = {"$regex": re.escape(search), "$options": "i"}
             and_clauses.append({"$or": [{"name": rx}, {"email": rx}, {"phone": rx}, {"motivation": rx}, {"company": rx}]})
         cursor = db.bookings.find({"$and": and_clauses}, {"_id": 0}).sort("created_at", -1).limit(min(limit, 1000))
         items = await cursor.to_list(length=None)
@@ -337,6 +338,16 @@ def build_admin_leads_router(db, get_crm_user: Callable) -> APIRouter:
             raise HTTPException(status_code=404, detail="Attività non trovata")
         await get_scoped_lead(db, task["lead_id"], user)
         patch = {k: v for k, v in payload.items() if k in {"title", "due_at", "done", "assignee_id"}}
+        if patch.get("due_at"):
+            try:
+                datetime.fromisoformat(str(patch["due_at"]).replace("Z", "+00:00"))
+            except ValueError:
+                raise HTTPException(status_code=400, detail="Data di scadenza non valida")
+        if "assignee_id" in patch:
+            assignee = await db.users.find_one({"id": patch["assignee_id"], "role": {"$in": ["admin", "lead_manager"]}}, {"_id": 0, "full_name": 1, "username": 1})
+            if not assignee:
+                raise HTTPException(status_code=400, detail="Assegnatario non valido")
+            patch["assignee_name"] = assignee.get("full_name") or assignee.get("username", "")
         if "done" in patch:
             patch["done_at"] = now_iso() if patch["done"] else None
         await db.lead_tasks.update_one({"id": task_id}, {"$set": patch})
@@ -368,7 +379,8 @@ def build_admin_leads_router(db, get_crm_user: Callable) -> APIRouter:
 
     @router.get("/admin/crm/stats")
     async def crm_stats(user: dict = Depends(get_crm_user)):
-        leads = await db.bookings.find(lead_scope(user), {"_id": 0, "status": 1, "estimated_value": 1}).to_list(5000)
+        leads = await db.bookings.find(lead_scope(user), {"_id": 0, "id": 1, "status": 1, "estimated_value": 1}).to_list(5000)
+        lead_ids = [l["id"] for l in leads]
         by_stage = {s: 0 for s in STAGES}
         value = 0.0
         for l in leads:
@@ -389,8 +401,8 @@ def build_admin_leads_router(db, get_crm_user: Callable) -> APIRouter:
             "by_stage": by_stage, "total": len(leads), "pipeline_value": round(value, 2),
             "tasks_overdue": sum(1 for t in open_tasks if t.get("due_at") and t["due_at"] < now),
             "tasks_today": sum(1 for t in open_tasks if t.get("due_at") and now <= t["due_at"] <= today_end),
-            "offers_sent": await db.offers.count_documents({"status": {"$in": ["sent", "viewed"]}}),
-            "offers_accepted": await db.offers.count_documents({"status": "accepted"}),
+            "offers_sent": await db.offers.count_documents({"status": {"$in": ["sent", "viewed"]}, "lead_id": {"$in": lead_ids}}),
+            "offers_accepted": await db.offers.count_documents({"status": "accepted", "lead_id": {"$in": lead_ids}}),
         }
 
     return router

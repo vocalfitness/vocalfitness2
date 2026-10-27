@@ -128,6 +128,7 @@ def build_crm_offers_router(db, get_crm_user: Callable, frontend_url: str) -> AP
 
     @router.post("/admin/offer-templates", status_code=201)
     async def create_template(body: OfferTemplateIn, user: dict = Depends(get_crm_user)):
+        _admin_only(user)
         if body.prospect_type not in PROSPECT_TYPES:
             raise HTTPException(status_code=400, detail="Tipo prospect non valido")
         doc = {**body.model_dump(), "id": str(uuid.uuid4()), "created_at": now_iso()}
@@ -135,8 +136,15 @@ def build_crm_offers_router(db, get_crm_user: Callable, frontend_url: str) -> AP
         doc.pop("_id", None)
         return doc
 
+    def _admin_only(user: dict):
+        if user.get("role") != "admin":
+            raise HTTPException(status_code=403, detail="Solo l'amministratore può modificare i listini")
+
     @router.put("/admin/offer-templates/{tid}")
     async def update_template(tid: str, body: OfferTemplateIn, user: dict = Depends(get_crm_user)):
+        _admin_only(user)
+        if body.prospect_type not in PROSPECT_TYPES:
+            raise HTTPException(status_code=400, detail="Tipo prospect non valido")
         res = await db.offer_templates.update_one({"id": tid}, {"$set": {**body.model_dump(), "note": ""}})
         if res.matched_count == 0:
             raise HTTPException(status_code=404, detail="Template non trovato")
@@ -144,7 +152,10 @@ def build_crm_offers_router(db, get_crm_user: Callable, frontend_url: str) -> AP
 
     @router.delete("/admin/offer-templates/{tid}")
     async def delete_template(tid: str, user: dict = Depends(get_crm_user)):
-        await db.offer_templates.delete_one({"id": tid})
+        _admin_only(user)
+        res = await db.offer_templates.delete_one({"id": tid})
+        if res.deleted_count == 0:
+            raise HTTPException(status_code=404, detail="Template non trovato")
         return {"ok": True}
 
     # ---- OFFERS ---- #

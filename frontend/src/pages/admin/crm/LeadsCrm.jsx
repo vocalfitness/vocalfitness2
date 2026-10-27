@@ -111,7 +111,7 @@ export const LeadsCrm = ({ backendUrl, token, showToast, currentUser, focusLeadI
       {lead && (
         <LeadDrawer lead={lead} api={api} team={team} currentUser={currentUser} showToast={showToast} onClose={() => setOpenId(null)} onChanged={refresh} />
       )}
-      <OfferTemplatesDialog open={tplOpen} onClose={() => setTplOpen(false)} api={api} showToast={showToast} />
+      <OfferTemplatesDialog open={tplOpen} onClose={() => setTplOpen(false)} api={api} showToast={showToast} isAdmin={isAdmin} />
       <MyTasksDialog open={agendaOpen} onClose={() => { setAgendaOpen(false); load(); }} api={api} isAdmin={isAdmin} onOpenLead={(id) => { setAgendaOpen(false); setOpenId(id); }} />
     </div>
   );

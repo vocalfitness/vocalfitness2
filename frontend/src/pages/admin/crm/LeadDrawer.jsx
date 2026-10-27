@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { X, Save } from 'lucide-react';
 import { Button } from '../../../components/ui/button';
-import { STAGES, PROSPECT_TYPES, fmtDate, errMsg } from './crmConstants';
-import { ActionBadges } from './LeadCard';
+import { STAGES, PROSPECT_TYPES, ACTION_BADGES, fmtDate, errMsg } from './crmConstants';
 import { LeadTimeline } from './LeadTimeline';
 import { LeadTasks } from './LeadTasks';
 import { LeadEmails } from './LeadEmails';
@@ -21,6 +20,22 @@ const Field = ({ label, children }) => (
 );
 const sel = 'w-full px-2 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-white text-sm';
 
+const DoneList = ({ done }) => {
+  const items = ACTION_BADGES.filter((b) => done[b.key]);
+  if (!items.length) return <p className="text-sm text-slate-500 italic">Nessuna azione registrata finora</p>;
+  return (
+    <ul className="grid sm:grid-cols-2 gap-1.5">
+      {items.map(({ key, label, icon: Icon }) => (
+        <li key={key} className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs ${key === 'offer_accepted' ? 'bg-emerald-500/15 text-emerald-200' : 'bg-slate-800 text-slate-200'}`} data-testid={`drawer-done-${key}`}>
+          <Icon className="w-3.5 h-3.5 flex-shrink-0" />
+          <span className="font-medium">{label}</span>
+          <span className="ml-auto text-slate-400 whitespace-nowrap">{fmtDate(done[key].at)}{done[key].by ? ` · ${done[key].by}` : ''}</span>
+        </li>
+      ))}
+    </ul>
+  );
+};
+
 const Overview = ({ lead, api, showToast, onChanged }) => {
   const [notes, setNotes] = useState(lead.internal_notes || '');
   const [company, setCompany] = useState(lead.company || '');
@@ -36,7 +51,7 @@ const Overview = ({ lead, api, showToast, onChanged }) => {
     <div className="space-y-4">
       <div>
         <p className="text-[10px] uppercase tracking-widest text-slate-500 mb-1.5">Azioni già fatte</p>
-        <ActionBadges done={lead.actions_done} size="md" testIdPrefix="drawer" />
+        <DoneList done={lead.actions_done || {}} />
       </div>
       <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
         {rows.filter(([, v]) => v).map(([k, v]) => (

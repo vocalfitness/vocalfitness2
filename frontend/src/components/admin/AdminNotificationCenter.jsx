@@ -133,7 +133,7 @@ const SimpleRow = ({ icon: Icon, tone, title, sub, onOpen, testId }) => (
   </button>
 );
 
-const NotificationPanel = ({ data, onClose, onNavigate, onLeadsSeen }) => {
+const NotificationPanel = ({ data, onClose, onNavigate, onLeadsSeen, onOffersSeen }) => {
   const [perm, setPerm] = useState(typeof Notification !== 'undefined' ? Notification.permission : 'unsupported');
   const askPermission = async () => setPerm(await Notification.requestPermission());
   const empty = data && data.total === 0;
@@ -166,7 +166,10 @@ const NotificationPanel = ({ data, onClose, onNavigate, onLeadsSeen }) => {
         )}
         {data?.offer_events?.length > 0 && (
           <div className="border-t border-white/5">
-            <p className="px-4 pt-3 pb-1 text-[11px] uppercase tracking-widest text-slate-500">Offerte</p>
+            <div className="px-4 pt-3 pb-1 flex items-center justify-between">
+              <p className="text-[11px] uppercase tracking-widest text-slate-500">Offerte</p>
+              <button onClick={onOffersSeen} className="text-[11px] text-amber-400 hover:text-amber-300 flex items-center gap-1" data-testid="notif-offers-seen-btn"><CheckCheck className="w-3 h-3" /> Segna come viste</button>
+            </div>
             {data.offer_events.map((e) => (
               <SimpleRow key={e.id} icon={FileText} tone="violet" title={e.title} sub={timeAgo(e.at)} testId={`notif-offer-${e.id}`} onOpen={() => onNavigate(`/admin?tab=leads&lead=${e.lead_id}`)} />
             ))}
@@ -201,8 +204,8 @@ export const AdminNotificationCenter = () => {
 
   if (!enabled) return null;
 
-  const markLeadsSeen = async () => {
-    await axios.post(`${BACKEND_URL}/api/admin/notifications/leads-seen`, {}, { headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
+  const markSeen = (what) => async () => {
+    await axios.post(`${BACKEND_URL}/api/admin/notifications/leads-seen?what=${what}`, {}, { headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
     fetchNow();
   };
   const go = (path) => { setOpen(false); navigate(path); };
@@ -211,7 +214,7 @@ export const AdminNotificationCenter = () => {
     <>
       <Toaster theme="dark" position="top-right" richColors closeButton duration={8000} />
       <div className="fixed bottom-5 left-5 z-[60]">
-        {open && <NotificationPanel data={data} onClose={() => setOpen(false)} onNavigate={go} onLeadsSeen={markLeadsSeen} />}
+        {open && <NotificationPanel data={data} onClose={() => setOpen(false)} onNavigate={go} onLeadsSeen={markSeen('leads')} onOffersSeen={markSeen('offers')} />}
         <button
           onClick={() => setOpen((o) => !o)}
           className={`relative w-12 h-12 rounded-full flex items-center justify-center shadow-xl border transition-[transform,background-color] duration-200 hover:scale-105 ${total > 0 ? 'bg-amber-500 border-amber-300 text-slate-950' : 'bg-slate-800 border-white/10 text-slate-200'}`}
