@@ -10,6 +10,12 @@ VocalFitness è un sito web per un servizio di formazione Business English per p
 4. **Admin** - Gestore del sito che può creare utenti e gestire contenuti
 
 
+### 27/10/2026 · CRM — template email modificabili + responsabili (FATTO, verificato da me ✅)
+- Collezione `email_templates` (seed: welcome, followup, proposal in italiano). `GET/POST/PUT/DELETE /api/admin/email-templates` (modifica solo admin). `POST /admin/leads/{id}/email/preview` → oggetto/testo con variabili ({{name}} {{englishLevel}} {{role}} {{sector}} {{company}} {{email}}). Invio con oggetto/testo modificati solo per quel lead; `actions_done.email_<key>` con `label`.
+- UI tab Email: anteprima di ogni template, "Anteprima e invia" (EmailComposeDialog), "Email libera", "Gestisci template" (EmailTemplatesDialog).
+- Responsabili: ora anche ruolo `collaborator` (accesso CRM `/crm` limitato ai SOLI lead assegnati a lui; bottone "I miei lead" nell'Area Clienti). `lead_manager` = assegnati + non assegnati. Suggerimento nel drawer se non ci sono altri membri del team.
+
+
 ### 27/10/2026 · CRM Lead completo (FATTO, testato ✅ iter 48 — backend 14/14 dopo fix, frontend OK)
 - **Pipeline 7 fasi** (`crm_common.STAGES`): new → contacted → call_scheduled → offer_sent → negotiation → won / lost. Migrazione all'avvio: pending→new, qualified→call_scheduled, closed→lost. Nuovi lead da form = `new`.
 - **Azioni fatte** `bookings.actions_done.{email_welcome|email_followup|email_proposal|call|meeting|whatsapp|offer_sent|offer_viewed|offer_accepted}` = {at, by} (+ backfill dai vecchi `touches`). Badge sulle card, elenco con data/autore nel drawer, stato "Inviata il … da …" sui template email.

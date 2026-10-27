@@ -137,6 +137,12 @@ TEMPLATE_LABELS = {"welcome": "Benvenuto onboarding", "followup": "Follow-up dop
 ACTIVITY_KINDS = {"note": "Nota", "call": "Telefonata", "meeting": "Incontro / call video", "whatsapp": "WhatsApp", "email_manual": "Email manuale"}
 
 
+class EmailTemplateIn(BaseModel):
+    name: str
+    subject: str
+    body: str
+
+
 class ActivityCreate(BaseModel):
     type: str = "note"
     title: str = ""
@@ -266,28 +272,92 @@ def build_admin_leads_router(db, get_crm_user: Callable) -> APIRouter:
             await mark_action(db, lead_id, body.type, user)
         return doc
 
+    # ---- EMAIL TEMPLATES (editable library) ---- #
+    async def _seed_email_templates():
+        if await db.email_templates.count_documents({}) == 0:
+            for key, label in TEMPLATE_LABELS.items():
+                it = _TEMPLATES[key]["it"]
+                await db.email_templates.insert_one({"id": str(uuid.uuid4()), "key": key, "name": label,
+                                                     "subject": it["subject"], "body": it["body"], "created_at": now_iso()})
+
+    def _admin_only(user: dict):
+        if user.get("role") != "admin":
+            raise HTTPException(status_code=403, detail="Solo l'amministratore può modificare i template email")
+
+    @router.get("/admin/email-templates")
+    async def list_email_templates(user: dict = Depends(get_crm_user)):
+        await _seed_email_templates()
+        return await db.email_templates.find({}, {"_id": 0}).sort("created_at", 1).to_list(200)
+
+    @router.post("/admin/email-templates", status_code=201)
+    async def create_email_template(body: EmailTemplateIn, user: dict = Depends(get_crm_user)):
+        _admin_only(user)
+        slug = re.sub(r"[^a-z0-9]+", "_", body.name.lower()).strip("_")[:30] or "tpl"
+        doc = {"id": str(uuid.uuid4()), "key": f"{slug}_{uuid.uuid4().hex[:4]}", **body.model_dump(), "created_at": now_iso()}
+        await db.email_templates.insert_one(doc)
+        doc.pop("_id", None)
+        return doc
+
+    @router.put("/admin/email-templates/{tid}")
+    async def update_email_template(tid: str, body: EmailTemplateIn, user: dict = Depends(get_crm_user)):
+        _admin_only(user)
+        res = await db.email_templates.update_one({"id": tid}, {"$set": body.model_dump()})
+        if res.matched_count == 0:
+            raise HTTPException(status_code=404, detail="Template non trovato")
+        return await db.email_templates.find_one({"id": tid}, {"_id": 0})
+
+    @router.delete("/admin/email-templates/{tid}")
+    async def delete_email_template(tid: str, user: dict = Depends(get_crm_user)):
+        _admin_only(user)
+        res = await db.email_templates.delete_one({"id": tid})
+        if res.deleted_count == 0:
+            raise HTTPException(status_code=404, detail="Template non trovato")
+        return {"ok": True}
+
+    def _vars(lead: dict) -> Dict[str, str]:
+        return {
+            "name": lead.get("name", ""), "englishLevel": lead.get("englishLevel", "") or "—",
+            "role": lead.get("role", "") or "—", "sector": lead.get("sector", "") or "—",
+            "nativeLanguage": lead.get("nativeLanguage", "") or "—", "email": lead.get("email", ""),
+            "company": lead.get("company", "") or "—",
+        }
+
+    async def _find_template(key: Optional[str]) -> Optional[dict]:
+        if not key:
+            return None
+        await _seed_email_templates()
+        return await db.email_templates.find_one({"key": key}, {"_id": 0})
+
+    @router.post("/admin/leads/{lead_id}/email/preview")
+    async def preview_lead_email(lead_id: str, payload: dict, user: dict = Depends(get_crm_user)):
+        lead = await get_scoped_lead(db, lead_id, user)
+        tpl = await _find_template(payload.get("template"))
+        if payload.get("template") and not tpl:
+            raise HTTPException(status_code=404, detail="Template non trovato")
+        v = _vars(lead)
+        return {"to": lead.get("email", ""), "subject": _render((tpl or {}).get("subject", ""), v),
+                "body": _render((tpl or {}).get("body", ""), v), "name": (tpl or {}).get("name", "Email personalizzata")}
+
     @router.post("/admin/leads/{lead_id}/email")
     async def send_lead_email(lead_id: str, payload: dict, user: dict = Depends(get_crm_user)):
-        template_key   = payload.get("template")
+        template_key   = payload.get("template") or "custom"
         custom_subject = (payload.get("subject") or "").strip()
         custom_body    = (payload.get("body") or "").strip()
         lang           = payload.get("language", "it")
 
         lead = await get_scoped_lead(db, lead_id, user)
-        if not custom_body and template_key not in _TEMPLATES:
-            raise HTTPException(status_code=400, detail="Invalid template key")
-
-        chosen = _TEMPLATES.get(template_key, {}).get(lang) or _TEMPLATES.get(template_key, {}).get("en") or {}
-        variables = {
-            "name": lead.get("name", ""), "englishLevel": lead.get("englishLevel", "") or "—",
-            "role": lead.get("role", "") or "—", "sector": lead.get("sector", "") or "—",
-            "nativeLanguage": lead.get("nativeLanguage", "") or "—", "email": lead.get("email", ""),
-        }
-        subject_raw = _render(custom_subject or chosen.get("subject", "VocalFitness"), variables)
-        body_raw    = _render(custom_body or chosen.get("body", ""), variables)
+        tpl = await _find_template(template_key) if template_key != "custom" else None
+        if not tpl and not custom_body:
+            raise HTTPException(status_code=400, detail="Template non trovato o testo mancante")
+        label = tpl["name"] if tpl else "Email personalizzata"
+        v = _vars(lead)
+        subject_raw = _render(custom_subject or (tpl or {}).get("subject", "VocalFitness"), v)
+        body_raw    = _render(custom_body or (tpl or {}).get("body", ""), v)
 
         if not os.environ.get("SMTP_PASSWORD"):
             raise HTTPException(status_code=503, detail="SMTP not configured")
+        if not lead.get("email"):
+            raise HTTPException(status_code=400, detail="Il lead non ha un indirizzo email")
         try:
             send_html_email(lead.get("email", ""), subject_raw, body_raw)
         except Exception as e:
@@ -300,8 +370,8 @@ def build_admin_leads_router(db, get_crm_user: Callable) -> APIRouter:
         if norm_stage(lead.get("status")) == "new":
             update["$set"]["status"] = "contacted"
         await db.bookings.update_one({"id": lead_id}, update)
-        await mark_action(db, lead_id, f"email_{template_key or 'custom'}", user)
-        await log_activity(db, lead_id, "email", f"Email inviata: {TEMPLATE_LABELS.get(template_key, 'personalizzata')}", user,
+        await mark_action(db, lead_id, f"email_{template_key}", user, label=label)
+        await log_activity(db, lead_id, "email", f"Email inviata: {label}", user,
                            detail=subject_raw, meta={"subject": subject_raw, "template": template_key})
         return {"sent": True, "subject": subject_raw, "to": lead.get("email", "")}
 
@@ -344,7 +414,7 @@ def build_admin_leads_router(db, get_crm_user: Callable) -> APIRouter:
             except ValueError:
                 raise HTTPException(status_code=400, detail="Data di scadenza non valida")
         if "assignee_id" in patch:
-            assignee = await db.users.find_one({"id": patch["assignee_id"], "role": {"$in": ["admin", "lead_manager"]}}, {"_id": 0, "full_name": 1, "username": 1})
+            assignee = await db.users.find_one({"id": patch["assignee_id"], "role": {"$in": ["admin", "lead_manager", "collaborator"]}}, {"_id": 0, "full_name": 1, "username": 1})
             if not assignee:
                 raise HTTPException(status_code=400, detail="Assegnatario non valido")
             patch["assignee_name"] = assignee.get("full_name") or assignee.get("username", "")
@@ -374,7 +444,7 @@ def build_admin_leads_router(db, get_crm_user: Callable) -> APIRouter:
     # ---- TEAM & STATS ---- #
     @router.get("/admin/crm/team")
     async def crm_team(user: dict = Depends(get_crm_user)):
-        return await db.users.find({"role": {"$in": ["admin", "lead_manager"]}},
+        return await db.users.find({"role": {"$in": ["admin", "lead_manager", "collaborator"]}},
                                    {"_id": 0, "id": 1, "full_name": 1, "username": 1, "role": 1, "email": 1}).to_list(100)
 
     @router.get("/admin/crm/stats")

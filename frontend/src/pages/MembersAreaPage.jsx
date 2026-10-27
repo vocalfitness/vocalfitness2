@@ -395,6 +395,12 @@ const MembersAreaPage = () => {
               </Button>
             )}
             
+            {user?.role === 'collaborator' && (
+              <Button onClick={() => navigate('/crm')} variant="outline" className="border-amber-500/50 text-amber-400 hover:bg-amber-500/20" data-testid="crm-panel-button">
+                <Settings className="w-4 h-4 sm:mr-2" /> <span className="hidden sm:inline">I miei lead</span>
+              </Button>
+            )}
+            
             <Button onClick={openMessages} variant="outline" className="border-emerald-400/50 text-emerald-400 hover:bg-emerald-500/20 relative" data-testid="messages-button">
               <MessageCircle className="w-4 h-4" />
               {unreadCount > 0 && (

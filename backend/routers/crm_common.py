@@ -21,7 +21,7 @@ STAGE_LABELS = {
     "offer_sent": "Offerta inviata", "negotiation": "Trattativa", "won": "Vinto", "lost": "Perso",
 }
 LEGACY_STAGE = {"pending": "new", "qualified": "call_scheduled", "closed": "lost"}
-CRM_ROLES = {"admin", "lead_manager"}
+CRM_ROLES = {"admin", "lead_manager", "collaborator"}
 PROSPECT_TYPES = ["privato", "gruppo", "asincrono", "corporate"]
 FRONTEND_PATH_CRM = "/crm"
 
@@ -47,6 +47,8 @@ def lead_scope(user: dict) -> dict:
     """Lead managers see their own leads + unassigned ones; admins see all."""
     if user.get("role") == "admin":
         return {}
+    if user.get("role") == "collaborator":
+        return {"owner_id": user["id"]}
     return {"$or": [{"owner_id": user["id"]}, {"owner_id": {"$in": [None, ""]}}, {"owner_id": {"$exists": False}}]}
 
 
@@ -75,11 +77,10 @@ async def log_activity(db, lead_id: str, type_: str, title: str, user: Optional[
     return doc
 
 
-async def mark_action(db, lead_id: str, key: str, user: Optional[dict] = None) -> None:
+async def mark_action(db, lead_id: str, key: str, user: Optional[dict] = None, label: str = "") -> None:
     a = actor(user)
-    await db.bookings.update_one(
-        {"id": lead_id}, {"$set": {f"actions_done.{key}": {"at": now_iso(), "by": a["by_name"]}}},
-    )
+    entry = {"at": now_iso(), "by": a["by_name"], **({"label": label} if label else {})}
+    await db.bookings.update_one({"id": lead_id}, {"$set": {f"actions_done.{key}": entry}})
 
 
 def wrap_email_html(body_html: str) -> str:

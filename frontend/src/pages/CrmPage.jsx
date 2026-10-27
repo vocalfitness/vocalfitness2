@@ -15,10 +15,10 @@ export default function CrmPage() {
   useEffect(() => {
     if (loading) return;
     if (!user) navigate('/login?next=/crm');
-    else if (!['admin', 'lead_manager'].includes(user.role)) navigate('/area-clienti');
+    else if (!['admin', 'lead_manager', 'collaborator'].includes(user.role)) navigate('/area-clienti');
   }, [user, loading, navigate]);
 
-  if (!user || !['admin', 'lead_manager'].includes(user.role)) return null;
+  if (!user || !['admin', 'lead_manager', 'collaborator'].includes(user.role)) return null;
 
   return (
     <div className="min-h-screen bg-slate-950 text-white" data-testid="crm-page">

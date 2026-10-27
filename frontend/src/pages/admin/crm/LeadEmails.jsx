@@ -1,45 +1,52 @@
-import React, { useState } from 'react';
-import { Send, CheckCircle2, Loader2 } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Send, CheckCircle2, Eye, PenLine, Settings2 } from 'lucide-react';
 import { Button } from '../../../components/ui/button';
-import { EMAIL_TEMPLATES, fmtDate, errMsg } from './crmConstants';
+import { fmtDate } from './crmConstants';
+import { EmailComposeDialog } from './EmailComposeDialog';
+import { EmailTemplatesDialog } from './EmailTemplatesDialog';
 
-export const LeadEmails = ({ api, lead, showToast, onChanged }) => {
-  const [busy, setBusy] = useState('');
-  const send = async (tpl) => {
-    const already = lead.actions_done?.[`email_${tpl.key}`];
-    const q = already
-      ? `"${tpl.label}" è già stata inviata il ${fmtDate(already.at)}. Inviarla di nuovo a ${lead.email}?`
-      : `Inviare "${tpl.label}" a ${lead.email}?`;
-    if (!window.confirm(q)) return;
-    setBusy(tpl.key);
-    try {
-      const r = await api.post(`/admin/leads/${lead.id}/email`, { template: tpl.key, language: 'it' });
-      showToast('success', `Email inviata: ${r.subject}`);
-      onChanged();
-    } catch (e) { showToast('error', errMsg(e, 'Invio fallito')); }
-    setBusy('');
-  };
+const stripHtml = (h = '') => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+
+export const LeadEmails = ({ api, lead, showToast, onChanged, isAdmin }) => {
+  const [templates, setTemplates] = useState([]);
+  const [compose, setCompose] = useState(null);
+  const [manage, setManage] = useState(false);
+  const load = () => api.get('/admin/email-templates').then(setTemplates).catch(() => {});
+  useEffect(() => { load(); }, []);
+
   return (
     <div className="space-y-3" data-testid="lead-emails">
-      <p className="text-[11px] text-slate-500">Variabili sostituite in automatico: {'{{name}}, {{englishLevel}}, {{role}}, {{sector}}'}</p>
-      {EMAIL_TEMPLATES.map((tpl) => {
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[11px] text-slate-500">Apri l'anteprima per leggere e ritoccare il testo prima di inviarlo.</p>
+        <div className="flex gap-2">
+          <Button size="sm" onClick={() => setCompose({ template: null })} className="bg-slate-700 hover:bg-slate-600" data-testid="email-free-btn"><PenLine className="w-4 h-4 mr-1" /> Email libera</Button>
+          {isAdmin && <Button size="sm" onClick={() => setManage(true)} className="bg-slate-700 hover:bg-slate-600" data-testid="email-manage-btn"><Settings2 className="w-4 h-4 mr-1" /> Gestisci template</Button>}
+        </div>
+      </div>
+      {templates.map((tpl) => {
         const done = lead.actions_done?.[`email_${tpl.key}`];
         return (
-          <div key={tpl.key} className={`flex items-center gap-3 p-3 rounded-xl border ${done ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-slate-700 bg-slate-800/50'}`} data-testid={`email-tpl-${tpl.key}`}>
-            {done ? <CheckCircle2 className="w-5 h-5 text-emerald-400 flex-shrink-0" /> : <Send className="w-5 h-5 text-slate-500 flex-shrink-0" />}
-            <div className="flex-1 min-w-0">
-              <p className="text-sm text-white font-medium">{tpl.label}</p>
-              <p className="text-[11px] text-slate-400" data-testid={`email-tpl-status-${tpl.key}`}>
-                {done ? `Inviata ${fmtDate(done.at)}${done.by ? ` da ${done.by}` : ''}` : 'Non ancora inviata'}
-              </p>
+          <div key={tpl.id} className={`p-3 rounded-xl border ${done ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-slate-700 bg-slate-800/50'}`} data-testid={`email-tpl-${tpl.key}`}>
+            <div className="flex items-center gap-3">
+              {done ? <CheckCircle2 className="w-5 h-5 text-emerald-400 flex-shrink-0" /> : <Send className="w-5 h-5 text-slate-500 flex-shrink-0" />}
+              <div className="flex-1 min-w-0">
+                <p className="text-sm text-white font-medium">{tpl.name}</p>
+                <p className="text-[11px] text-slate-400" data-testid={`email-tpl-status-${tpl.key}`}>
+                  {done ? `Inviata ${fmtDate(done.at)}${done.by ? ` da ${done.by}` : ''}` : 'Non ancora inviata'}
+                </p>
+              </div>
+              <Button size="sm" onClick={() => setCompose({ template: tpl })} disabled={!lead.email} className={done ? 'bg-slate-700 hover:bg-slate-600' : 'bg-blue-600 hover:bg-blue-500'} data-testid={`lead-template-${tpl.key}`}>
+                <Eye className="w-4 h-4 mr-1" /> {done ? 'Rivedi e reinvia' : 'Anteprima e invia'}
+              </Button>
             </div>
-            <Button size="sm" onClick={() => send(tpl)} disabled={!!busy || !lead.email} className={done ? 'bg-slate-700 hover:bg-slate-600' : 'bg-blue-600 hover:bg-blue-500'} data-testid={`lead-template-${tpl.key}`}>
-              {busy === tpl.key ? <Loader2 className="w-4 h-4 animate-spin" /> : done ? 'Invia di nuovo' : 'Invia'}
-            </Button>
+            <p className="mt-2 text-xs text-slate-400 line-clamp-2"><span className="text-slate-300">{tpl.subject}</span> — {stripHtml(tpl.body)}</p>
           </div>
         );
       })}
-      <a href={`mailto:${lead.email}`} className="block text-center text-xs text-slate-400 hover:text-white pt-1">Apri il tuo client email (poi registra l'invio nella Timeline)</a>
+      {compose && (
+        <EmailComposeDialog open={!!compose} onClose={() => setCompose(null)} api={api} lead={lead} template={compose.template} showToast={showToast} onSent={onChanged} />
+      )}
+      <EmailTemplatesDialog open={manage} onClose={() => setManage(false)} api={api} showToast={showToast} onChanged={load} />
     </div>
   );
 };

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { X, Save } from 'lucide-react';
 import { Button } from '../../../components/ui/button';
-import { STAGES, PROSPECT_TYPES, ACTION_BADGES, fmtDate, errMsg } from './crmConstants';
+import { STAGES, PROSPECT_TYPES, actionItems, fmtDate, errMsg } from './crmConstants';
 import { LeadTimeline } from './LeadTimeline';
 import { LeadTasks } from './LeadTasks';
 import { LeadEmails } from './LeadEmails';
@@ -21,7 +21,7 @@ const Field = ({ label, children }) => (
 const sel = 'w-full px-2 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-white text-sm';
 
 const DoneList = ({ done }) => {
-  const items = ACTION_BADGES.filter((b) => done[b.key]);
+  const items = actionItems(done);
   if (!items.length) return <p className="text-sm text-slate-500 italic">Nessuna azione registrata finora</p>;
   return (
     <ul className="grid sm:grid-cols-2 gap-1.5">
@@ -114,6 +114,9 @@ export const LeadDrawer = ({ lead, api, team, currentUser, showToast, onClose, o
               </select>
             </Field>
           </div>
+          {isAdmin && team.length <= 1 && (
+            <p className="text-[11px] text-amber-300/90" data-testid="owner-hint">Per assegnare il lead ad altri, crea nel tab Utenti un utente con ruolo "Gestore lead" o "Collaboratore": comparirà qui come responsabile.</p>
+          )}
           <div className="flex gap-1 overflow-x-auto no-scrollbar">
             {TABS.map((t) => (
               <button key={t.id} onClick={() => setTab(t.id)} className={`px-3 py-1.5 rounded-full text-xs whitespace-nowrap ${tab === t.id ? 'bg-amber-500 text-slate-950 font-semibold' : 'text-slate-300 hover:bg-slate-800'}`} data-testid={`lead-tab-${t.id}`}>
@@ -126,7 +129,7 @@ export const LeadDrawer = ({ lead, api, team, currentUser, showToast, onClose, o
           {tab === 'overview' && <Overview lead={lead} api={api} showToast={showToast} onChanged={changed} />}
           {tab === 'timeline' && <LeadTimeline lead={lead} api={api} showToast={showToast} onChanged={changed} refreshKey={tick} />}
           {tab === 'tasks' && <LeadTasks lead={lead} api={api} team={team} showToast={showToast} onChanged={changed} />}
-          {tab === 'emails' && <LeadEmails lead={lead} api={api} showToast={showToast} onChanged={changed} />}
+          {tab === 'emails' && <LeadEmails lead={lead} api={api} showToast={showToast} onChanged={changed} isAdmin={isAdmin} />}
           {tab === 'offers' && <LeadOffers lead={lead} api={api} showToast={showToast} onChanged={changed} />}
         </div>
       </div>

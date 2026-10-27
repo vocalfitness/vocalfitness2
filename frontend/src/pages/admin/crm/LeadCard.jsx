@@ -1,9 +1,9 @@
 import React from 'react';
 import { CalendarClock, AlertTriangle } from 'lucide-react';
-import { ACTION_BADGES, PROSPECT_TYPES, fmtDate, initials, money } from './crmConstants';
+import { PROSPECT_TYPES, actionItems, fmtDate, initials, money } from './crmConstants';
 
 export const ActionBadges = ({ done = {}, size = 'sm', testIdPrefix }) => {
-  const items = ACTION_BADGES.filter((b) => done[b.key]);
+  const items = actionItems(done);
   if (!items.length) return <p className="text-[11px] text-slate-500 italic">Nessuna azione ancora</p>;
   const box = size === 'sm' ? 'w-6 h-6' : 'w-8 h-8';
   return (

@@ -40,6 +40,16 @@ export const ACTION_BADGES = [
   { key: 'offer_accepted', label: 'Offerta accettata', icon: CheckCircle2 },
 ];
 
+// Known badges + any custom-template email (email_<key>) with its stored label.
+export const actionItems = (done = {}) => {
+  const known = ACTION_BADGES.filter((b) => done[b.key]);
+  const knownKeys = new Set(ACTION_BADGES.map((b) => b.key));
+  const custom = Object.keys(done)
+    .filter((k) => k.startsWith('email_') && !knownKeys.has(k))
+    .map((k) => ({ key: k, label: done[k].label || 'Email', icon: MailCheck }));
+  return [...known.slice(0, 4), ...custom, ...known.slice(4)];
+};
+
 export const fmtDate = (iso, withTime = true) => {
   if (!iso) return '';
   const d = new Date(iso);

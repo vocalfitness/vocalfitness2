@@ -118,3 +118,9 @@
 - **Offerte**: `offer_templates` (4 di default con PREZZI DI ESEMPIO: privato, gruppo, asincrono, corporate), `offers` numerate VF-AAAA-NNNN, editor righe/sconto/IVA, invio email con link → pagina pubblica `/offerta/:token` (Scarica PDF via stampa, Accetto / Non mi interessa). Aperta/accettata/rifiutata → timeline + campanella + email ad admin e responsabile. Accettata → fase Vinto.
 - **Riepilogo giornaliero** cron `.emergent/crons.yml` `crm-daily-digest` 08:00 Europe/Rome → `POST /api/cron/crm-digest` (Bearer WEBHOOK_CRON_SECRET) a admin e gestori lead con email.
 - Frontend: `pages/admin/crm/*` (LeadsCrm kanban/lista, LeadDrawer a tab), `OfferPublicPage.jsx`, `CrmPage.jsx`. Vecchio `AdminLeadsTab.jsx` rimosso.
+
+
+### 27/10/2026 · CRM — template email modificabili + responsabili (FATTO, verificato da me ✅)
+- Collezione `email_templates` (seed: welcome, followup, proposal in italiano). `GET/POST/PUT/DELETE /api/admin/email-templates` (modifica solo admin). `POST /admin/leads/{id}/email/preview` → oggetto/testo con variabili ({{name}} {{englishLevel}} {{role}} {{sector}} {{company}} {{email}}). Invio con oggetto/testo modificati solo per quel lead; `actions_done.email_<key>` con `label`.
+- UI tab Email: anteprima di ogni template, "Anteprima e invia" (EmailComposeDialog), "Email libera", "Gestisci template" (EmailTemplatesDialog).
+- Responsabili: ora anche ruolo `collaborator` (accesso CRM `/crm` limitato ai SOLI lead assegnati a lui; bottone "I miei lead" nell'Area Clienti). `lead_manager` = assegnati + non assegnati. Suggerimento nel drawer se non ci sono altri membri del team.
