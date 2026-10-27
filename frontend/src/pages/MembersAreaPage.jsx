@@ -79,6 +79,10 @@ const MembersAreaPage = () => {
 
   // Redirect if not authenticated
   useEffect(() => {
+    if (!authLoading && user?.role === 'lead_manager') {
+      navigate('/crm');
+      return;
+    }
     if (!authLoading && !user) {
       navigate(location.search ? `/login?next=${encodeURIComponent(location.pathname + location.search)}` : '/login');
     }

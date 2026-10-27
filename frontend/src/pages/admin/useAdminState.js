@@ -76,6 +76,7 @@ export const useAdminState = () => {
   const [groups, setGroups] = useState([]);
   const [broadcast, setBroadcast] = useState({ open: false, preset: null });
   const [focusGroupId, setFocusGroupId] = useState(null);
+  const [focusLeadId, setFocusLeadId] = useState(null);
   const chatEndRef = useRef(null);
   const popupFileInputRef = useRef(null);
   const thumbnailFileInputRef = useRef(null);
@@ -177,13 +178,7 @@ export const useAdminState = () => {
       const uid = params.get('user');
       if (uid) openChat(uid);
     }
-    if (tab === 'leads') {
-      const leadId = params.get('lead');
-      fetchLeadsWith(leadId ? { ...leadFilters, search: '', status: '', source: '' } : leadFilters).then(items => {
-        const found = leadId && items.find(l => l.id === leadId);
-        if (found) setSelectedLead(found);
-      });
-    }
+    if (tab === 'leads') setFocusLeadId(params.get('lead') || null);
     if (tab === 'groups') setFocusGroupId(params.get('group') || null);
     navigate('/admin', { replace: true });
   }, [location.search, loading]);
@@ -900,7 +895,7 @@ export const useAdminState = () => {
     conversations, chatMessages, chatUser, newMessage, newMessageHtml,
     showEmailPreview, msgType, msgMediaUrl, msgTaskDesc, msgTaskDue, msgFileName,
     thumbnailUploading, regeneratingThumbs, regeneratingThumbId,
-    crmSections, msgResource, groups, broadcast, focusGroupId,
+    crmSections, msgResource, groups, broadcast, focusGroupId, focusLeadId,
     // Setters
     setActiveTab, setContents, setFolders, setUsers, setLoading, setShowModal,
     setEditItem, setFormData, setSubmitting, setMessage, setUploadProgress,

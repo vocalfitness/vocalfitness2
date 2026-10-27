@@ -149,6 +149,11 @@ async def startup_event():
     except Exception as e:
         logging.warning(f"Admin seeding at startup failed (non-fatal): {e}")
     try:
+        from routers.admin_leads import migrate_lead_stages as _mls
+        await _mls(db)
+    except Exception as e:
+        logging.warning(f"Lead stage migration failed (non-fatal): {e}")
+    try:
         _init_emergent_storage()
     except Exception as e:
         logging.warning(f"Emergent storage init at startup failed (will retry on first use): {e}")
@@ -1896,6 +1901,9 @@ def get_conversation_id(user1_id: str, user2_id: str) -> str:
 from routers.phoneme_cards import build_phoneme_cards_router, ensure_phoneme_seed
 from routers.elevenlabs import build_elevenlabs_router
 from routers.admin_leads import build_admin_leads_router
+from routers.crm_common import build_crm_user_dep
+from routers.crm_offers import build_crm_offers_router
+from routers.crm_digest import build_crm_digest_router
 from routers.proposals import build_proposals_router
 from routers.uploads import build_uploads_router
 from routers.testimonials_clients import build_testimonials_clients_router
@@ -1914,7 +1922,10 @@ api_router.include_router(build_level_test_router(db, get_admin_user, emergent_p
 api_router.include_router(build_phoneme_cards_router(db, get_admin_user, build_user_deps.optional_admin))
 api_router.include_router(build_phoneme_recordings_router(db, get_current_user, emergent_put, UPLOADS_DIR))
 api_router.include_router(build_elevenlabs_router(get_admin_user, emergent_put, UPLOADS_DIR))
-api_router.include_router(build_admin_leads_router(db, get_admin_user))
+get_crm_user = build_crm_user_dep(get_current_user)
+api_router.include_router(build_admin_leads_router(db, get_crm_user))
+api_router.include_router(build_crm_offers_router(db, get_crm_user, os.environ['FRONTEND_URL']))
+api_router.include_router(build_crm_digest_router(db, os.environ['FRONTEND_URL']))
 api_router.include_router(build_proposals_router(db, get_admin_user))
 api_router.include_router(build_uploads_router(get_admin_user, emergent_put, emergent_get, guess_mime))
 api_router.include_router(build_testimonials_clients_router(db))

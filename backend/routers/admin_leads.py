@@ -19,13 +19,17 @@ from __future__ import annotations
 
 import logging
 import os
-import smtplib
+import uuid
 from datetime import datetime, timezone
-from email.mime.multipart import MIMEMultipart
-from email.mime.text import MIMEText
 from typing import Any, Callable, Dict, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
+
+from routers.crm_common import (
+    PROSPECT_TYPES, STAGE_LABELS, STAGES, get_scoped_lead, lead_scope, log_activity, mark_action,
+    norm_stage, now_iso, send_html_email,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -125,34 +129,50 @@ def _render(template: str, variables: Dict[str, str]) -> str:
     return out
 
 
-def _wrap_html(body_html: str) -> str:
-    return f"""
-    <html><body style="font-family:-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;background:#f8fafc;padding:20px;">
-      <div style="max-width:560px;margin:0 auto;background:white;border-radius:14px;overflow:hidden;border:1px solid #e2e8f0;">
-        <div style="background:linear-gradient(135deg,#1d4ed8 0%,#2563eb 100%);padding:24px;text-align:center;">
-          <h1 style="color:white;margin:0;font-size:22px;font-weight:900;">VocalFitness</h1>
-        </div>
-        <div style="padding:28px;color:#334155;font-size:15px;line-height:1.65;">{body_html}</div>
-      </div>
-    </body></html>
-    """
-
-
 # --------------------------------------------------------------------------- #
 # Router factory
 # --------------------------------------------------------------------------- #
-def build_admin_leads_router(db, get_admin_user: Callable) -> APIRouter:
-    """
-    Build and return the Admin Leads APIRouter.
+TEMPLATE_LABELS = {"welcome": "Benvenuto onboarding", "followup": "Follow-up dopo 48h", "proposal": "Richiesta proposta su misura"}
+ACTIVITY_KINDS = {"note": "Nota", "call": "Telefonata", "meeting": "Incontro / call video", "whatsapp": "WhatsApp", "email_manual": "Email manuale"}
 
-    ``db`` is the motor database (uses ``db.bookings``).
-    ``get_admin_user`` is the FastAPI dependency that enforces role == "admin".
-    """
+
+class ActivityCreate(BaseModel):
+    type: str = "note"
+    title: str = ""
+    detail: str = ""
+
+
+def _legacy_actions(lead: dict) -> dict:
+    done = dict(lead.get("actions_done") or {})
+    for t in lead.get("touches") or []:
+        key = f"email_{t.get('template')}" if t.get("template") else None
+        if key and key not in done:
+            done[key] = {"at": t.get("at"), "by": t.get("by", "")}
+    return done
+
+
+def build_admin_leads_router(db, get_crm_user: Callable) -> APIRouter:
+    """Lead CRM API. ``get_crm_user`` allows admin + lead_manager (scoped)."""
     router = APIRouter()
+
+    async def _attach_tasks(items: list) -> None:
+        ids = [l["id"] for l in items]
+        tasks = await db.lead_tasks.find({"lead_id": {"$in": ids}, "done": False}, {"_id": 0}).sort("due_at", 1).to_list(5000)
+        by_lead: Dict[str, list] = {}
+        for t in tasks:
+            by_lead.setdefault(t["lead_id"], []).append(t)
+        now = now_iso()
+        for l in items:
+            open_t = by_lead.get(l["id"], [])
+            l["status"] = norm_stage(l.get("status"))
+            l["actions_done"] = _legacy_actions(l)
+            l["open_tasks"] = len(open_t)
+            l["next_task"] = open_t[0] if open_t else None
+            l["overdue"] = bool(open_t and open_t[0].get("due_at") and open_t[0]["due_at"] < now)
 
     @router.get("/admin/leads")
     async def get_admin_leads(
-        admin: dict = Depends(get_admin_user),
+        user: dict = Depends(get_crm_user),
         source: Optional[str] = None,
         englishLevel: Optional[str] = None,
         role: Optional[str] = None,
@@ -160,128 +180,224 @@ def build_admin_leads_router(db, get_admin_user: Callable) -> APIRouter:
         nativeLanguage: Optional[str] = None,
         status: Optional[str] = None,
         search: Optional[str] = None,
-        limit: int = 200,
+        owner: Optional[str] = None,
+        prospect_type: Optional[str] = None,
+        limit: int = 300,
     ):
-        """List bookings (leads) for the admin lead inbox with filters."""
         query: Dict[str, Any] = {}
-        if source:
-            query["source"] = source
-        if englishLevel:
-            query["englishLevel"] = englishLevel
-        if role:
-            query["role"] = role
-        if sector:
-            query["sector"] = sector
-        if nativeLanguage:
-            query["nativeLanguage"] = nativeLanguage
+        for k, v in {"source": source, "englishLevel": englishLevel, "role": role, "sector": sector,
+                     "nativeLanguage": nativeLanguage, "prospect_type": prospect_type}.items():
+            if v:
+                query[k] = v
         if status:
-            query["status"] = status
+            query["status"] = {"$in": [status] + [k for k, v in {"pending": "new", "qualified": "call_scheduled", "closed": "lost"}.items() if v == status]}
+        if owner == "me":
+            query["owner_id"] = user["id"]
+        elif owner == "none":
+            query["owner_id"] = {"$in": [None, ""]}
+        elif owner:
+            query["owner_id"] = owner
+        and_clauses = [query, lead_scope(user)]
         if search:
-            query["$or"] = [
-                {"name":       {"$regex": search, "$options": "i"}},
-                {"email":      {"$regex": search, "$options": "i"}},
-                {"phone":      {"$regex": search, "$options": "i"}},
-                {"motivation": {"$regex": search, "$options": "i"}},
-            ]
-
-        cursor = db.bookings.find(query, {"_id": 0}).sort("created_at", -1).limit(min(limit, 500))
+            rx = {"$regex": search, "$options": "i"}
+            and_clauses.append({"$or": [{"name": rx}, {"email": rx}, {"phone": rx}, {"motivation": rx}, {"company": rx}]})
+        cursor = db.bookings.find({"$and": and_clauses}, {"_id": 0}).sort("created_at", -1).limit(min(limit, 1000))
         items = await cursor.to_list(length=None)
+        await _attach_tasks(items)
         return {"items": items, "count": len(items)}
 
+    @router.get("/admin/leads/{lead_id}")
+    async def get_admin_lead(lead_id: str, user: dict = Depends(get_crm_user)):
+        lead = await get_scoped_lead(db, lead_id, user)
+        await _attach_tasks([lead])
+        return lead
+
     @router.patch("/admin/leads/{lead_id}")
-    async def update_admin_lead(
-        lead_id: str,
-        payload: dict,
-        _admin: dict = Depends(get_admin_user),
-    ):
-        """Update lead status / notes."""
-        allowed = {k: v for k, v in payload.items() if k in {"status", "internal_notes"}}
+    async def update_admin_lead(lead_id: str, payload: dict, user: dict = Depends(get_crm_user)):
+        lead = await get_scoped_lead(db, lead_id, user)
+        allowed = {k: v for k, v in payload.items()
+                   if k in {"status", "internal_notes", "owner_id", "prospect_type", "estimated_value", "lost_reason", "company"}}
         if not allowed:
             raise HTTPException(status_code=400, detail="No valid fields to update")
-        result = await db.bookings.update_one({"id": lead_id}, {"$set": allowed})
-        if result.matched_count == 0:
-            raise HTTPException(status_code=404, detail="Lead not found")
-        doc = await db.bookings.find_one({"id": lead_id}, {"_id": 0})
+        if "status" in allowed and allowed["status"] not in STAGES:
+            raise HTTPException(status_code=400, detail="Fase non valida")
+        if allowed.get("prospect_type") and allowed["prospect_type"] not in PROSPECT_TYPES:
+            raise HTTPException(status_code=400, detail="Tipo prospect non valido")
+        if "owner_id" in allowed:
+            if user.get("role") != "admin" and allowed["owner_id"] not in ("", user["id"]):
+                raise HTTPException(status_code=403, detail="Puoi assegnare i lead solo a te stesso")
+            owner = await db.users.find_one({"id": allowed["owner_id"]}, {"_id": 0, "full_name": 1, "username": 1}) if allowed["owner_id"] else None
+            allowed["owner_name"] = (owner.get("full_name") or owner.get("username")) if owner else ""
+        await db.bookings.update_one({"id": lead_id}, {"$set": allowed})
+        old_stage = norm_stage(lead.get("status"))
+        if "status" in allowed and allowed["status"] != old_stage:
+            await log_activity(db, lead_id, "stage", f"Fase: {STAGE_LABELS[old_stage]} → {STAGE_LABELS[allowed['status']]}", user,
+                               detail=allowed.get("lost_reason", "") if allowed["status"] == "lost" else "")
+        if "owner_id" in allowed and allowed["owner_id"] != lead.get("owner_id", ""):
+            await log_activity(db, lead_id, "assigned", f"Responsabile: {allowed['owner_name'] or 'nessuno'}", user)
+        if "prospect_type" in allowed and allowed["prospect_type"] != lead.get("prospect_type"):
+            await log_activity(db, lead_id, "update", f"Tipo prospect: {allowed['prospect_type']}", user)
+        return await get_admin_lead(lead_id, user)
+
+    @router.get("/admin/leads/{lead_id}/timeline")
+    async def lead_timeline(lead_id: str, user: dict = Depends(get_crm_user)):
+        lead = await get_scoped_lead(db, lead_id, user)
+        items = await db.lead_activities.find({"lead_id": lead_id}, {"_id": 0}).to_list(2000)
+        logged_subjects = {(a.get("meta") or {}).get("subject") for a in items if a["type"] == "email"}
+        for t in lead.get("touches") or []:
+            if t.get("subject") not in logged_subjects:
+                items.append({"id": f"touch-{t.get('at')}", "type": "email", "title": f"Email inviata: {TEMPLATE_LABELS.get(t.get('template'), t.get('template') or 'email')}",
+                              "detail": t.get("subject", ""), "by_name": t.get("by", ""), "at": t.get("at")})
+        created = lead.get("created_at")
+        items.append({"id": "created", "type": "created", "title": f"Lead creato da {lead.get('source') or 'modulo sito'}",
+                      "detail": "", "by_name": "Sistema", "at": created.isoformat() if isinstance(created, datetime) else created})
+        items.sort(key=lambda a: str(a.get("at") or ""), reverse=True)
+        return items
+
+    @router.post("/admin/leads/{lead_id}/activities", status_code=201)
+    async def add_activity(lead_id: str, body: ActivityCreate, user: dict = Depends(get_crm_user)):
+        await get_scoped_lead(db, lead_id, user)
+        if body.type not in ACTIVITY_KINDS:
+            raise HTTPException(status_code=400, detail="Tipo attività non valido")
+        title = body.title.strip() or ACTIVITY_KINDS[body.type]
+        doc = await log_activity(db, lead_id, body.type, title, user, detail=body.detail.strip())
+        if body.type in {"call", "meeting", "whatsapp"}:
+            await mark_action(db, lead_id, body.type, user)
         return doc
 
     @router.post("/admin/leads/{lead_id}/email")
-    async def send_lead_email(
-        lead_id: str,
-        payload: dict,
-        admin: dict = Depends(get_admin_user),
-    ):
-        """Send a templated email to the lead via Zoho SMTP, with variable substitution."""
+    async def send_lead_email(lead_id: str, payload: dict, user: dict = Depends(get_crm_user)):
         template_key   = payload.get("template")
         custom_subject = (payload.get("subject") or "").strip()
-        custom_body    = (payload.get("body") or "").strip()  # optional override
-        lang           = payload.get("language", "en")
+        custom_body    = (payload.get("body") or "").strip()
+        lang           = payload.get("language", "it")
 
-        lead = await db.bookings.find_one({"id": lead_id}, {"_id": 0})
-        if not lead:
-            raise HTTPException(status_code=404, detail="Lead not found")
-
+        lead = await get_scoped_lead(db, lead_id, user)
         if not custom_body and template_key not in _TEMPLATES:
             raise HTTPException(status_code=400, detail="Invalid template key")
 
-        chosen = (
-            _TEMPLATES.get(template_key, {}).get(lang)
-            or _TEMPLATES.get(template_key, {}).get("en")
-            or {}
-        )
-        subject_raw = custom_subject or chosen.get("subject", "VocalFitness")
-        body_raw    = custom_body    or chosen.get("body", "")
-
+        chosen = _TEMPLATES.get(template_key, {}).get(lang) or _TEMPLATES.get(template_key, {}).get("en") or {}
         variables = {
-            "name":           lead.get("name", ""),
-            "englishLevel":   lead.get("englishLevel", "") or "—",
-            "role":           lead.get("role", "") or "—",
-            "sector":         lead.get("sector", "") or "—",
-            "nativeLanguage": lead.get("nativeLanguage", "") or "—",
-            "email":          lead.get("email", ""),
+            "name": lead.get("name", ""), "englishLevel": lead.get("englishLevel", "") or "—",
+            "role": lead.get("role", "") or "—", "sector": lead.get("sector", "") or "—",
+            "nativeLanguage": lead.get("nativeLanguage", "") or "—", "email": lead.get("email", ""),
         }
-        subject_raw = _render(subject_raw, variables)
-        body_raw    = _render(body_raw, variables)
+        subject_raw = _render(custom_subject or chosen.get("subject", "VocalFitness"), variables)
+        body_raw    = _render(custom_body or chosen.get("body", ""), variables)
 
-        # Send via Zoho SMTP
-        smtp_server   = os.environ.get("SMTP_SERVER", "smtp.zoho.eu")
-        smtp_port     = int(os.environ.get("SMTP_PORT", 587))
-        smtp_user     = os.environ.get("SMTP_USER")
-        smtp_password = os.environ.get("SMTP_PASSWORD")
-
-        if not smtp_password:
+        if not os.environ.get("SMTP_PASSWORD"):
             raise HTTPException(status_code=503, detail="SMTP not configured")
-
         try:
-            msg = MIMEMultipart("alternative")
-            msg["Subject"] = subject_raw
-            msg["From"]    = smtp_user
-            msg["To"]      = lead.get("email", "")
-            msg.attach(MIMEText(_wrap_html(body_raw), "html"))
-            with smtplib.SMTP(smtp_server, smtp_port) as srv:
-                srv.starttls()
-                srv.login(smtp_user, smtp_password)
-                srv.send_message(msg)
+            send_html_email(lead.get("email", ""), subject_raw, body_raw)
         except Exception as e:
             logger.error(f"Lead email send failed: {e}")
             raise HTTPException(status_code=500, detail=f"Email send failed: {e}")
 
-        # Log the touch in the lead document
-        touch = {
-            "type":     "email",
-            "template": template_key,
-            "subject":  subject_raw,
-            "language": lang,
-            "by":       admin.get("username", "admin"),
-            "at":       datetime.now(timezone.utc).isoformat(),
-        }
-        await db.bookings.update_one(
-            {"id": lead_id},
-            {
-                "$push": {"touches": touch},
-                "$set":  {"last_contacted_at": touch["at"], "status": "contacted"},
-            },
-        )
-
+        touch = {"type": "email", "template": template_key, "subject": subject_raw, "language": lang,
+                 "by": user.get("full_name") or user.get("username", "admin"), "at": now_iso()}
+        update: Dict[str, Any] = {"$push": {"touches": touch}, "$set": {"last_contacted_at": touch["at"]}}
+        if norm_stage(lead.get("status")) == "new":
+            update["$set"]["status"] = "contacted"
+        await db.bookings.update_one({"id": lead_id}, update)
+        await mark_action(db, lead_id, f"email_{template_key or 'custom'}", user)
+        await log_activity(db, lead_id, "email", f"Email inviata: {TEMPLATE_LABELS.get(template_key, 'personalizzata')}", user,
+                           detail=subject_raw, meta={"subject": subject_raw, "template": template_key})
         return {"sent": True, "subject": subject_raw, "to": lead.get("email", "")}
 
+    # ---- TASKS / NEXT ACTIONS ---- #
+    @router.get("/admin/leads/{lead_id}/tasks")
+    async def list_tasks(lead_id: str, user: dict = Depends(get_crm_user)):
+        await get_scoped_lead(db, lead_id, user)
+        return await db.lead_tasks.find({"lead_id": lead_id}, {"_id": 0}).sort([("done", 1), ("due_at", 1)]).to_list(500)
+
+    @router.post("/admin/leads/{lead_id}/tasks", status_code=201)
+    async def create_task(lead_id: str, payload: dict, user: dict = Depends(get_crm_user)):
+        lead = await get_scoped_lead(db, lead_id, user)
+        title = (payload.get("title") or "").strip()
+        if not title:
+            raise HTTPException(status_code=400, detail="Titolo obbligatorio")
+        assignee_id = payload.get("assignee_id") or lead.get("owner_id") or user["id"]
+        assignee = await db.users.find_one({"id": assignee_id}, {"_id": 0, "full_name": 1, "username": 1}) or {}
+        doc = {
+            "id": str(uuid.uuid4()), "lead_id": lead_id, "lead_name": lead.get("name", ""),
+            "title": title, "due_at": payload.get("due_at") or "", "assignee_id": assignee_id,
+            "assignee_name": assignee.get("full_name") or assignee.get("username", ""),
+            "done": False, "done_at": None, "created_by": user.get("full_name") or user.get("username"), "created_at": now_iso(),
+        }
+        await db.lead_tasks.insert_one(doc)
+        doc.pop("_id", None)
+        await log_activity(db, lead_id, "task", f"Prossima azione: {title}", user,
+                           detail=f"Scadenza {doc['due_at'][:16].replace('T', ' ')}" if doc["due_at"] else "")
+        return doc
+
+    @router.patch("/admin/lead-tasks/{task_id}")
+    async def update_task(task_id: str, payload: dict, user: dict = Depends(get_crm_user)):
+        task = await db.lead_tasks.find_one({"id": task_id}, {"_id": 0})
+        if not task:
+            raise HTTPException(status_code=404, detail="Attività non trovata")
+        await get_scoped_lead(db, task["lead_id"], user)
+        patch = {k: v for k, v in payload.items() if k in {"title", "due_at", "done", "assignee_id"}}
+        if "done" in patch:
+            patch["done_at"] = now_iso() if patch["done"] else None
+        await db.lead_tasks.update_one({"id": task_id}, {"$set": patch})
+        if patch.get("done") and not task.get("done"):
+            await log_activity(db, task["lead_id"], "task_done", f"Completata: {task['title']}", user)
+        return await db.lead_tasks.find_one({"id": task_id}, {"_id": 0})
+
+    @router.delete("/admin/lead-tasks/{task_id}")
+    async def delete_task(task_id: str, user: dict = Depends(get_crm_user)):
+        task = await db.lead_tasks.find_one({"id": task_id}, {"_id": 0})
+        if not task:
+            raise HTTPException(status_code=404, detail="Attività non trovata")
+        await get_scoped_lead(db, task["lead_id"], user)
+        await db.lead_tasks.delete_one({"id": task_id})
+        return {"ok": True}
+
+    @router.get("/admin/lead-tasks")
+    async def my_tasks(user: dict = Depends(get_crm_user), scope: str = "mine"):
+        q: Dict[str, Any] = {"done": False}
+        if scope == "mine" or user.get("role") != "admin":
+            q["assignee_id"] = user["id"]
+        return await db.lead_tasks.find(q, {"_id": 0}).sort("due_at", 1).to_list(500)
+
+    # ---- TEAM & STATS ---- #
+    @router.get("/admin/crm/team")
+    async def crm_team(user: dict = Depends(get_crm_user)):
+        return await db.users.find({"role": {"$in": ["admin", "lead_manager"]}},
+                                   {"_id": 0, "id": 1, "full_name": 1, "username": 1, "role": 1, "email": 1}).to_list(100)
+
+    @router.get("/admin/crm/stats")
+    async def crm_stats(user: dict = Depends(get_crm_user)):
+        leads = await db.bookings.find(lead_scope(user), {"_id": 0, "status": 1, "estimated_value": 1}).to_list(5000)
+        by_stage = {s: 0 for s in STAGES}
+        value = 0.0
+        for l in leads:
+            st = norm_stage(l.get("status"))
+            by_stage[st] += 1
+            if st not in {"won", "lost"}:
+                try:
+                    value += float(l.get("estimated_value") or 0)
+                except (TypeError, ValueError):
+                    pass
+        tq: Dict[str, Any] = {"done": False}
+        if user.get("role") != "admin":
+            tq["assignee_id"] = user["id"]
+        open_tasks = await db.lead_tasks.find(tq, {"_id": 0, "due_at": 1}).to_list(5000)
+        now = now_iso()
+        today_end = datetime.now(timezone.utc).replace(hour=23, minute=59, second=59).isoformat()
+        return {
+            "by_stage": by_stage, "total": len(leads), "pipeline_value": round(value, 2),
+            "tasks_overdue": sum(1 for t in open_tasks if t.get("due_at") and t["due_at"] < now),
+            "tasks_today": sum(1 for t in open_tasks if t.get("due_at") and now <= t["due_at"] <= today_end),
+            "offers_sent": await db.offers.count_documents({"status": {"$in": ["sent", "viewed"]}}),
+            "offers_accepted": await db.offers.count_documents({"status": "accepted"}),
+        }
+
     return router
+
+
+async def migrate_lead_stages(db) -> None:
+    for old, new in {"pending": "new", "qualified": "call_scheduled", "closed": "lost"}.items():
+        await db.bookings.update_many({"status": old}, {"$set": {"status": new}})
+    await db.lead_activities.create_index("lead_id")
+    await db.lead_tasks.create_index([("assignee_id", 1), ("done", 1)])

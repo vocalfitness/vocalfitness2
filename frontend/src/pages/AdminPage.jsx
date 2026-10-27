@@ -15,7 +15,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { RichTextEditor, sanitizeRichHtml } from '../components/RichTextEditor';
 import { EmailPreviewModal } from '../components/EmailPreviewModal';
 import { ElevenLabsStudio } from '../components/ElevenLabsStudio';
-import { AdminLeadsTab } from './admin/AdminLeadsTab';
+import { LeadsCrm } from './admin/crm/LeadsCrm';
 import { AdminDatabaseTab } from './admin/AdminDatabaseTab';
 import { AdminPopupsTab } from './admin/AdminPopupsTab';
 import { AdminFoldersTab } from './admin/AdminFoldersTab';
@@ -48,7 +48,7 @@ const AdminPage = () => {
     conversations, chatMessages, chatUser, newMessage, newMessageHtml,
     showEmailPreview, msgType, msgMediaUrl, msgTaskDesc, msgTaskDue, msgFileName,
     thumbnailUploading, regeneratingThumbs, regeneratingThumbId,
-    crmSections, msgResource, groups, broadcast, focusGroupId,
+    crmSections, msgResource, groups, broadcast, focusGroupId, focusLeadId,
     // Setters
     setActiveTab, setShowModal, setEditItem, setFormData,
     setLeadFilters, setSelectedLead,
@@ -136,7 +136,7 @@ const AdminPage = () => {
             <Send className="w-4 h-4 mr-2" /> {language === 'it' ? 'Messaggi' : 'Messages'}
           </Button>
           <Button onClick={() => { setActiveTab('leads'); fetchLeads(); }} className={activeTab === 'leads' ? 'bg-blue-600' : 'bg-slate-700 hover:bg-slate-600'} data-testid="tab-leads">
-            <Inbox className="w-4 h-4 mr-2" /> {language === 'it' ? 'Lead Inbox' : 'Lead Inbox'}{leads.length ? ` (${leads.length})` : ''}
+            <Inbox className="w-4 h-4 mr-2" /> CRM Lead{leads.length ? ` (${leads.length})` : ''}
           </Button>
           <Button onClick={() => setActiveTab('audio-studio')} className={activeTab === 'audio-studio' ? 'bg-gradient-to-r from-fuchsia-500 to-amber-500' : 'bg-slate-700 hover:bg-slate-600'} data-testid="tab-audio-studio">
             <AudioLines className="w-4 h-4 mr-2" /> Voice Lab
@@ -304,19 +304,12 @@ const AdminPage = () => {
         )}
 
         {activeTab === 'leads' && (
-          <AdminLeadsTab
-            language={language}
-            leads={leads}
-            leadsLoading={leadsLoading}
-            leadFilters={leadFilters}
-            setLeadFilters={setLeadFilters}
-            selectedLead={selectedLead}
-            setSelectedLead={setSelectedLead}
-            fetchLeads={fetchLeads}
-            updateLead={updateLead}
+          <LeadsCrm
             backendUrl={backendUrl}
             token={token}
             showToast={showToast}
+            currentUser={user}
+            focusLeadId={focusLeadId}
           />
         )}
 

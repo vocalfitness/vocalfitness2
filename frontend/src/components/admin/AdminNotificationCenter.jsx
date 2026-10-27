@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { Bell, MessageSquare, Inbox, X, BellRing, CheckCheck } from 'lucide-react';
+import { Bell, MessageSquare, Inbox, X, BellRing, CheckCheck, CalendarClock, FileText } from 'lucide-react';
 import { Toaster, toast } from 'sonner';
 import { useAuth } from '../../context/AuthContext';
 import { BACKEND_URL } from '../../lib/backend';
@@ -53,6 +53,11 @@ const useAdminNotifications = (token, enabled) => {
             action: { label: 'Vedi', onClick: () => navigate('/admin?tab=leads') },
           });
           desktopNotify(`Nuovo lead: ${l.name || l.email}`, l.source || 'Modulo sito');
+        });
+        const knownEv = new Set((p.offer_events || []).map((e) => e.id));
+        (d.offer_events || []).filter((e) => !knownEv.has(e.id)).forEach((e) => {
+          toast(e.title, { action: { label: 'Apri', onClick: () => navigate(`/admin?tab=leads&lead=${e.lead_id}`) } });
+          desktopNotify('Offerta', e.title);
         });
       }
       prev.current = d;
@@ -117,6 +122,17 @@ const LeadRow = ({ l, onOpen }) => (
   </button>
 );
 
+const TONES = { violet: 'bg-violet-500/15 text-violet-300', rose: 'bg-rose-500/15 text-rose-300', amber: 'bg-amber-500/15 text-amber-300' };
+const SimpleRow = ({ icon: Icon, tone, title, sub, onOpen, testId }) => (
+  <button onClick={onOpen} className="w-full text-left px-4 py-3 hover:bg-white/5 transition-colors flex gap-3" data-testid={testId}>
+    <span className={`mt-0.5 w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${TONES[tone]}`}><Icon className="w-4 h-4" /></span>
+    <span className="flex-1 min-w-0">
+      <span className="block text-white text-sm font-medium truncate">{title}</span>
+      <span className="block text-xs text-slate-400 truncate mt-0.5">{sub}</span>
+    </span>
+  </button>
+);
+
 const NotificationPanel = ({ data, onClose, onNavigate, onLeadsSeen }) => {
   const [perm, setPerm] = useState(typeof Notification !== 'undefined' ? Notification.permission : 'unsupported');
   const askPermission = async () => setPerm(await Notification.requestPermission());
@@ -145,7 +161,23 @@ const NotificationPanel = ({ data, onClose, onNavigate, onLeadsSeen }) => {
                 <CheckCheck className="w-3 h-3" /> Segna come visti
               </button>
             </div>
-            {data.new_leads.map((l) => <LeadRow key={l.id} l={l} onOpen={() => onNavigate('/admin?tab=leads')} />)}
+            {data.new_leads.map((l) => <LeadRow key={l.id} l={l} onOpen={() => onNavigate(`/admin?tab=leads&lead=${l.id}`)} />)}
+          </div>
+        )}
+        {data?.offer_events?.length > 0 && (
+          <div className="border-t border-white/5">
+            <p className="px-4 pt-3 pb-1 text-[11px] uppercase tracking-widest text-slate-500">Offerte</p>
+            {data.offer_events.map((e) => (
+              <SimpleRow key={e.id} icon={FileText} tone="violet" title={e.title} sub={timeAgo(e.at)} testId={`notif-offer-${e.id}`} onOpen={() => onNavigate(`/admin?tab=leads&lead=${e.lead_id}`)} />
+            ))}
+          </div>
+        )}
+        {data?.tasks_due?.length > 0 && (
+          <div className="border-t border-white/5">
+            <p className="px-4 pt-3 pb-1 text-[11px] uppercase tracking-widest text-slate-500">Attività da fare oggi / in ritardo · {data.tasks_due_count}</p>
+            {data.tasks_due.map((t) => (
+              <SimpleRow key={t.id} icon={CalendarClock} tone={new Date(t.due_at) < new Date() ? 'rose' : 'amber'} title={t.title} sub={`${t.lead_name} · ${new Date(t.due_at).toLocaleString('it-IT', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}`} testId={`notif-task-${t.id}`} onOpen={() => onNavigate(`/admin?tab=leads&lead=${t.lead_id}`)} />
+            ))}
           </div>
         )}
       </div>

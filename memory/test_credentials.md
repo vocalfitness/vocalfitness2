@@ -56,3 +56,6 @@ If admin login stops working in production:
 - **Accesso**: tabella lead `mes_leads` (view + download CSV). Gate a password singola, confronto a tempo costante (hmac.compare_digest). Nessun account utente.
 - **Endpoint**: `POST /api/mes/admin/leads` body `{"password":"..."}` → `{count, leads[]}`
 - NB in PRODUZIONE: impostare `MES_ADMIN_PASSWORD` tra le env vars di produzione (altrimenti l'accesso è disabilitato: se la env non è impostata, l'endpoint risponde 401).
+
+## Gestore lead (CRM) — test
+- username: `test_leadmanager` / password: `LeadMgr2026!` · role `lead_manager` · accesso solo a `/crm` (lead assegnati a lui + non assegnati). Nessuna email (evita invii reali).

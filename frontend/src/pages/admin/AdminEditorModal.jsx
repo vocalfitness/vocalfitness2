@@ -566,6 +566,7 @@ export const AdminEditorModal = ({
                   <option value="lead">📝 Lead</option>
                   <option value="client">👤 {language === 'it' ? 'Cliente' : 'Client'}</option>
                   <option value="collaborator">🤝 {language === 'it' ? 'Collaboratore' : 'Collaborator'}</option>
+                  <option value="lead_manager">📇 {language === 'it' ? 'Gestore lead (solo CRM)' : 'Lead manager (CRM only)'}</option>
                   <option value="editor">✏️ Editor</option>
                   <option value="manager">📊 Manager</option>
                   <option value="admin">🔐 Admin</option>

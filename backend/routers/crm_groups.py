@@ -372,13 +372,26 @@ def build_crm_groups_router(
                 new_leads.append({**b, "created_at": created.isoformat()})
         new_leads.sort(key=lambda b: b["created_at"], reverse=True)
 
+        end_today = datetime.now(timezone.utc).replace(hour=23, minute=59, second=59).isoformat()
+        tasks_due = await db.lead_tasks.find(
+            {"done": False, "due_at": {"$ne": "", "$lte": end_today}, "assignee_id": {"$in": [admin_id, "", None]}},
+            {"_id": 0, "id": 1, "lead_id": 1, "lead_name": 1, "title": 1, "due_at": 1},
+        ).sort("due_at", 1).to_list(50)
+        offer_events = await db.lead_activities.find(
+            {"type": {"$in": ["offer_viewed", "offer_accepted", "offer_declined"]}, "at": {"$gt": seen_at.isoformat()}},
+            {"_id": 0, "id": 1, "lead_id": 1, "type": 1, "title": 1, "at": 1},
+        ).sort("at", -1).to_list(20)
+
         unread = sum(c["count"] for c in conversations)
         return {
             "unread_messages": unread,
             "conversations": conversations[:8],
             "new_leads_count": len(new_leads),
             "new_leads": new_leads[:6],
-            "total": unread + len(new_leads),
+            "tasks_due_count": len(tasks_due),
+            "tasks_due": tasks_due[:6],
+            "offer_events": offer_events[:6],
+            "total": unread + len(new_leads) + len(tasks_due) + len(offer_events),
         }
 
     @router.post("/admin/notifications/leads-seen")

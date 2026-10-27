@@ -56,7 +56,7 @@ class ContactFormResponse(BaseModel):
     message: str = ""
     discount: str = ""
     language: str = "en"
-    status: str = "pending"
+    status: str = "new"
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     email_sent: bool = False
 
@@ -93,7 +93,7 @@ class BookingFormResponse(BaseModel):
     message: str = ""
     type: str = "booking"
     language: str = "en"
-    status: str = "pending"
+    status: str = "new"
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     email_sent: bool = False
     role: str = ""

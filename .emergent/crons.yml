@@ -1,0 +1,9 @@
+crons:
+  - name: crm-daily-digest
+    description: "Ogni mattina alle 8 invia al team CRM le attività in scadenza, i nuovi lead e le risposte alle offerte"
+    cron: "0 8 * * *"
+    timezone: "Europe/Rome"
+    endpoint: "{{BASE_URL}}/api/cron/crm-digest"
+    method: POST
+    # Cron endpoints must ack 2xx immediately; enqueue/background the actual work.
+    enabled: true
