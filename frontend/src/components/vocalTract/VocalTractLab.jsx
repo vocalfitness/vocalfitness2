@@ -69,7 +69,7 @@ export const VocalTractLab = ({ phonemeId, phonemeIpa = '', examples = [], cardA
     return base ? dialectSymbol(base, dialect) : null;
   }, [phonemeIpa, dialect]);
   const info = target ? PHONES[target] : null;
-  const posture = target ? postureOf(target) : null;
+  const posture = useMemo(() => (target ? postureOf(target) : null), [target]);
 
   const { send } = pt;
   const setPosture = useCallback((withVoice = false) => {

@@ -124,3 +124,12 @@
 - Collezione `email_templates` (seed: welcome, followup, proposal in italiano). `GET/POST/PUT/DELETE /api/admin/email-templates` (modifica solo admin). `POST /admin/leads/{id}/email/preview` → oggetto/testo con variabili ({{name}} {{englishLevel}} {{role}} {{sector}} {{company}} {{email}}). Invio con oggetto/testo modificati solo per quel lead; `actions_done.email_<key>` con `label`.
 - UI tab Email: anteprima di ogni template, "Anteprima e invia" (EmailComposeDialog), "Email libera", "Gestisci template" (EmailTemplatesDialog).
 - Responsabili: ora anche ruolo `collaborator` (accesso CRM `/crm` limitato ai SOLI lead assegnati a lui; bottone "I miei lead" nell'Area Clienti). `lead_manager` = assegnati + non assegnati. Suggerimento nel drawer se non ci sono altri membri del team.
+
+
+## 2026-06 — Vocal Tract Lab v2 (Pink Trombone) stabilizzato
+- Audio: AudioContext avviato/ripreso dentro il click (Pronuncia/tocco), verificato state=running
+- Rimossa splash 'about' del Pink Trombone all'avvio: la postura del fonema è subito visibile
+- Fix loop infinito di riposizionamento (set-state silenziosi, posture memoizzata), Stop/Ripeti corretti
+- Postura di reset completa (lingua neutra + tenseness) anche per le consonanti
+- vt-bridge.js usa i globali del motore via window (lint ok)
+- Test: iteration_49 + verifica manuale post-fix

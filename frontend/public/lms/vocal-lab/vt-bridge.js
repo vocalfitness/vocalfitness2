@@ -72,14 +72,18 @@
     out.c = Object.keys(idx).map(function (k) { return [Number(k), lerp(idx[k][0], idx[k][1], t)]; });
     return out;
   }
-  function stopSeq() { if (VT.raf) W.cancelAnimationFrame(VT.raf); VT.raf = 0; VT.seq = null; }
-  function playSeq(steps, transition, release) {
+  function stopSeq() {
+    if (VT.raf) W.cancelAnimationFrame(VT.raf);
+    if (VT.seq === 'loud') W.parent.postMessage({ type: 'pt:seq-end' }, '*');
+    VT.raf = 0; VT.seq = null;
+  }
+  function playSeq(steps, transition, release, silent) {
     stopSeq();
     if (!steps || !steps.length) return;
     var tr = transition || 60, t0 = W.performance.now(), from = VT.cur, bounds = [], acc = 0;
     steps.forEach(function (s) { acc += s.dur; bounds.push(acc); });
     resumeAudio();
-    VT.seq = true;
+    VT.seq = silent ? 'silent' : 'loud';
     var lastK = -1;
     function frame(now) {
       var el = now - t0, k = 0;
@@ -87,13 +91,13 @@
       if (k >= steps.length) {
         applyState(steps[steps.length - 1].state);
         if (release) applyState({ c: [], voice: false, velum: null });
-        W.parent.postMessage({ type: 'pt:seq-end' }, '*');
+        if (!silent) W.parent.postMessage({ type: 'pt:seq-end' }, '*');
         VT.raf = 0; VT.seq = null; return;
       }
       var start = k ? bounds[k - 1] : 0, prev = k ? steps[k - 1].state : from;
       var t = Math.min(1, (el - start) / Math.max(1, Math.min(tr, steps[k].dur)));
       applyState(mix(prev, steps[k].state, t));
-      if (k !== lastK) { lastK = k; W.parent.postMessage({ type: 'pt:seq-step', index: k }, '*'); }
+      if (k !== lastK && !silent) { lastK = k; W.parent.postMessage({ type: 'pt:seq-step', index: k }, '*'); }
       VT.raf = W.requestAnimationFrame(frame);
     }
     VT.raf = W.requestAnimationFrame(frame);
@@ -104,7 +108,7 @@
     try {
       if (d.type === 'pt:set-state') {
         stopSeq();
-        if (d.transition) playSeq([{ state: d.state, dur: d.transition }], d.transition); else applyState(d.state);
+        if (d.transition) playSeq([{ state: d.state, dur: d.transition }], d.transition, false, true); else applyState(d.state);
       } else if (d.type === 'pt:play') playSeq(d.steps, d.transition, d.release);
       else if (d.type === 'pt:stop') stopSeq();
       else if (d.type === 'pt:clear') { stopSeq(); applyState({ c: [], velum: null }); }
@@ -118,11 +122,11 @@
         ti: TractUI.tongueIndex, td: TractUI.tongueDiameter, velum: Tract.velumTarget,
         frequency: Glottis.UIFrequency, tenseness: Glottis.UITenseness, intensity: Glottis.intensity,
         voice: W.alwaysVoice, audio: AudioSystem.audioContext ? AudioSystem.audioContext.state : 'none',
-        c: (VT.cur && VT.cur.c) || [], playing: !!VT.seq } }, '*');
+        c: (VT.cur && VT.cur.c) || [], playing: VT.seq === 'loud' } }, '*');
     } catch (_) {}
   }, 100);
 
   W.requestAnimationFrame(function () {
-    try { W.parent.postMessage({ type: 'pt:ready', v: 2 }, '*'); } catch (_) {}
+    try { UI.inAboutScreen = false; W.parent.postMessage({ type: 'pt:ready', v: 2 }, '*'); } catch (_) {}
   });
 })(window);

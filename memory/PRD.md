@@ -2839,3 +2839,12 @@ backend/
   * LAW_US B2 · BIRD_US B2 ROTICA (F3 1638) · CAT_US B2 (78.8) — RIREGISTRATA dal Prof. (vecchia F1=368 anomala risolta → F1 704 aperta). Gus TTS scartato (B1, F2 arretrata).
 - File Daniel: LAW_RP_daniel_1784754013 / BIRD_RP_daniel_1784754013 / TRAP_RP_daniel_1784754013 in uploads/leveltest.
   Vecchie clip RP del Prof. restano su disco (solo URL ripuntati).
+
+
+## 2026-06 — Vocal Tract Lab v2 (Pink Trombone) stabilizzato
+- Audio: AudioContext avviato/ripreso dentro il click (Pronuncia/tocco), verificato state=running
+- Rimossa splash 'about' del Pink Trombone all'avvio: la postura del fonema è subito visibile
+- Fix loop infinito di riposizionamento (set-state silenziosi, posture memoizzata), Stop/Ripeti corretti
+- Postura di reset completa (lingua neutra + tenseness) anche per le consonanti
+- vt-bridge.js usa i globali del motore via window (lint ok)
+- Test: iteration_49 + verifica manuale post-fix

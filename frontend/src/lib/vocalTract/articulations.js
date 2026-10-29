@@ -71,8 +71,8 @@ export const toSteps = (phones, { rate = 1, f0 = 120 } = {}) => {
 export const postureOf = (sym) => {
   const p = PHONES[sym];
   if (!p) return null;
-  if (p.kind === 'd') return p.fromS || PHONES[p.from].s;
-  return p.s;
+  const s = p.kind === 'd' ? (p.fromS || PHONES[p.from].s) : p.s;
+  return { ti: 20, td: 2.9, tenseness: 0.6, ...s };
 };
 
 export const isGlide = (sym) => PHONES[sym]?.kind === 'd';

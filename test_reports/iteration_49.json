@@ -1,0 +1,38 @@
+{
+  "summary": "Frontend-only test of Vocal Tract Lab (Pink Trombone v2 bridge) on /lms/phoneme/:id. Tested u-foot (anon) plus 15+ premium cards as admin (token injected via /api/auth/login → localStorage vf_token). Working: the iframe loads, vt-ready shows 'Modello pronto', vt-target shows the right IPA (with dialect mapping, e.g. i-fleece in AmE shows /i/). The tract really auto-positions per card: the engine state changes for vowels, stops, fricatives, nasals and approximants (e.g. iː ti28.5/td2.2 no touches; p touch [41,0.3]; s [36,0.52]; k/ŋ [22,0.3] with ŋ/m velum 0.4; ʃ [34,0.6]+[41,1.2]; r [33,1]+[41,1.25]). vt-bridge.js works after the W.* refactor and throws no errors. Pronuncia starts the engine (AudioSystem.started → true, inAboutScreen → false, voice is on during the sequence and off afterwards). Controls sliders change TractUI, constrictions, velum, Glottis frequency and tenseness; the voice toggle flips alwaysVoice. The Words tab animates phone highlights. In Mimic, the fake mic started and showed F0/F1/F2 without crashing. The dialect switch u-goose /uː/→/u/ updates the target and posture. CRITICAL BUG: there is an endless re-posture loop while idle (details below).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "VocalTractLab (usePinkTrombone + posture effect)", "issue": "Endless loop while idle. The pt.playing effect calls setPosture → pt:set-state with transition 260 → the bridge's playSeq posts pt:seq-step (setPlaying(true)) and pt:seq-end (setPlaying(false)) → the effect fires again. Measured: 16 set-state, 17 seq-step and 16 seq-end in 5 s on an idle page. Effects: (a) the 'Stop' button (vt-stop) stays visible on the Words tab and flickers, and 'Ripeti' (vt-replay) never shows; (b) the word timeline highlight jumps back to phone 0 after the word ends ([0,1,1,2,0,0,0,0,-1,0,...]); (c) tongueIndex/diameter are rewritten about every 300 ms, so the user's manual drags on the tract are probably undone. A Controls set-state (no transition) calls stopSeq with no seq-end, so playing then stays stuck true. Fix: don't emit seq-step/seq-end for pt:set-state transitions in vt-bridge (e.g. a 'silent' flag in playSeq), or only call setPlaying for pt:play sequences.", "selector": "[data-testid=vt-stop], [data-testid=vt-replay], [data-testid=vt-timeline]", "priority": "HIGH"},
+      {"component": "VocalTractLab reset / post-sequence posture", "issue": "Consonant postures have no ti/td, so 'Rimetti in posizione' and the return after playback leave the tongue wherever the last word or slider put it. p-pen after 'PEN': ti 25.2/td 2.95 instead of 12.9/2.43. m-man after Controls and reset: ti 25.6/td 3.21 stays. Tenseness (0.8) is not reset either. Postures should include a default ti/td and tenseness.", "selector": "[data-testid=vt-reset-posture]", "priority": "MEDIUM"},
+      {"component": "Pink Trombone iframe splash", "issue": "On load the original 'Pink Trombone – bare-handed speech synthesis' about-screen covers the tract (UI.inAboutScreen=true) until the first Pronuncia or Controls gesture. The positioned posture is invisible even though the copy says 'Il tratto si è già posizionato'. Set UI.inAboutScreen=false on pt:ready (drawing does not need audio).", "selector": "[data-testid=vt-iframe]", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [
+      {"flow": "Words tab free input", "issue": "vt-word-input only accepts lexicon/card words. E.g. 'hello' leaves vt-word-play disabled with no message explaining why.", "affected_selectors": ["[data-testid=vt-word-input]", "[data-testid=vt-word-play]"]}
+    ],
+    "design_issues": [
+      {"screen": "PhonemeCardPage", "issues": ["Pre-existing React warning: nested <button> (AudioPlayButton inside phoneme-word-N button) causes a hydration warning", "Test-data pollution: e-dress card audio points to https://example.com/TEST_*.mp3 (CORS errors, broken audio). u-foot AmE isolated audio = /api/uploads/manual/TEST_iter29_assoc_*.mp3, which is the reference voice the 'Steve' button plays"]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "HIGH: Break the posture↔playing loop (bridge: don't post seq-step/seq-end for set-state transitions; or React: only update playing for pt:play)",
+    "Give consonant postures default ti/td (and tenseness) so reset and post-playback restore the tongue",
+    "Hide the Pink Trombone about-screen on ready so the auto-posture is visible before any gesture",
+    "Add feedback when a typed word is not in the lexicon",
+    "Clean TEST_ audio URLs from e-dress (example.com) and u-foot (TEST_iter29) cards in the DB"
+  ],
+  "critical_code_review_comments": [
+    "VocalTractLab.jsx line 82: the effect depends on pt.playing, but setPosture itself causes playing changes through seq events. This is the loop",
+    "vt-audio-hint could not be verified: headless Chromium allows autoplay, so the audioContext was 'running' at load, and a forced suspend() did not stick. Check it manually in a real browser",
+    "ensureAudio sets AudioSystem.started and calls startSound inside the parent click. Works with a same-origin iframe"
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A", "frontend": "80%"},
+  "test_credentials": "admin / VocalFitness2026! (from /app/memory/test_credentials.md; the review request's 'Administrator / VocalTest2026!' is wrong). Premium cards need the admin token in localStorage vf_token",
+  "seed_data_creation": "none",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Only u-foot is free; get the other card ids from GET /api/phonemes. Detect the loop by counting pt:seq-step/pt:set-state messages over 5 s while idle (should be 0 after the fix). Engine state is read via iframe contentWindow.TractUI/UI.touchesWithMouse(virtual)/Tract.velumTarget/Glottis.",
+  "rca of the issue": "Posture loop: ready → setPosture → postMessage pt:set-state{transition:260} → bridge playSeq posts pt:seq-step (React setPlaying(true)) → after 260 ms pt:seq-end (setPlaying(false)) → useEffect([pt.playing]) sees !playing → setPosture again → repeats forever, about 3 times per second."
+}
