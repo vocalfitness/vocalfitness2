@@ -1,0 +1,42 @@
+{
+  "summary": "Tested Samuel x VocalFitness Vocal Lab end-to-end. Backend: 15/16 passed (tts GA/RP mp3 + Mongo cache, transcribe word timestamps, g2p allowed-IPA filter, 422 validation). Frontend on /lms/vocal-lab and /lms/phoneme/u-foot (desktop 1920 + mobile 390). Chromium had a fake mic, so mic flows were exercised too. Working: the ONNX model loads and shows 'Modello pronto'; the <pink-trombone> element is mounted and its #buttonsUI is display:none; the 4 Steve clips go through the loading/IPA status overlay and the imitation plays by itself (play/Stop toggles); the transcript label shows; the scrub slider changes the time and the tongue AudioParams; the speed slider works; play-original works; downloads work (webm for the last clip, zip for all, audio and video); TTS goes through tts→imitate→transcript; in VF mode playback follows the canonical articulation time-aligned to the clip; the spectrogram and IPA timeline show, with ipa-current following the scrub; the trajectories chart has 8 lanes; the trapezoid vowels pose the tract (ʊ=14/2.5, iː=29/2.1, ɑː=14/3.4); dragging on the svg morphs the tract; the live dot follows the current frame (it is missing on frames where no formant was found, which is expected); trap-mic toggles; the manual/voice/wobble toggles work (interactive=true, wobble param ~1); the phonetic builder (word chips, phone chips, undo, play) switches to VF mode and plays; mic-live and mic-record produce a 'Microfono' clip; compare-record gives a score badge (42/100 with the fake mic); the card shows the compact lab with target /ʊ/, the trapezoid target is highlighted, and the open-full-vocal-lab link works. No page errors.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/vocal-lab/tts", "issue": "Whitespace-only text ('   ') passes min_length, is stripped to '' and sent to OpenAI, which returns 502. The ingress also replaces the body with an HTML page. Should return 422/400. Same pattern for /g2p."},
+      {"endpoint": "POST /api/vocal-lab/g2p", "issue": "IPA quality: gpt-4o-mini transcribed GA 'foot' as f,u,t instead of f,ʊ,t (text 'Look at your foot.'). This is wrong on the flagship /ʊ/ card and the result is cached forever in db.vocal_lab_g2p, so the wrong IPA keeps showing in the timeline and in the VF articulation. Consider a lexicon override from lib/vocalTract/lexicon for known words, a stronger model, and/or a cache version bump."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "SamuelLab/TractStage (mobile)", "issue": "On a 390px viewport the tract is not scaled: [data-testid=samuel-tract] is 600x600 and document scrollWidth is 633, so the page scrolls horizontally. Cause: the single-column grid in SamuelLab has no min-w-0/grid-cols-1, so the column grows to the 600px host's min-content. The wrapRef width is then 600 and scale stays 1. Fix: add 'grid-cols-1 min-w-0' to the grid, or 'min-w-0' to the order-1/order-2 children.", "selector": "[data-testid=samuel-tract]", "priority": "HIGH"},
+      {"component": "SamuelLab onReady auto-pose (phoneme card)", "issue": "The tract is not posed to the card phoneme on page load. AudioContext is 'suspended' until a user gesture, so eng.pose()'s setTargetAtTime never runs: tongue stays at 12.9/2.43 instead of /ʊ/ 14/2.5. It only takes effect after the user clicks something. Fix: also set param.value directly when ctx.state!=='running', or re-apply pose on the first resume/gesture.", "selector": "pink-trombone", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [
+      {"flow": "Steve clip labels", "issue": "steveClipsOf labels audio.examples[i] with the word examples[i], but the u-foot example audios are sentences: the 'FOOT' clip says 'Put the book down', 'BOOK' says 'Look at your foot', 'PUT' says 'Could you push'. The labels don't match the audio. The AmE isolated clip is TEST_ pollution (Whisper hears 'you'), already known.", "affected_selectors": ["[data-testid=clip-1]", "[data-testid=clip-2]", "[data-testid=clip-3]", "[data-testid=compare-ref-1]"]}
+    ],
+    "design_issues": [
+      {"screen": "Vocal lab mobile", "issues": ["Horizontal overflow caused by the 600px tract (see ui_bugs)"]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_vocal_lab_samuel.py", "/app/test_reports/pytest/pytest_vocal_lab_samuel.xml"],
+  "action_items": [
+    "Fix mobile layout: add min-w-0 / grid-cols-1 so the TractStage ResizeObserver can scale the 600px tract",
+    "Auto-pose the card phoneme even while AudioContext is suspended (set AudioParam.value directly or re-pose on first resume)",
+    "Reject whitespace-only text in /vocal-lab/tts and /g2p with 422 (strip before validating)",
+    "Improve g2p accuracy (foot→fʊt): prefer the local lexicon for known words, bump the cache key, maybe use a stronger model",
+    "Steve clip labels: use the sentence text (or the file name) for example audios instead of the word examples[i]"
+  ],
+  "critical_code_review_comments": [
+    "useSamuelLab.scrubTo during a capture-recording playback cancels speak, but stopRecording still saves a partial capture as cap_<mode>, so the download can be truncated",
+    "Backend 502 bodies are replaced by the ingress HTML, so the frontend only ever shows generic errors (acceptable, but note it)",
+    "Whisper hallucinates text on non-speech input (fake mic beep → 'You'); consider skipping g2p when no_speech_prob is high"
+  ],
+  "updated_files": ["/app/backend/tests/test_vocal_lab_samuel.py"],
+  "success_rate": {"backend": "94% (15/16)", "frontend": "~90% (all listed flows work on desktop; mobile overflow + suspended-context auto-pose fail)"},
+  "seed_data_creation": "None. TTS/g2p cache entries were created in vocal_lab_tts / vocal_lab_g2p for the test sentences.",
+  "test_credentials": "test_credentials.md lists admin / VocalFitness2026! (the request mentioned Administrator / VocalTest2026!). Admin login was not needed: u-foot is a free card.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Chromium in browser_automation has a fake mic: mic-live, mic-record, trap-mic and compare-record all work. Check state via document.querySelector('pink-trombone').tongue.index.value and audioContext.state. On a 390 viewport check document.documentElement.scrollWidth <= 390. Check auto-pose on /lms/phoneme/u-foot before any click (expect ~14/2.5)."
+}

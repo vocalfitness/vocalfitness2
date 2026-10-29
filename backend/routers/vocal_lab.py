@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from bson.binary import Binary
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 PHONES = ['p', 'b', 't', 'd', 'k', 'ɡ', 'm', 'n', 'ŋ', 'f', 'v', 'θ', 'ð', 's', 'z', 'ʃ', 'ʒ', 'h', 'tʃ', 'dʒ', 'l', 'r', 'j', 'w',
           'iː', 'i', 'ɪ', 'e', 'ɛ', 'æ', 'ʌ', 'ɒ', 'ɑ', 'ɑː', 'ɔ', 'ɔː', 'ʊ', 'u', 'uː', 'ə', 'ɜː', 'ɝ', 'ɚ',
@@ -20,15 +20,31 @@ VOICES = {'RP': 'fable', 'GA': 'alloy'}
 MAX_CHARS = 300
 
 
+def _not_blank(v: str) -> str:
+    if not v.strip():
+        raise ValueError('text is blank')
+    return v.strip()
+
+
 class TtsIn(BaseModel):
     text: str = Field(min_length=1, max_length=MAX_CHARS)
     dialect: str = 'GA'
     speed: float = Field(default=1.0, ge=0.5, le=1.5)
 
+    @field_validator('text')
+    @classmethod
+    def _clean(cls, v: str) -> str:
+        return _not_blank(v)
+
 
 class G2pIn(BaseModel):
     text: str = Field(min_length=1, max_length=MAX_CHARS)
     dialect: str = 'GA'
+
+    @field_validator('text')
+    @classmethod
+    def _clean(cls, v: str) -> str:
+        return _not_blank(v)
 
 
 def _key() -> str:
@@ -83,7 +99,7 @@ def build_vocal_lab_router(db) -> APIRouter:
         from emergentintegrations.llm.chat import LlmChat, UserMessage
         dialect = 'RP' if body.dialect == 'RP' else 'GA'
         text = body.text.strip()
-        h = _hash('g2p-v3', text.lower(), dialect)
+        h = _hash('g2p-v4', text.lower(), dialect)
         hit = await db.vocal_lab_g2p.find_one({'_id': h}, {'_id': 0, 'words': 1})
         if hit:
             return {'words': hit['words'], 'dialect': dialect}
@@ -91,7 +107,7 @@ def build_vocal_lab_router(db) -> APIRouter:
         system = (f'You are a phonetician. Transcribe English text into broad IPA for {accent}. '
                   f'Use ONLY these phone symbols: {" ".join(PHONES)}. '
                   'Every phone is a separate array element from the list (in General American write post-vocalic r as a separate "r" after the vowel, e.g. your → j, ʊ, r). Reply with JSON only: {"words":[{"word":"hello","phones":["h","ə","l","oʊ"]}]} — one entry per word, in order, include EVERY word (also short function words like of, a, to, and), no punctuation entries.')
-        chat = LlmChat(api_key=_key(), session_id=f'g2p-{h[:12]}', system_message=system).with_model('openai', 'gpt-4o-mini')
+        chat = LlmChat(api_key=_key(), session_id=f'g2p-{h[:12]}', system_message=system).with_model('openai', 'gpt-4o')
         try:
             raw = await chat.send_message(UserMessage(text=text))
             m = re.search(r'\{.*\}', raw, re.S)

@@ -41,13 +41,13 @@ export const SamuelLab = ({ dialect = 'AmE', phonemeIpa = '', words = [], steveC
         {target && <span className="text-sm text-white font-semibold" data-testid="samuel-target">Fonema della scheda: <span className="font-mono text-amber-300">/{target}/</span></span>}
         <span className="text-xs text-slate-400">{g2pDialect === 'RP' ? 'British RP' : 'General American'}</span>
       </div>
-      <div className={`grid gap-5 ${compact ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]' : 'lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]'}`}>
-        <div className="space-y-4 order-2 lg:order-1">
+      <div className={`grid grid-cols-1 gap-5 ${compact ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]' : 'lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]'}`}>
+        <div className="space-y-4 order-2 lg:order-1 min-w-0">
           <InputPanel lab={lab} steveClips={steveClips} />
           <TransportPanel lab={lab} />
           <PhoneticBuilder lab={lab} target={target} words={words} dialect={dialect} />
         </div>
-        <div className="order-1 lg:order-2"><TractStage lab={lab} compact={compact} onReady={onReady} /></div>
+        <div className="order-1 lg:order-2 min-w-0"><TractStage lab={lab} compact={compact} onReady={onReady} /></div>
       </div>
       <div>
         <div className="flex flex-wrap gap-1 rounded-full bg-slate-900 border border-cyan-500/20 p-1 w-fit" data-testid="samuel-analysis-tabs">

@@ -133,3 +133,14 @@
 - Postura di reset completa (lingua neutra + tenseness) anche per le consonanti
 - vt-bridge.js usa i globali del motore via window (lint ok)
 - Test: iteration_49 + verifica manuale post-fix
+
+## 2026-06 — Vocal Tract Lab v3: Samuel × VocalFitness
+- Modello neurale Samuel (hf:vvolhejn/samuel, GPL-3.0) esportato in ONNX (14MB, parità 0.0) ed eseguito nel browser (onnxruntime-web, /lms/samuel/)
+- Pink Trombone programmabile di Samuel (zakaton fork) al posto del vecchio iframe; motore a traiettorie (speak/scrub/speed/manuale/voce/vibrato/registrazione video+audio)
+- Input: microfono live con VAD (pappagallo), registra, clip di Steve, testo→OpenAI TTS (tts-1-hd) → Samuel
+- Modalità VocalFitness fonetica: Whisper (timestamp per parola) + g2p (gpt-4o, cache Mongo, override lessico) → articolazione canonica allineata
+- Analisi: trapezio vocalico vivo (click/drag, punto clip, segui la mia voce), spettrogramma + F1/F2 + timeline IPA, 8 traiettorie, confronto con Steve (DTW formanti, punteggio)
+- Download ultima/tutte (zip) in video o audio
+- Pagina /lms/vocal-lab + versione compatta in ogni scheda (postura del fonema auto-impostata)
+- Backend: /api/vocal-lab/tts, /transcribe, /g2p (routers/vocal_lab.py)
+- Test: iteration_50 (backend 15/16, frontend ~90%) → fix: testo vuoto 422, g2p qualità, mobile overflow, auto-postura con audio sospeso, etichette clip

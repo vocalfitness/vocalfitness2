@@ -18,7 +18,7 @@ const enrich = async (clip, dialect, text) => {
   const said = text || tr.text;
   if (!said || !tr.words.length) return { transcript: said || '', aligned: [], vf: null };
   const g = (await axios.post(`${API}/g2p`, { text: said, dialect })).data;
-  const aligned = alignPhones(tr.words, g.words);
+  const aligned = alignPhones(tr.words, g.words, dialect);
   const vf = aligned.length ? alignedToResponse(aligned, { duration: clip.samuel.duration_s, f0: clip.samuel.params.frequency }) : null;
   return { transcript: said, aligned, vf, words: tr.words };
 };

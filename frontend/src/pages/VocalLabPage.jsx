@@ -11,10 +11,9 @@ export const abs = (u) => (u && !u.startsWith('http') ? `${BACKEND_URL}${u}` : u
 export const steveClipsOf = (phoneme, dialect) => {
   if (!phoneme) return [];
   const a = phoneme.audio?.[dialect] || phoneme.audio?.AmE || {};
-  const ex = (phoneme.examples || []).map((e) => (typeof e === 'string' ? e : e?.text || ''));
   const out = [];
   if (a.isolated) out.push({ label: `/${phoneme.ipa}/`, url: abs(a.isolated) });
-  (a.examples || []).forEach((u, i) => u && out.push({ label: ex[i] || `Esempio ${i + 1}`, url: abs(u) }));
+  (a.examples || []).forEach((u, i) => u && out.push({ label: `Frase ${i + 1}`, url: abs(u) }));
   return out;
 };
 

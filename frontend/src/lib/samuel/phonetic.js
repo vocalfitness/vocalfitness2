@@ -1,6 +1,7 @@
 // VocalFitness phonetic engine: canonical articulations → Samuel-format trajectories.
 import { PHONES, toSteps } from '../vocalTract/articulations';
 import { FRAME_RATE } from './model';
+import { transcribe } from '../vocalTract/lexicon';
 import { VELUM_OPEN } from './engine';
 
 const OPEN = 3;
@@ -67,7 +68,7 @@ export const phonesToResponse = (phones, { rate = 0.8, gaps = [] } = {}) => {
 };
 
 // Distribute each word's phones inside its time span (from Whisper word timestamps).
-export const alignPhones = (timedWords, g2pWords) => {
+export const alignPhones = (timedWords, g2pWords, dialect = 'GA') => {
   const out = [];
   const norm = (w) => String(w).toLowerCase().replace(/[^a-z']/g, '');
   let j = 0;
@@ -76,7 +77,8 @@ export const alignPhones = (timedWords, g2pWords) => {
     while (k < g2pWords.length && norm(g2pWords[k].word) !== norm(tw.word)) k++;
     const g = k < g2pWords.length ? g2pWords[k] : null;
     if (g) j = k + 1;
-    const phones = (g?.phones || []).filter((p) => PHONES[p]);
+    const lex = transcribe(norm(tw.word), dialect === 'RP' ? 'RP' : 'AmE');
+    const phones = (lex || g?.phones || []).filter((p) => PHONES[p]);
     if (!phones.length) return;
     const w = phones.map((p) => WEIGHT[PHONES[p].kind] || 1), sum = w.reduce((a, b) => a + b, 0);
     const span = Math.max(0.08, tw.end - tw.start);

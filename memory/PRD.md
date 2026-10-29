@@ -2848,3 +2848,7 @@ backend/
 - Postura di reset completa (lingua neutra + tenseness) anche per le consonanti
 - vt-bridge.js usa i globali del motore via window (lint ok)
 - Test: iteration_49 + verifica manuale post-fix
+
+
+## Vocal Tract Lab (stato 2026-06)
+Samuel × VocalFitness: modello neurale Samuel nel browser + modalità fonetica VocalFitness, trapezio, spettrogramma/IPA, traiettorie, confronto con Steve, download. Pagina /lms/vocal-lab e versione compatta nelle schede. Backlog: cambia melodia/intonazione, streaming realtime causale, pulizia audio TEST_ nelle schede.

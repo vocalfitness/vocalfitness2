@@ -116,7 +116,8 @@ export function createEngine() {
   const pose = (frame, sound) => {
     if (!S.el) return;
     const now = freeze();
-    const set = (p, v) => p.setTargetAtTime(v, now, 0.06);
+    const idle = S.el.audioContext.state !== 'running';
+    const set = (p, v) => { if (idle) { p.cancelScheduledValues(0); p.value = v; } else p.setTargetAtTime(v, now, 0.06); };
     set(S.el.tongue.index, frame.tongueIndex); set(S.el.tongue.diameter, frame.tongueDiameter);
     set(S.tip.index, frame.constrictionIndex); set(S.tip.diameter, frame.constrictionDiameter);
     set(S.lip.diameter, frame.lipDiameter); set(S.vel.diameter, frame.velum ?? OPEN);
