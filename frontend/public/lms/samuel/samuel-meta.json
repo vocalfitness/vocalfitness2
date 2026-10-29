@@ -1,0 +1,1 @@
+{"spf": 512, "lookahead": 0, "target_rms": 0.05, "names": ["voiceness", "intensity", "tongueIndex", "tongueDiameter", "constrictionIndex", "constrictionDiameter", "lipDiameter"], "frozen": {"tractLength": 44.0, "vibratoFrequency": 6.0, "vibratoGain": 0.0, "vibratoWobble": 0.0}, "sample_rate": 44100}

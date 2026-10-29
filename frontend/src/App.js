@@ -9,6 +9,7 @@ import ErnstYoungLandingPage from "./pages/ErnstYoungLandingPage";
 import PhonemeLibraryPage from "./pages/PhonemeLibraryPage";
 import SpeakRight101Page from "./pages/SpeakRight101Page";
 import PhonemeCardPage from "./pages/PhonemeCardPage";
+import VocalLabPage from "./pages/VocalLabPage";
 import PhonemeAdminPage from "./pages/PhonemeAdminPage";
 import PhonemeAdminEditorPage from "./pages/PhonemeAdminEditorPage";
 import PhonemeCmsHelpPage from "./pages/PhonemeCmsHelpPage";
@@ -84,6 +85,7 @@ function App() {
               <Route path="/proposta-ey" element={<ErnstYoungLandingPage />} />
               <Route path="/speak-right-101" element={<SpeakRight101Page />} />
               <Route path="/lms/phonemes" element={<PhonemeLibraryPage />} />
+              <Route path="/lms/vocal-lab" element={<VocalLabPage />} />
               <Route path="/lms/phoneme/:id" element={<PhonemeCardPage />} />
               <Route path="/lms/phoneme" element={<PhonemeCardPage />} />
               <Route path="/login" element={<LoginPage />} />

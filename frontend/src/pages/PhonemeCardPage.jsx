@@ -11,7 +11,8 @@ import {
   Maximize2, X, Pause, ChevronRight, GraduationCap, BookOpen, Sparkles, FlaskConical
 } from 'lucide-react';
 import { VocalLabEmbed } from '../components/VocalLabEmbed';
-import { VocalTractLab } from '../components/vocalTract/VocalTractLab';
+import { SamuelLab } from '../components/samuel/SamuelLab';
+import { steveClipsOf } from './VocalLabPage';
 import SpectrogramView from '../components/SpectrogramView';
 import StudentRecordingStudio from '../components/StudentRecordingStudio';
 import PhonemeAuralQuiz from '../components/PhonemeAuralQuiz';
@@ -1234,19 +1235,17 @@ const PhonemeCardPage = () => {
             <div className="flex items-center gap-2 mb-3">
               <FlaskConical className="w-4 h-4 text-amber-400" />
               <p className="text-[10px] text-amber-400 uppercase tracking-widest font-bold">
-                Laboratorio interattivo · Pink Trombone Vocal Tract
+                Laboratorio interattivo · Samuel × VocalFitness Vocal Tract
               </p>
             </div>
-            <VocalTractLab
-              phonemeId={phoneme.id}
+            <SamuelLab
+              compact
+              dialect={dialect}
               phonemeIpa={phoneme.ipa}
-              examples={phoneme.examples || []}
-              cardAudioByDialect={phoneme.audio}
+              words={(phoneme.examples || []).map((e) => (typeof e === 'string' ? e : e?.text)).filter(Boolean)}
+              steveClips={steveClipsOf(phoneme, dialect)}
             />
-            <p className="text-[10px] text-cyan-500/50 italic mt-3 text-center">
-              Motore fisico Pink Trombone di Neil Thapen (MIT), esteso da VocalFitness con posture articolatorie per ogni fonema,
-              parole animate RP / General American e imitazione dal microfono ispirata al progetto Samuel di Václav Volhejn.
-            </p>
+            <Link to="/lms/vocal-lab" className="mt-3 inline-block text-xs text-cyan-300 hover:text-white underline" data-testid="open-full-vocal-lab">Apri il laboratorio completo</Link>
           </div>
 
         </div>

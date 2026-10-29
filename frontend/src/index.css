@@ -89,3 +89,7 @@ code {
     @apply bg-background text-foreground;
     }
 }
+
+pink-trombone #buttonsUI {
+  display: none !important;
+}

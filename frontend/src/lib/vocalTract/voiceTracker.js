@@ -31,7 +31,7 @@ const pitchOf = (buf, sr) => {
   return best > 0.45 ? sr / bestLag : 0;
 };
 
-const formantsOf = (buf, sr) => {
+export const formantsOf = (buf, sr) => {
   const step = Math.max(1, Math.round(sr / 11025));
   const fs = sr / step;
   const n = Math.floor(buf.length / step);
