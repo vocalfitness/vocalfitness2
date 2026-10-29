@@ -11,7 +11,7 @@ import {
   Maximize2, X, Pause, ChevronRight, GraduationCap, BookOpen, Sparkles, FlaskConical
 } from 'lucide-react';
 import { VocalLabEmbed } from '../components/VocalLabEmbed';
-import { PinkTromboneEmbed } from '../components/PinkTromboneEmbed';
+import { VocalTractLab } from '../components/vocalTract/VocalTractLab';
 import SpectrogramView from '../components/SpectrogramView';
 import StudentRecordingStudio from '../components/StudentRecordingStudio';
 import PhonemeAuralQuiz from '../components/PhonemeAuralQuiz';
@@ -1237,15 +1237,15 @@ const PhonemeCardPage = () => {
                 Laboratorio interattivo · Pink Trombone Vocal Tract
               </p>
             </div>
-            <PinkTromboneEmbed
+            <VocalTractLab
               phonemeId={phoneme.id}
               phonemeIpa={phoneme.ipa}
+              examples={phoneme.examples || []}
               cardAudioByDialect={phoneme.audio}
             />
             <p className="text-[10px] text-cyan-500/50 italic mt-3 text-center">
-              Modello fisico originale di Neil Thapen (MIT). Esplora come la posizione di lingua,
-              palato, velo e labbra modifica il suono in tempo reale, oppure clicca un simbolo IPA
-              sul trapezio per impostare la postura corretta.
+              Motore fisico Pink Trombone di Neil Thapen (MIT), esteso da VocalFitness con posture articolatorie per ogni fonema,
+              parole animate RP / General American e imitazione dal microfono ispirata al progetto Samuel di Václav Volhejn.
             </p>
           </div>
 
