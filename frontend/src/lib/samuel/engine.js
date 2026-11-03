@@ -8,7 +8,7 @@ export const loadPinkTrombone = () => {
     loading = new Promise((resolve, reject) => {
       const s = document.createElement('script');
       s.type = 'module';
-      s.src = '/lms/samuel/pink-trombone.min.js';
+      s.src = '/lms/samuel/pink-trombone.min.js?v=2';
       s.onload = () => resolve();
       s.onerror = () => reject(new Error('pink-trombone load failed'));
       document.head.appendChild(s);
@@ -43,15 +43,17 @@ export function createEngine() {
   const init = async (el) => {
     if (S.el) return;
     await loadPinkTrombone();
-    const ctx = new AudioContext();
+    const ctx = new AudioContext({ latencyHint: 'playback' });
     await el.setAudioContext(ctx);
     el.vibrato.gain.value = 0; el.vibrato.wobble.value = 0; el.intensity.value = 0;
     S.tip = el.newConstriction(33, OPEN);
     S.lip = el.newConstriction(43, OPEN);
     S.vel = el.newConstriction(20, OPEN);
     const gate = ctx.createGain(); gate.gain.value = 0;
-    el.connect(gate); gate.connect(ctx.destination);
-    S.dest = ctx.createMediaStreamDestination(); gate.connect(S.dest);
+    const limiter = ctx.createDynamicsCompressor();
+    Object.entries({ threshold: -6, knee: 6, ratio: 20, attack: 0.002, release: 0.12 }).forEach(([k, v]) => { limiter[k].value = v; });
+    el.connect(gate); gate.connect(limiter); limiter.connect(ctx.destination);
+    S.dest = ctx.createMediaStreamDestination(); limiter.connect(S.dest);
     S.gate = gate;
     el.start(); el.enableUI(); el.startUI();
     S.el = el;

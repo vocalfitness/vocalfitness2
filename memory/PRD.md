@@ -2926,3 +2926,8 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - `src/lib/lessonI18n.jsx`: useT() → T(it,en), useL() → L({it,en}), `LangToggle` (bottone IT|EN nella barra delle due lezioni, usa LanguageContext/localStorage 'vocalfitness-language', quindi segue la lingua del sito).
 - Tutti i testi (dati, grafiche SVG, quiz, title) convertiti in {it,en} / T(); conversione assistita via `/app/scripts/i18n_lessons.py` (Claude, chiave Emergent) + revisione.
 - Fix: IPA non più in `uppercase` CSS (Ʊ/Ɪ ecc.), contrasti bilingui, "open-mid" coerente.
+
+## 2026-06 Fix audio Lab Samuel
+- Crackling audio: worklet Pink Trombone ottimizzato (niente allocazioni per campione), AudioContext latencyHint playback, limiter anti-clipping prima dell'uscita.
+- Nav lezione: link "Valutazione gratuita" quando l'offerta è attiva; "Compito" solo se iscritto; padding mobile HomeworkPanel.
+- Email lezioni: escape HTML già presente (verificato).

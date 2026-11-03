@@ -35,11 +35,12 @@ const T = {
     nav: [['promise', 'Promise'], ['agenda', 'Programme'], ['toolkit', 'Toolkit'], ['case-trump', 'Case 1'], ['case-queen', 'Case 2'], ['case-boardroom', 'Case 3'], ['lab', 'Lab'], ['exercises', 'Exercises'], ['speaker', 'Speaker'], ['compito', 'Assignment'], ['resources', 'Resources']] },
 };
 
-const SectionNav = ({ t, language, setLanguage }) => (
+const SectionNav = ({ t, language, setLanguage, me }) => (
   <div className="sticky top-16 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200" data-testid="lecture-section-nav">
     <div className="max-w-7xl mx-auto px-5 sm:px-8 flex items-center gap-2 py-2">
       <div className="flex-1 flex gap-1 overflow-x-auto no-scrollbar [mask-image:linear-gradient(to_right,black_88%,transparent)]">
-        {t.nav.map(([id, l]) => <a key={id} href={`#${id}`} className="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold text-slate-600 hover:bg-blue-50 hover:text-blue-700 transition-colors" data-testid={`lecture-nav-${id}`}>{l}</a>)}
+        {[...(me && (me.offer_open || me.offer_preview) ? [['offerta', language === 'it' ? 'Valutazione gratuita' : 'Free assessment']] : []),
+          ...t.nav.filter(([id]) => id !== 'compito' || me)].map(([id, l]) => <a key={id} href={`#${id}`} className="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold text-slate-600 hover:bg-blue-50 hover:text-blue-700 transition-colors" data-testid={`lecture-nav-${id}`}>{l}</a>)}
       </div>
       <div className="flex rounded-full bg-slate-100 p-0.5 shrink-0" data-testid="language-selector-button">
         {['it', 'en'].map((l) => <button key={l} onClick={() => setLanguage(l)} data-testid={`lecture-lang-${l}`} className={`px-3 py-1 rounded-full text-xs font-bold uppercase transition-colors ${language === l ? 'bg-blue-600 text-white' : 'text-slate-600'}`} style={MONO}>{l}</button>)}
@@ -89,7 +90,7 @@ export default function SoundOfAuthorityPage() {
     <div className="bg-white" data-testid="sound-of-authority-page">
       <Navbar />
       <Hero d={d} L={L} t={t} portrait={professorMedia.portrait} />
-      <SectionNav t={t} language={language} setLanguage={setLanguage} />
+      <SectionNav t={t} language={language} setLanguage={setLanguage} me={me} />
       <AssessmentOffer slug="sound-of-authority" token={token} lang={language} status={me} onChange={loadMe} />
       <PromiseBlock d={d} L={L} t={t} />
       <Why d={d} L={L} />

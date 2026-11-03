@@ -51,7 +51,7 @@ export const HomeworkPanel = ({ slug, token, lang, status, onChange }) => {
   const reviewed = !!hw?.review;
 
   return (
-    <Section id="compito" className="bg-gradient-to-b from-blue-50 to-white border-t border-blue-100">
+    <Section id="compito" className="bg-gradient-to-b from-blue-50 to-white border-t border-blue-100 pb-24 sm:pb-0">
       <Eyebrow>{t.eyebrow}</Eyebrow><H2 className="mt-4">{t.title}</H2>
       {reviewed && (
         <div className="mt-8 rounded-3xl bg-[#060d24] text-white p-7" data-testid="homework-review">
