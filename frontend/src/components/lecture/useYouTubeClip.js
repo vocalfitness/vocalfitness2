@@ -19,10 +19,27 @@ const loadApi = () => {
 export const useYouTubeClip = ({ active, videoId, start = 0, end, onEnded }) => {
   const host = useRef(null);
   const player = useRef(null);
+  const ready = useRef(false);
+  const pending = useRef(false);
+  const done = useRef(false);
   const endedCb = useRef(onEnded);
   const [time, setTime] = useState(start);
   const [playing, setPlaying] = useState(false);
   endedCb.current = onEnded;
+
+  const finish = () => {
+    if (done.current) return;
+    done.current = true;
+    setPlaying(false);
+    endedCb.current?.();
+  };
+
+  const seekStart = () => {
+    done.current = false;
+    player.current.seekTo(start, true);
+    player.current.playVideo();
+    setTime(start);
+  };
 
   useEffect(() => {
     if (!active || !host.current) return undefined;
@@ -31,33 +48,32 @@ export const useYouTubeClip = ({ active, videoId, start = 0, end, onEnded }) => 
       if (cancelled) return;
       player.current = new YT.Player(host.current, {
         videoId, host: 'https://www.youtube-nocookie.com',
-        playerVars: { autoplay: 1, rel: 0, start, ...(end ? { end } : {}), playsinline: 1, modestbranding: 1 },
-        events: { onStateChange: (e) => setPlaying(e.data === YT.PlayerState.PLAYING) },
+        playerVars: { autoplay: 1, rel: 0, start, playsinline: 1, modestbranding: 1, origin: window.location.origin },
+        events: {
+          onReady: () => { ready.current = true; if (pending.current) { pending.current = false; seekStart(); } },
+          onStateChange: (e) => {
+            if (e.data === YT.PlayerState.PLAYING) setPlaying(true);
+            else if (e.data === YT.PlayerState.ENDED) finish();
+            else setPlaying(false);
+          },
+        },
       });
     });
-    return () => { cancelled = true; player.current?.destroy?.(); player.current = null; };
-  }, [active, videoId, start, end]);
+    return () => { cancelled = true; ready.current = false; player.current?.destroy?.(); player.current = null; };
+  }, [active, videoId, start]);
 
   useEffect(() => {
     if (!playing) return undefined;
     const id = setInterval(() => {
       const t = player.current?.getCurrentTime?.() ?? 0;
       setTime(t);
-      if (end && t >= end) {
-        player.current.pauseVideo();
-        setPlaying(false);
-        endedCb.current?.();
-      }
+      if (end && t >= end) { player.current.pauseVideo(); finish(); }
     }, 100);
     return () => clearInterval(id);
   }, [playing, end]);
 
   const replay = useCallback(() => {
-    if (!player.current?.seekTo) return false;
-    player.current.seekTo(start, true);
-    player.current.playVideo();
-    setTime(start);
-    return true;
+    if (ready.current) seekStart(); else pending.current = true;
   }, [start]);
 
   return { host, time, playing, replay };

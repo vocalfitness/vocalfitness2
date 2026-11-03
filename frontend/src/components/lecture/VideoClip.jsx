@@ -7,7 +7,7 @@ import { LiveTranscript } from './LiveTranscript';
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 // Click-to-load YouTube clip (no third-party request until the user presses play).
-export const VideoClip = ({ v, dark = true, t, L, playToken = 0, onEnded }) => {
+export const VideoClip = ({ v, dark = true, t, L, playToken = 0, onEnded, onManual }) => {
   const [on, setOn] = useState(false);
   const { host, time, replay } = useYouTubeClip({ active: on, videoId: v?.youtube, start: v?.start || 0, end: v?.end, onEnded });
 
@@ -22,7 +22,7 @@ export const VideoClip = ({ v, dark = true, t, L, playToken = 0, onEnded }) => {
         {on ? (
           <div className="absolute inset-0 [&>iframe]:w-full [&>iframe]:h-full" data-testid={`video-iframe-${v.id}`}><div ref={host} /></div>
         ) : (
-          <button onClick={() => setOn(true)} className="group absolute inset-0 w-full h-full" data-testid={`video-play-${v.id}`} aria-label={v.title}>
+          <button onClick={() => { onManual?.(); setOn(true); }} className="group absolute inset-0 w-full h-full" data-testid={`video-play-${v.id}`} aria-label={v.title}>
             <img src={`https://i.ytimg.com/vi/${v.youtube}/hqdefault.jpg`} alt="" className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity" />
             <span className="absolute inset-0 flex items-center justify-center">
               <span className="w-16 h-16 rounded-full bg-blue-600 group-hover:scale-110 transition-transform flex items-center justify-center shadow-2xl"><Play className="w-7 h-7 text-white fill-white ml-1" /></span>
@@ -33,7 +33,7 @@ export const VideoClip = ({ v, dark = true, t, L, playToken = 0, onEnded }) => {
         )}
       </div>
       <div className="flex items-center gap-2">
-        <button onClick={() => fire.current()} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition-colors" data-testid={`video-replay-${v.id}`}>
+        <button onClick={() => { onManual?.(); fire.current(); }} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition-colors" data-testid={`video-replay-${v.id}`}>
           <RotateCcw className="w-3.5 h-3.5" />{t.replaySegment}
         </button>
         <span className="text-[11px] text-blue-100/60" style={MONO}>{fmt(v.start || 0)}{v.end ? ` – ${fmt(v.end)}` : ''}</span>

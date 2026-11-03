@@ -1,0 +1,46 @@
+{
+  "summary": "Frontend tests (plus one API sanity check) of the /sound-of-authority clip features: synced keyword transcript, 'Riascolta il segmento' replay, and Queen 1957→2015 back-to-back playback. Logged in as admin through the vf_token in localStorage. All UI wiring works with no React or page errors, on desktop 1920 and mobile 390. Actual YouTube playback could not be checked because the headless browser gets 'Video unavailable' (environment limitation, not an app bug). Because of that, the 1957→2015 auto-advance was not verified. Code review found a likely race that may stop the auto-advance in real browsers.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "Queen sequence auto-advance (useYouTubeClip.js)", "issue": "LIKELY BUG (not reproducible headless): 'end' is passed as a YT playerVar, so YouTube stops the video itself at 'end' and fires ENDED. onStateChange then calls setPlaying(false), which clears the 100ms polling interval. The onEnded callback only runs from that interval when getCurrentTime() >= end. If the ENDED state change lands before a tick sees t>=end, onEnded never fires and 2015 never auto-starts. Fix: in onStateChange, call endedCb.current() when e.data === YT.PlayerState.ENDED (de-duplicate with the interval path), or drop the 'end' playerVar and rely only on the interval.", "affected_selectors": ["[data-testid=queen-play-sequence]", "[data-testid=queen-sequence-status]"]},
+      {"flow": "Replay before player ready", "issue": "Minor: replay() returns false (no-op) if the YT player is still loading (on=true but seekTo not yet available). A quick double-click on replay, or 'Riproduci in fila' pressed while 1957 is still initialising, does nothing. No error.", "affected_selectors": ["[data-testid^=video-replay-]"]},
+      {"flow": "Queen sequence vs manual play", "issue": "Minor UX: pressing replay/play on the 2015 clip during the sequence leaves the status at 'In riproduzione 1/2 · 1957' and the amber ring on 1957 while both clips play. Manual play could reset step to -1, or pause the other clip.", "affected_selectors": ["[data-testid=queen-sequence-status]"]}
+    ],
+    "design_issues": [
+      {"screen": "Transcript data (sound-of-authority.json words)", "issues": ["Auto-caption line splits leave single-word lines that flash briefly: 1957 line 1 'Happy', line 4 'messages.', 'Christmas'; Trump 'country.', 'imagine.'; Obama 'politics.'. Merging them into neighbouring lines would make the synced view smoother.", "queen-christmas-2015 lines have no punctuation and an odd capital ('twice it also allows us...', 'Darkness').", "Trump clip ends mid-sentence on 'the best' (end=214)."]},
+      {"screen": "Mobile 390", "issues": ["Document scrollWidth was 391-395px at times (transient, likely Reveal animations). No transcript, replay or sequence element overflowed."]}
+    ]
+  },
+  "passed_tests": [
+    "GET /api/lectures/sound-of-authority (Bearer) 200: 4 videos with start/end (169-214, 340-386, 33-74, 180-218) and words arrays (15/17/14/13 lines)",
+    "All 4 clips render: thumbnail loads (naturalWidth 480), label + time badges 2:49 – 3:34, 5:40 – 6:26, 0:33 – 1:14, 3:00 – 3:38",
+    "trump/obama inside [data-testid=trump-activity]; queen clips inside [data-testid=queen-videos]",
+    "Before play, transcript-{id}-keywords shows unique keyword chips (18/14/6/6) and focus label",
+    "video-play-{id} and video-replay-{id} (before mount) both mount the YT IFrame API iframe (youtube-nocookie, start/end/enablejsapi in src)",
+    "After mount, transcript-{id}-line appears; trump line 1 has 3 transcript-keyword spans",
+    "Clicking replay twice on a mounted clip: no errors",
+    "queen-play-sequence: status 'In riproduzione 1/2 · 1957', amber ring only on 1957, 2015 not mounted; clicking again keeps 1/2 with no error",
+    "No console errors or page errors on desktop or mobile",
+    "Mobile 390: buttons, transcripts and the sequence header wrap correctly"
+  ],
+  "test_report_links": [],
+  "action_items": [
+    "Handle YT.PlayerState.ENDED in useYouTubeClip onStateChange so onEnded reliably fires (the Queen auto-advance depends on it)",
+    "Optional: queue replay/play until the player is ready (onReady) so early clicks are not dropped",
+    "Optional: reset the Queen sequence step on manual play of either clip",
+    "Optional: merge single-word transcript lines and punctuate the 2015 transcript"
+  ],
+  "critical_code_review_comments": [
+    "useYouTubeClip: onEnded relies only on polling while 'playing'; the ENDED state from the 'end' playerVar can stop polling first, so the callback is missed",
+    "useYouTubeClip: time state starts at 'start' but is never reset when the video is re-mounted; fine for now",
+    "VideoClip: the thumbnail button and the replay button do the same thing before mount; OK"
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "100% (1 sanity check)", "frontend": "100% of verifiable UI wiring; real playback and auto-advance not verifiable (YouTube 'Video unavailable' headless)"},
+  "seed_data_creation": "none",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Login: POST /api/auth/login {username:'admin',password:'VocalFitness2026!'} -> access_token, then put it in localStorage vf_token. Headless YouTube returns 'Video unavailable', so only iframe mounting can be checked, not playback, time sync or auto-advance."
+}

@@ -2864,3 +2864,10 @@ Scelti dai sottotitoli YouTube (yt-dlp), default nel JSON `backend/data/lectures
 - Regina 1957: 0:33–1:14 ("Happy Christmas… landmark… family… that is how I imagine you now… personal and direct")
 - Regina 2015: 3:00–3:38 ("happy birthdays… the year that has passed… thankful… has had to confront moments of darkness")
 Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview (erano 0 dai test). In produzione, se un admin aveva salvato 0, va reimpostato dal pannello.
+
+## [2026-06 fork] Clip: trascrizione sincronizzata, Riascolta, Confronto Regina (DONE, iter 54)
+- `videos[].words` nel JSON lecture: righe di [tempo, parola, chiave] da sottotitoli YouTube (word-level); `videos[].focus` = etichetta tratto (/r/ dopo vocale, TRAP /æ/).
+- `useYouTubeClip.js` (YT IFrame API, nocookie): clock 100ms, stop a `end` + ENDED, replay in coda fino a onReady.
+- `LiveTranscript.jsx`: prima del play chip parole chiave, durante il play riga corrente con parole chiave accese in sync.
+- `VideoClip.jsx`: bottone "Riascolta il segmento" (`video-replay-{id}`). `QueenCompare.jsx`: "Riproduci in fila 1957 → 2015" (`queen-play-sequence`), play manuale azzera la sequenza.
+- Trump end ora 213 (3:33, fine frase "military"). Playback reale non verificabile in headless (YouTube "Video unavailable" per IP datacenter).

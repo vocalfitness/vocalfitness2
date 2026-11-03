@@ -21,7 +21,7 @@ export const QueenCompare = ({ videos, t, L }) => {
       <div className="grid md:grid-cols-2 gap-6">
         {videos.map((v, i) => (
           <div key={v.id} className={`rounded-2xl transition-shadow ${step === i ? 'ring-2 ring-amber-300 ring-offset-4 ring-offset-slate-900' : ''}`}>
-            <VideoClip v={v} t={t} L={L} playToken={tokens[i]} onEnded={() => ended(i)} />
+            <VideoClip v={v} t={t} L={L} playToken={tokens[i]} onEnded={() => ended(i)} onManual={() => setStep(-1)} />
           </div>
         ))}
       </div>
