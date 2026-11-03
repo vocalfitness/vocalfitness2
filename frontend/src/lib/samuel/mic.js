@@ -20,7 +20,7 @@ export const setMicDevice = (id) => { localStorage.setItem(DEV_KEY, id); release
 export const listMics = async () => (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput' && d.deviceId);
 export const activeMicLabel = () => held?.stream.getAudioTracks()[0]?.label || '';
 
-const acquire = async () => {
+export const acquireMic = async () => {
   clearTimeout(idleT);
   if (held && held.stream.active) { if (held.ctx.state !== 'running') await held.ctx.resume(); return held; }
   releaseMic();
@@ -30,9 +30,12 @@ const acquire = async () => {
   held = { stream, ctx, src: ctx.createMediaStreamSource(stream) };
   return held;
 };
+export const idleMic = () => { clearTimeout(idleT); idleT = setTimeout(releaseMic, IDLE_MS); };
+// The lecture ToolsDock pauses background tools (iframes) with this event.
+if (typeof window !== 'undefined') window.addEventListener('vf-audio', (e) => { if (!e.detail) releaseMic(); });
 
 export const startMic = async ({ vad = true, onLevel, onUtterance, onSpeech, maxSec = 10 }) => {
-  const { ctx, src } = await acquire();
+  const { ctx, src } = await acquireMic();
   const proc = ctx.createScriptProcessor(2048, 1, 1);
   const sr = ctx.sampleRate, pre = Math.round(0.25 * sr);
   let ring = [], ringLen = 0, chunks = [], len = 0, speaking = false, quiet = 0, loud = 0, paused = false;
@@ -73,7 +76,7 @@ export const startMic = async ({ vad = true, onLevel, onUtterance, onSpeech, max
       if (stopped) return; stopped = true;
       proc.onaudioprocess = null; proc.disconnect();
       try { src.disconnect(proc); } catch { /* already detached */ }
-      idleT = setTimeout(releaseMic, IDLE_MS);
+      idleMic();
     },
   };
 };

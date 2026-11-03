@@ -40,6 +40,14 @@ export const ToolsDock = ({ tools, L, t }) => {
   }, [internal]);
   const cur = internal.find((x) => x.id === active);
   const wide = open && cur;
+  const frames = useRef({});
+  // Background tools (closed dock / other tab) stop their audio + mic so the lecture stays smooth.
+  useEffect(() => {
+    Object.entries(frames.current).forEach(([id, f]) => {
+      const w = f?.contentWindow;
+      try { if (w) w.dispatchEvent(new w.CustomEvent('vf-audio', { detail: open && id === active })); } catch { /* not loaded */ }
+    });
+  }, [open, active]);
   return (
     <>
       <button onClick={() => setOpen((o) => !o)} className="fixed right-0 top-1/2 -translate-y-1/2 z-[205] flex flex-col items-center gap-2 rounded-l-2xl bg-[#060d24] hover:bg-blue-700 text-white px-2.5 py-4 shadow-2xl transition-colors" data-testid="tools-dock-toggle" aria-label={t.dockTitle}>
@@ -76,7 +84,7 @@ export const ToolsDock = ({ tools, L, t }) => {
         )}
         <div className={`flex-1 relative bg-white ${cur ? '' : 'hidden'}`}>
           {internal.filter((x) => loaded.includes(x.id)).map((x) => (
-            <iframe key={srcs[x.id] || x.url} src={srcs[x.id] || x.url} title={x.name} allow="microphone; autoplay; fullscreen"
+            <iframe key={srcs[x.id] || x.url} ref={(f) => { frames.current[x.id] = f; }} src={srcs[x.id] || x.url} title={x.name} allow="microphone; autoplay; fullscreen"
               className={`absolute inset-0 w-full h-full border-0 ${x.id === active ? '' : 'invisible'}`} data-testid={`tools-dock-frame-${x.id}`} />
           ))}
         </div>

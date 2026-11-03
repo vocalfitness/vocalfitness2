@@ -26,6 +26,17 @@ export const stateToFrame = (s, prev = {}) => {
 
 const KEYS = ['tongueIndex', 'tongueDiameter', 'constrictionIndex', 'constrictionDiameter', 'lipDiameter', 'velum', 'voiceness', 'intensity', 'frequency'];
 const lerp = (a, b, t) => a + (b - a) * t;
+// 5-frame (~55 ms) moving average: removes the steps that click in the tract synth.
+const smooth = (v, r = 2) => v.map((_, i) => {
+  let s = 0, n = 0;
+  for (let k = Math.max(0, i - r); k <= Math.min(v.length - 1, i + r); k++) { s += v[k]; n++; }
+  return s / n;
+});
+// Median filter for pitch: drops single-frame octave jumps from the tracker.
+const median = (v, r = 3) => v.map((_, i) => {
+  const w = v.slice(Math.max(0, i - r), i + r + 1).sort((a, b) => a - b);
+  return w[w.length >> 1];
+});
 
 // Timed steps [{state, dur(ms), label}] → response. f0 optional per-frame contour.
 const stepsToResponse = (steps, { transitionMs = 55, lead = 0.08, tail = 0.12, f0 = null, total = null } = {}) => {
@@ -43,7 +54,6 @@ const stepsToResponse = (steps, { transitionMs = 55, lead = 0.08, tail = 0.12, f
     for (let i = 0; i < n; i++) {
       const t = Math.min(1, (i + 1) / tr), f = {};
       KEYS.forEach((k) => { f[k] = lerp(prev[k], target[k], t); });
-      f.velum = t < 0.5 ? prev.velum : target.velum;
       push(f);
     }
     prev = target;
@@ -51,8 +61,8 @@ const stepsToResponse = (steps, { transitionMs = 55, lead = 0.08, tail = 0.12, f
   const want = total ? Math.ceil(total * fr) : frames.length + Math.round(tail * fr);
   while (frames.length < want) push(quiet(prev));
   frames.length = Math.max(2, Math.min(frames.length, want));
-  const params = Object.fromEntries(KEYS.map((k) => [k, frames.map((f) => f[k])]));
-  if (f0) params.frequency = params.frequency.map((v, i) => f0[Math.min(i, f0.length - 1)] || v);
+  const params = Object.fromEntries(KEYS.map((k) => [k, smooth(frames.map((f) => f[k]))]));
+  if (f0) params.frequency = smooth(median(params.frequency.map((v, i) => f0[Math.min(i, f0.length - 1)] || v)));
   else params.frequency = params.frequency.map((v, i) => v * (1.08 - (0.16 * i) / frames.length));
   return { frame_rate: fr, n_frames: frames.length, duration_s: frames.length / fr, params, voiced: params.voiceness.map((v) => v > 0.3), labels, source: 'vf' };
 };

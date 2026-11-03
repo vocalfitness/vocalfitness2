@@ -31,7 +31,13 @@ export const VowelTrapezoid = ({ lab, target, liveFormant }) => {
   const morph = ({ x, y }) => sound(postureFrame({ ti: 29 - x * 16.5, td: 2.05 + y * 1.4, c: x > 0.6 && y < 0.65 ? [[41, 0.6 + y * 0.6]] : [], voice: true, tenseness: 0.6 }));
   const toggleMic = async () => {
     if (mic) { stopRef.current?.(); stopRef.current = null; setMic(null); return; }
-    try { stopRef.current = await startVoiceTracker((f) => { if (f.f1 && f.f2) setMic(formantToXY(f)); }); setMic({}); } catch { lab.setError('Microfono non disponibile'); }
+    setMic({}); lab.eng.resume();
+    const stop = () => {};
+    stopRef.current = stop;
+    try {
+      const s = await startVoiceTracker((f) => { if (f.f1 && f.f2) setMic(formantToXY(f)); });
+      if (stopRef.current === stop) stopRef.current = s; else s();
+    } catch { setMic(null); lab.setError('Microfono non disponibile'); }
   };
   const live = liveFormant ? formantToXY(liveFormant) : null;
   return (

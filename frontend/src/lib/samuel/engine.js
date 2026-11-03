@@ -57,6 +57,8 @@ export function createEngine() {
     S.gate = gate;
     el.start(); el.enableUI(); el.startUI();
     S.el = el;
+    S.onBg = (e) => { if (e.detail || !S.el) return; stop(); S.el.audioContext.suspend().catch(() => {}); };
+    window.addEventListener('vf-audio', S.onBg);
   };
 
   const ctx = () => S.el?.audioContext || null;
@@ -178,6 +180,7 @@ export function createEngine() {
   const destroy = () => {
     if (!S.el) return;
     S.token++;
+    window.removeEventListener('vf-audio', S.onBg);
     try { S.el.stop(); } catch { /* not started */ }
     const c = S.el.audioContext;
     if (c && c.state !== 'closed') c.close().catch(() => {});

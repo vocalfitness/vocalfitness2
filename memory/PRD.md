@@ -2932,3 +2932,6 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - Nav lezione: link "Valutazione gratuita" quando l'offerta è attiva; "Compito" solo se iscritto; padding mobile HomeworkPanel.
 - Email lezioni: escape HTML già presente (verificato).
 - Lab Samuel: inferenza ONNX + analisi spettrale spostate in Web Worker (samuel.worker.js / samuelCore.js); microfono riusato (warm 20s) con selettore dispositivo + avviso cuffie Bluetooth; pulsanti Registra/Stop immediati.
+- Fix: hot reload bloccato (ENOSPC watcher) -> modifiche worker non servite; riavviato frontend. Worker ora attivo.
+- VF fonetico: traiettorie smussate (media mobile 5 frame), velo interpolato, pitch con filtro mediano.
+- "Segui la mia voce" usa microfono condiviso/selezionato; ToolsDock mette in pausa audio+mic degli iframe in background (evento vf-audio).

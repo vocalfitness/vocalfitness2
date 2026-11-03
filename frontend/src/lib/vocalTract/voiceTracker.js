@@ -1,4 +1,5 @@
 // Real-time voice analysis for "Mimic" mode: pitch (autocorrelation) + F1/F2 (LPC envelope peaks).
+import { acquireMic, idleMic } from '../samuel/mic';
 const LPC_ORDER = 12;
 
 const autocorr = (x, lag) => { let s = 0; for (let i = lag; i < x.length; i++) s += x[i] * x[i - lag]; return s; };
@@ -69,9 +70,7 @@ export const formantsToTongue = ({ f1, f2 }) => {
 };
 
 export const startVoiceTracker = async (onFrame) => {
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
-  const ctx = new (window.AudioContext || window.webkitAudioContext)();
-  const src = ctx.createMediaStreamSource(stream);
+  const { ctx, src } = await acquireMic();
   const an = ctx.createAnalyser();
   an.fftSize = 2048;
   src.connect(an);
@@ -90,5 +89,5 @@ export const startVoiceTracker = async (onFrame) => {
     onFrame({ rms, voiced: !!f0, f0, ...(fm || {}) });
   };
   raf = requestAnimationFrame(loop);
-  return () => { cancelAnimationFrame(raf); stream.getTracks().forEach((t) => t.stop()); ctx.close(); };
+  return () => { cancelAnimationFrame(raf); try { src.disconnect(an); } catch { /* released */ } idleMic(); };
 };

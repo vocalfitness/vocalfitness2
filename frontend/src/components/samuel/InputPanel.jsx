@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Mic, Square, Circle, Type, Music2 } from 'lucide-react';
-import { startMic, releaseMic, listMics, getMicDevice, setMicDevice, activeMicLabel } from '../../lib/samuel/mic';
+import { startMic, releaseMic, listMics, getMicDevice, setMicDevice, activeMicLabel, acquireMic, idleMic } from '../../lib/samuel/mic';
 import { CompareBox } from './CompareBox';
 
 const TTS_EXAMPLES = [
@@ -16,10 +16,13 @@ const head = 'text-[10px] uppercase tracking-[0.2em] text-cyan-400/80 font-bold'
 
 const BT = /airpods|bluetooth|headset|hands-?free|buds|beats|bose|sony wh|jabra/i;
 
-const MicPicker = ({ mics, device, onPick, label }) => {
+const MicPicker = ({ mics, device, onPick, label, onAsk }) => {
   const bt = BT.test(label);
   return (
     <div className="space-y-1.5">
+      {mics.length < 2 && !label && (
+        <button onClick={onAsk} data-testid="mic-device-ask" className="text-[11px] text-cyan-300 underline underline-offset-2 hover:text-amber-300">Scegli quale microfono usare</button>
+      )}
       {mics.length > 1 && (
         <select value={device} onChange={(e) => onPick(e.target.value)} data-testid="mic-device-select"
           className="w-full rounded-lg bg-slate-950 border border-cyan-500/30 text-cyan-100 text-xs px-2 py-1.5 focus:outline-none focus:border-amber-400">
@@ -76,6 +79,7 @@ const MicBox = ({ lab }) => {
     wavP.then((wav) => wav && onUtt(wav));
   };
   const pick = (id) => { stop(); setMicDevice(id); setDevice(id); setLabel(''); };
+  const ask = () => acquireMic().then(() => { refreshMics(); idleMic(); }).catch(() => lab.setError('Microfono non disponibile: controlla i permessi del browser'));
   return (
     <div className="space-y-2">
       <p className={head}>Microfono</p>
@@ -90,7 +94,7 @@ const MicBox = ({ lab }) => {
       <div className="h-1.5 rounded-full bg-slate-800 overflow-hidden" data-testid="mic-level">
         <div className={`h-full transition-[width] duration-75 ${speech ? 'bg-amber-400' : 'bg-cyan-400'}`} style={{ width: `${Math.min(100, level * 900)}%` }} />
       </div>
-      <MicPicker mics={mics} device={device} onPick={pick} label={label} />
+      <MicPicker mics={mics} device={device} onPick={pick} label={label} onAsk={ask} />
       <p className="text-[10px] text-slate-500">L’audio resta nel tuo browser: viene inviato solo per la trascrizione IPA.</p>
     </div>
   );
