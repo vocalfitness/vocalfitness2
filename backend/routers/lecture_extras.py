@@ -2,6 +2,8 @@
 import asyncio
 import csv
 import hmac
+import html as _html
+import re
 import io
 import logging
 import os
@@ -33,6 +35,10 @@ class AssessmentIn(BaseModel):
     availability: str = Field(default='', max_length=300)
 
 
+def email_rx(email: str) -> dict:
+    return {'$regex': f'^{re.escape(email)}$', '$options': 'i'}
+
+
 def offer_open(d: dict) -> bool:
     ev = d['meta'].get('event_date')
     return bool(ev) and datetime.now(ROME).date() >= date.fromisoformat(ev) + timedelta(days=1)
@@ -48,6 +54,7 @@ def _btn(url: str, label: str) -> str:
 
 def welcome_html(d: dict, name: str, lang: str, site: str) -> tuple:
     it = lang != 'en'
+    name = _html.escape(name)
     url = f"{site}/{d['slug']}"
     links = ''.join(
         f'<li style="margin-bottom:6px"><a href="{t["url"] if t["url"].startswith("http") else site + t["url"]}">{t["name"]}</a> — {t["desc"]["it" if it else "en"]}</li>'
@@ -67,6 +74,7 @@ def welcome_html(d: dict, name: str, lang: str, site: str) -> tuple:
 
 def offer_html(d: dict, name: str, lang: str, site: str) -> tuple:
     it = lang != 'en'
+    name = _html.escape(name)
     url = f"{site}/{d['slug']}#offerta"
     subj = 'Una valutazione gratuita con Steve' if it else 'A free assessment with Steve'
     body = (_p(f"{'Ciao' if it else 'Hi'} {name},")
@@ -80,6 +88,7 @@ def offer_html(d: dict, name: str, lang: str, site: str) -> tuple:
 
 def review_html(d: dict, name: str, grade: int, comment: str, lang: str, site: str) -> tuple:
     it = lang != 'en'
+    name, comment = _html.escape(name), _html.escape(comment)
     subj = f"{'Il tuo compito è stato valutato' if it else 'Your assignment has been reviewed'} · {d['title']}"
     body = (_p(f"{'Ciao' if it else 'Hi'} {name},") + _p(f"{'Voto' if it else 'Grade'}: <b>{grade}/5</b>")
             + _p(comment.replace('\n', '<br>')) + _btn(f"{site}/{d['slug']}#compito", 'Vedi il commento' if it else 'See the feedback'))
@@ -102,7 +111,7 @@ def build_lecture_extras_router(db, get_current_user, get_crm_user, emergent_put
         d = await lecture_for(slug, user)
         hw = await db.lecture_homework.find_one({'slug': slug, 'user_id': user['id']}, {'_id': 0, 'audio_path': 0})
         asm = await db.lecture_assessments.find_one({'slug': slug, 'user_id': user['id']}, {'_id': 0})
-        lvl = await db.bookings.find_one({'email': user.get('email') or user['username'], 'englishLevel': {'$nin': ['', None]}},
+        lvl = await db.bookings.find_one({'email': email_rx(user.get('email') or user['username']), 'englishLevel': {'$nin': ['', None]}},
                                          {'_id': 0, 'englishLevel': 1, 'created_at': 1}, sort=[('created_at', -1)])
         is_admin = user.get('role') == 'admin'
         return {'homework': hw, 'assessment': asm, 'level_test': lvl, 'offer_open': offer_open(d), 'offer_preview': is_admin and not offer_open(d)}
@@ -160,14 +169,15 @@ def build_lecture_extras_router(db, get_current_user, get_crm_user, emergent_put
         if await db.lecture_assessments.find_one({'slug': slug, 'user_id': user['id']}, {'_id': 1}):
             raise HTTPException(409, 'Hai già richiesto la valutazione')
         email = user.get('email') or user['username']
-        lvl = await db.bookings.find_one({'email': email, 'englishLevel': {'$nin': ['', None]}}, {'_id': 0, 'englishLevel': 1}, sort=[('created_at', -1)])
+        lvl = await db.bookings.find_one({'email': email_rx(email), 'englishLevel': {'$nin': ['', None]}}, {'_id': 0, 'englishLevel': 1}, sort=[('created_at', -1)])
         now = datetime.now(timezone.utc).isoformat()
         doc = {'id': str(uuid.uuid4()), 'slug': slug, 'user_id': user['id'], 'name': user.get('full_name') or user['username'], 'email': email,
                'message': body.message.strip(), 'availability': body.availability.strip(), 'level': (lvl or {}).get('englishLevel', ''),
                'status': 'requested', 'created_at': now}
         await db.lecture_assessments.insert_one(dict(doc))
         await db.bookings.update_one({'email': email, 'source': f'lecture:{slug}'}, {'$set': {'status': 'contacted', 'assessment_requested_at': now}})
-        note = f"Valutazione gratuita richiesta da {doc['name']} ({email}) · livello test: {doc['level'] or 'non svolto'}<br>{doc['availability']}<br>{doc['message']}"
+        e = _html.escape
+        note = f"Valutazione gratuita richiesta da {e(doc['name'])} ({e(email)}) · livello test: {e(doc['level'] or 'non svolto')}<br>{e(doc['availability'])}<br>{e(doc['message'])}"
         asyncio.create_task(asyncio.to_thread(safe_send, 'admissions@vocalfitness.org', f"Valutazione gratuita · {doc['name']}", note))
         return doc
 

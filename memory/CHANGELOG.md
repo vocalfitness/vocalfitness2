@@ -163,3 +163,10 @@
 - /sound-of-authority da anonimo mostra un'anteprima (hero + promessa + registrazione); da registrato la pagina completa
 - Ruolo "lecture": solo le lectures a cui è iscritto; /api/members/* (cartelle, contenuti, messaggi, popup) → 403; /area-clienti reindirizza alla lecture; Navbar "Le mie Lectures"; login anche con email
 - Test: iteration_52 (100% / 100%) + fix rate-limit IP, messaggi/popup bloccati, testo anteprima
+
+## 2026-11 — Follow-up lecture (benvenuto, iscritti, compiti, valutazione)
+- Email di benvenuto alla registrazione (link lecture + risorse), via Zoho SMTP
+- /admin/lectures: tab Iscritti (tabella + CSV ; con BOM per Excel), Compiti (testo, link video, audio da object storage, voto 1–5 + commento → email allo studente), Valutazioni, Clip video
+- Pagina lecture: sezione "Compito" (testo, link video, registra/carica audio ≤20MB) con esito della revisione; riquadro "Valutazione gratuita con Steve" dal 5/11/2026 (admin vede anteprima), livello dal test se presente
+- Cron lecture-offers (10:00 Europe/Rome) invia l'offerta il giorno dopo l'evento, una volta per iscritto
+- Backend: routers/lecture_extras.py · Test iteration_53 100%/100% + escape HTML nelle email, ricerca livello case-insensitive

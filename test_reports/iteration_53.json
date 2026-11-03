@@ -1,0 +1,37 @@
+{
+  "summary": "Lecture extras for /sound-of-authority tested end-to-end. Backend: new tests/test_lecture_extras.py 20/20 pass + regression test_lectures.py 13/13 pass. Covered: /me (lecture user offer_open=false/offer_preview=false, admin offer_preview=true, unauth 401/403, level_test from bookings.englishLevel), homework multipart (first submit without audio 422, javascript: url 422, short analysis 422, text/plain 422, >20MB 413/422, audio/webm;codecs=opus accepted + stored + same bytes returned by /homework/audio, resubmit without audio keeps audio, after review 409), CRM (lecture user 403 on attendees/csv/homework/assessments, client 403; attendees with university/degree_course/homework flags/grade; CSV BOM + 'Nome;Email;Corso di laurea;Ateneo;' + Content-Disposition attachment; admin audio stream; review 422 grade 6, 404 unknown id, 403 lecture user, 200 → student /me shows review, attendees homework_grade), assessment (lecture user 403 before event, admin preview 201, duplicate 409, listed in admin assessments), cron (401 no/wrong bearer, 202 accepted, duplicate X-Webhook-Id → duplicate:true, 0 offers sent before event, log 'lecture offers sent: 0'), offer_open gating unit-tested with mocked time (04/11 23:59 Rome → false, 05/11 00:01 Rome → true, no event_date → false). Register → welcome email: no SMTP failure in backend logs. Frontend: lecture user sees 'Compito' in section nav, section-compito/homework-panel, word counter, video input, record button (fake mic in headless started/stopped recording), file upload preview, submit → homework-saved + homework-saved-audio, assessment-offer NOT shown; after admin review homework-review with homework-grade 4/5 + comment, inputs disabled, submit/record hidden. Admin: assessment-offer with preview badge, assessment-take-test → /scopri-il-tuo-livello, and with a seeded booking level 'Il tuo livello dal test: B2'; submit → assessment-done and appears in admin Valutazioni tab. /admin/lectures tabs all work: attendees count 3 + CSV download (iscritti-sound-of-authority.csv with BOM header), homework audio play loads audio element, grade stars + comment + save → toast 'Valutazione inviata a Giulia Test', label 'Aggiorna e reinvia', attendees row shows 'voto 4/5'; clips tab edit start/end persisted after reload (reverted afterwards).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/lectures/{slug}/assessment, welcome_html/review_html/offer_html", "issue": "User-supplied name/message/availability/comment interpolated into email HTML without html.escape → HTML injection in admin notification and student emails"},
+      {"endpoint": "POST /api/lectures/{slug}/homework", "issue": "Re-submission with a new audio leaves previous object in storage (orphan); whole file read into memory before size check (fine at 20MB)"},
+      {"endpoint": "GET /api/admin/lectures/*", "issue": "get_crm_user allows 'collaborator' and 'lead_manager' to see all attendees/homework regardless of lead scope (confirm intended)"},
+      {"endpoint": "GET /api/lectures/{slug}/me", "issue": "level_test lookup by exact email; bookings with mixed-case email won't match (lecture emails are lowercased)"}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/sound-of-authority Relatore → Compito", "issues": ["section-speaker and section-compito both use bg-slate-50 (class also contains conflicting bg-white) → two py-28 paddings merge into a ~220px empty band with no visual separation; alternate backgrounds or reduce padding"]},
+      {"screen": "/sound-of-authority section nav", "issues": ["No nav entry for the assessment offer section (#offerta) when it is visible (optional)"]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_lecture_extras.py", "/app/test_reports/pytest/pytest_lecture_extras.xml"],
+  "action_items": [
+    "Optional: html.escape user-provided fields in lecture emails (assessment note, welcome/offer name, review comment)",
+    "Optional: fix the merged blank band between Relatore and Compito sections",
+    "Optional: delete old audio object on homework re-upload"
+  ],
+  "critical_code_review_comments": [
+    "HTML injection in email bodies (names/messages not escaped)",
+    "Orphaned storage objects on audio re-upload",
+    "CRM lecture endpoints not scoped for collaborator role"
+  ],
+  "updated_files": ["/app/backend/tests/test_lecture_extras.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "Backend test registers a temp TEST_hw_* lecture user and deletes it (user, booking, homework) at teardown. Temporarily inserted booking (source TEST_level, B2) for admin email and admin's lecture_assessment — both deleted after UI test.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Container date is 2026-11-03 (event 2026-11-04, offer opens 2026-11-05 Rome). TEST_giulia.lecture@example.com homework is now REVIEWED (grade 4, comment 'TEST Ottima prosodia...') so further resubmits return 409 — delete review in db.lecture_homework to retest submission UI. Homework id 43088ca1-701b-44d7-b01a-6e0e919461c1. Admin has no assessment (deleted) so admin preview flow is retestable. Run backend tests with `export REACT_APP_BACKEND_URL` for test_lectures.py. Registration rate limit 10/h per IP; test_lecture_extras uses 1 registration per run."
+}
