@@ -2893,3 +2893,7 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 
 ## [2026-06 fork] Strumenti e materiali: navigazione (DONE)
 - Link esterni già in nuova scheda; link interni salvano `vf_return_to` in sessionStorage → pill globale `ReturnToLecture.jsx` (montata in App.js) "Torna alle risorse della lecture" su ogni pagina finché non si torna o si chiude; ritorno a `/sound-of-authority#resources` con scroll automatico alla sezione (effetto hash in SoundOfAuthorityPage).
+
+## [2026-06 fork] Fix errore "dispatchEvent of null" uscendo dal Vocal Lab (DONE)
+- Causa: l'elemento <pink-trombone> continuava il loop di animazione dopo lo smontaggio; la risposta asincrona di getProcessor usava `event.target` ormai null.
+- Fix: `public/lms/samuel/pink-trombone.min.js` cattura il target e salta se l'elemento non è più nel DOM; `engine.destroy()` (stop UI/audio, chiude AudioContext) chiamato allo smontaggio di `TractStage.jsx`.

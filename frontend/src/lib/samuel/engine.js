@@ -173,5 +173,14 @@ export function createEngine() {
     return { video, audio };
   };
 
-  return { init, resume, speak, setSpeed, stop, scrub, pose, voice, startVoice, endVoice: fade, endScrub: fade, setWobble, setVoiceOn, startRecording, stopRecording, ctx, ready: () => !!S.el };
+  const destroy = () => {
+    if (!S.el) return;
+    S.token++;
+    try { S.el.stop(); } catch { /* not started */ }
+    const c = S.el.audioContext;
+    if (c && c.state !== 'closed') c.close().catch(() => {});
+    Object.assign(S, { el: null, tip: null, lip: null, vel: null, gate: null, dest: null, pb: null, end: 0 });
+  };
+
+  return { init, destroy, resume, speak, setSpeed, stop, scrub, pose, voice, startVoice, endVoice: fade, endScrub: fade, setWobble, setVoiceOn, startRecording, stopRecording, ctx, ready: () => !!S.el };
 }

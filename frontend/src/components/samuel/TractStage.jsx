@@ -26,9 +26,9 @@ export const TractStage = ({ lab, compact, onReady }) => {
       if (dead || host.firstChild) return;
       const el = document.createElement('pink-trombone');
       host.appendChild(el);
-      eng.init(el).then(() => { if (!dead) { setReady(true); onReady?.(); } });
+      eng.init(el).then(() => { if (dead) eng.destroy(); else { setReady(true); onReady?.(); } });
     });
-    return () => { dead = true; };
+    return () => { dead = true; eng.destroy(); };
   }, [eng]);
 
   useEffect(() => {
