@@ -132,7 +132,7 @@ def build_lectures_router(db, get_current_user, get_admin_user) -> APIRouter:
             'id': str(uuid.uuid4()), 'username': body.email, 'email': body.email, 'full_name': body.full_name,
             'hashed_password': get_password_hash(body.password), 'role': 'lecture', 'is_admin': False, 'is_active': True,
             'degree_course': body.degree_course, 'university': body.university, 'lectures': [slug],
-            'source': f'lecture:{slug}', 'created_at': now,
+            'source': f'lecture:{slug}', 'created_at': now, 'language': 'en' if body.language == 'en' else 'it',
         }
         await db.users.insert_one(dict(user))
         lead = {
@@ -149,6 +149,10 @@ def build_lectures_router(db, get_current_user, get_admin_user) -> APIRouter:
         except Exception as exc:  # noqa: BLE001
             logger.error('lecture signup notification failed: %s', exc)
         await db.bookings.insert_one(dict(lead))
+        from routers.crm_common import safe_send
+        from routers.lecture_extras import welcome_html
+        subj, html = welcome_html(d, body.full_name, user['language'], os.environ['FRONTEND_URL'].rstrip('/'))
+        asyncio.create_task(asyncio.to_thread(safe_send, body.email, subj, html))
         token = create_access_token(data={'sub': user['username']})
         return {'access_token': token, 'token_type': 'bearer', 'user': {
             'id': user['id'], 'username': user['username'], 'email': user['email'], 'full_name': user['full_name'],

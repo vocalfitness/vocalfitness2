@@ -7,3 +7,11 @@ crons:
     method: POST
     # Cron endpoints must ack 2xx immediately; enqueue/background the actual work.
     enabled: true
+  - name: lecture-offers
+    description: "Ogni giorno alle 10 invia agli iscritti l'offerta di valutazione gratuita il giorno dopo la lecture"
+    cron: "0 10 * * *"
+    timezone: "Europe/Rome"
+    endpoint: "{{BASE_URL}}/api/cron/lecture-offers"
+    method: POST
+    # Cron endpoints must ack 2xx immediately; enqueue/background the actual work.
+    enabled: true

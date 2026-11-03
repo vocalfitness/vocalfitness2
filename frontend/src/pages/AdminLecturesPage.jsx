@@ -4,6 +4,7 @@ import axios from 'axios';
 import { toast } from 'sonner';
 import { Save, ExternalLink, Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { AttendeesTab, HomeworkTab, AssessmentsTab } from './admin/lectures/LectureTabs';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 const SLUG = 'sound-of-authority';
@@ -56,6 +57,7 @@ const ClipRow = ({ v, token, onSaved }) => {
 export default function AdminLecturesPage() {
   const { token, isAdmin, loading } = useAuth();
   const [data, setData] = useState(null);
+  const [tab, setTab] = useState('attendees');
   useEffect(() => {
     if (!token) return;
     axios.get(`${API}/api/admin/lectures/${SLUG}/clips`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => setData(r.data)).catch(() => setData({ videos: [] }));
@@ -66,15 +68,25 @@ export default function AdminLecturesPage() {
       <div className="max-w-5xl mx-auto px-5 py-10 space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-xs uppercase tracking-widest text-blue-600 font-bold">Lectures · clip video</p>
+            <p className="text-xs uppercase tracking-widest text-blue-600 font-bold">Lectures · CRM</p>
             <h1 className="text-3xl font-extrabold text-slate-900">{data?.title || 'The Sound of Authority'}</h1>
-            <p className="text-sm text-slate-500">Imposta da che secondo parte e dove finisce ogni clip mostrata nella pagina.</p>
+            <p className="text-sm text-slate-500">Iscritti, compiti da valutare, richieste di valutazione e tempi delle clip.</p>
           </div>
           <Link to={`/${SLUG}`} className="text-sm font-semibold text-blue-700 underline" data-testid="admin-lectures-open-page">Apri la pagina</Link>
         </div>
-        {!data ? <Loader2 className="w-6 h-6 animate-spin text-blue-600" /> : data.videos.map((v) => (
-          <ClipRow key={v.id} v={v} token={token} onSaved={() => {}} />
-        ))}
+        {!data ? <Loader2 className="w-6 h-6 animate-spin text-blue-600" /> : (
+          <>
+            <div className="flex flex-wrap gap-1 rounded-xl bg-white border border-slate-200 p-1 w-fit" data-testid="admin-lectures-tabs">
+              {[['attendees', 'Iscritti'], ['homework', 'Compiti'], ['assessments', 'Valutazioni'], ['clips', 'Clip video']].map(([k, l]) => (
+                <button key={k} onClick={() => setTab(k)} data-testid={`admin-lectures-tab-${k}`} className={`px-4 py-2 rounded-lg text-sm font-semibold ${tab === k ? 'bg-blue-600 text-white' : 'text-slate-600'}`}>{l}</button>
+              ))}
+            </div>
+            {tab === 'attendees' && <AttendeesTab slug={SLUG} token={token} />}
+            {tab === 'homework' && <HomeworkTab slug={SLUG} token={token} />}
+            {tab === 'assessments' && <AssessmentsTab slug={SLUG} token={token} />}
+            {tab === 'clips' && data.videos.map((v) => <ClipRow key={v.id} v={v} token={token} onSaved={() => {}} />)}
+          </>
+        )}
       </div>
     </div>
   );

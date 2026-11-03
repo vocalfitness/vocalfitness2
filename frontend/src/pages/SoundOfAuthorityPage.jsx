@@ -14,6 +14,8 @@ import { Closing, Thanks } from '../components/lecture/Closing';
 import { References } from '../components/lecture/References';
 import { MONO } from '../components/lecture/ui';
 import { LectureTeaser } from '../components/lecture/LectureTeaser';
+import { HomeworkPanel } from '../components/lecture/HomeworkPanel';
+import { AssessmentOffer } from '../components/lecture/AssessmentOffer';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 
@@ -23,13 +25,13 @@ const T = {
     activity: 'Attività', whyChanged: 'Perché è cambiato: da accento di classe a standard, e poi oltre', lessonFor: 'Lezione per chi comunica', openLab: 'Apri il Phonetic Lab', inside: 'Dentro ogni scheda',
     speaker: 'Il relatore', questions: 'Domande', thankYou: 'Grazie', furtherReading: 'Approfondimenti', resourcesTitle: 'Risorse e fonti', resourcesSub: 'Tutti i riferimenti bibliografici, gli strumenti e i link citati nel seminario.',
     source: 'Fonte', compareBroadcasts: 'Ascolta e confronta: 1957 contro 2015 — concentrati su "had", "hand", "that"', search: 'Cerca autore, titolo, rivista…', all: 'Tutti', gSeminar: 'Seminario', gMethod: 'Metodo e piattaforma', gBackground: 'Fonetica di base', noResults: 'Nessun riferimento trovato.', tools: 'Strumenti e materiali',
-    nav: [['promise', 'Promessa'], ['agenda', 'Programma'], ['toolkit', 'Toolkit'], ['case-trump', 'Caso 1'], ['case-queen', 'Caso 2'], ['case-boardroom', 'Caso 3'], ['lab', 'Lab'], ['exercises', 'Esercizi'], ['speaker', 'Relatore'], ['resources', 'Risorse']] },
+    nav: [['promise', 'Promessa'], ['agenda', 'Programma'], ['toolkit', 'Toolkit'], ['case-trump', 'Caso 1'], ['case-queen', 'Caso 2'], ['case-boardroom', 'Caso 3'], ['lab', 'Lab'], ['exercises', 'Esercizi'], ['speaker', 'Relatore'], ['compito', 'Compito'], ['resources', 'Risorse']] },
   en: { date: 'Date', time: 'Time', venue: 'Venue', credits: 'Event points', promise: 'The promise', contents: 'Seminar content', today: 'Today',
     toolkitTitle: 'The toolkit for listening to a voice', case: 'Case', fourThings: 'Four things to listen for', relative: 'relative frequency, not percentages', reading: 'The communicative reading',
     activity: 'Activity', whyChanged: 'Why it changed: how a class accent became a standard, then moved', lessonFor: 'Lesson for communicators', openLab: 'Open the Phonetic Lab', inside: 'Inside each card',
     speaker: 'The speaker', questions: 'Questions', thankYou: 'Thank you', furtherReading: 'Further reading', resourcesTitle: 'Resources and sources', resourcesSub: 'Every bibliographic reference, tool and link cited in the seminar.',
     source: 'Source', compareBroadcasts: 'Listen and compare: 1957 vs 2015 — focus on "had", "hand", "that"', search: 'Search author, title, journal…', all: 'All', gSeminar: 'Seminar', gMethod: 'Method & platform', gBackground: 'Phonetics background', noResults: 'No references found.', tools: 'Tools and materials',
-    nav: [['promise', 'Promise'], ['agenda', 'Programme'], ['toolkit', 'Toolkit'], ['case-trump', 'Case 1'], ['case-queen', 'Case 2'], ['case-boardroom', 'Case 3'], ['lab', 'Lab'], ['exercises', 'Exercises'], ['speaker', 'Speaker'], ['resources', 'Resources']] },
+    nav: [['promise', 'Promise'], ['agenda', 'Programme'], ['toolkit', 'Toolkit'], ['case-trump', 'Case 1'], ['case-queen', 'Case 2'], ['case-boardroom', 'Case 3'], ['lab', 'Lab'], ['exercises', 'Exercises'], ['speaker', 'Speaker'], ['compito', 'Assignment'], ['resources', 'Resources']] },
 };
 
 const SectionNav = ({ t, language, setLanguage }) => (
@@ -50,12 +52,15 @@ export default function SoundOfAuthorityPage() {
   const { language, setLanguage } = useLanguage();
   const [d, setD] = useState(null);
   const [err, setErr] = useState('');
+  const [me, setMe] = useState(null);
+  const loadMe = () => axios.get(`${API}/api/lectures/sound-of-authority/me`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => setMe(r.data)).catch(() => setMe(null));
 
   useEffect(() => {
     if (!isAuthenticated) return;
     axios.get(`${API}/api/lectures/sound-of-authority`, { headers: { Authorization: `Bearer ${token}` } })
       .then((r) => setD(r.data))
       .catch((e) => (e?.response?.status === 401 ? logout() : setErr(language === 'it' ? 'Contenuto non disponibile.' : 'Content not available.')));
+    loadMe();
     window.scrollTo(0, 0);
   }, [isAuthenticated, token]);
 
@@ -77,6 +82,7 @@ export default function SoundOfAuthorityPage() {
       <Navbar />
       <Hero d={d} L={L} t={t} portrait={professorMedia.portrait} />
       <SectionNav t={t} language={language} setLanguage={setLanguage} />
+      <AssessmentOffer slug="sound-of-authority" token={token} lang={language} status={me} onChange={loadMe} />
       <PromiseBlock d={d} L={L} t={t} />
       <Why d={d} L={L} />
       <LayersBlock d={d} L={L} />
@@ -87,6 +93,7 @@ export default function SoundOfAuthorityPage() {
       <CaseBoardroom c={board} L={L} t={t} />
       <Practice d={d} L={L} t={t} />
       <Closing d={d} L={L} t={t} bio={bio} video={professorMedia.video} />
+      {me && <HomeworkPanel slug="sound-of-authority" token={token} lang={language} status={me} onChange={loadMe} />}
       <References d={d} L={L} t={t} />
       <Thanks d={d} L={L} t={t} />
     </div>

@@ -36,7 +36,8 @@
   "seats": {
    "en": "Limited seats",
    "it": "Posti limitati"
-  }
+  },
+  "event_date": "2026-11-04"
  },
  "speaker": {
   "name": "Prof. Steve Dapper",
