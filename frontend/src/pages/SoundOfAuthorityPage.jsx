@@ -22,13 +22,13 @@ const T = {
     toolkitTitle: 'Il kit per ascoltare una voce', case: 'Caso', fourThings: 'Quattro cose da ascoltare', relative: 'frequenza relativa, non percentuali', reading: 'La lettura comunicativa',
     activity: 'Attività', whyChanged: 'Perché è cambiato: da accento di classe a standard, e poi oltre', lessonFor: 'Lezione per chi comunica', openLab: 'Apri il Phonetic Lab', inside: 'Dentro ogni scheda',
     speaker: 'Il relatore', questions: 'Domande', thankYou: 'Grazie', furtherReading: 'Approfondimenti', resourcesTitle: 'Risorse e fonti', resourcesSub: 'Tutti i riferimenti bibliografici, gli strumenti e i link citati nel seminario.',
-    search: 'Cerca autore, titolo, rivista…', all: 'Tutti', gSeminar: 'Seminario', gMethod: 'Metodo e piattaforma', gBackground: 'Fonetica di base', noResults: 'Nessun riferimento trovato.', tools: 'Strumenti e materiali',
+    source: 'Fonte', compareBroadcasts: 'Ascolta e confronta: 1957 contro 2015 — concentrati su "had", "hand", "that"', search: 'Cerca autore, titolo, rivista…', all: 'Tutti', gSeminar: 'Seminario', gMethod: 'Metodo e piattaforma', gBackground: 'Fonetica di base', noResults: 'Nessun riferimento trovato.', tools: 'Strumenti e materiali',
     nav: [['promise', 'Promessa'], ['agenda', 'Programma'], ['toolkit', 'Toolkit'], ['case-trump', 'Caso 1'], ['case-queen', 'Caso 2'], ['case-boardroom', 'Caso 3'], ['lab', 'Lab'], ['exercises', 'Esercizi'], ['speaker', 'Relatore'], ['resources', 'Risorse']] },
   en: { date: 'Date', time: 'Time', venue: 'Venue', credits: 'Event points', promise: 'The promise', contents: 'Seminar content', today: 'Today',
     toolkitTitle: 'The toolkit for listening to a voice', case: 'Case', fourThings: 'Four things to listen for', relative: 'relative frequency, not percentages', reading: 'The communicative reading',
     activity: 'Activity', whyChanged: 'Why it changed: how a class accent became a standard, then moved', lessonFor: 'Lesson for communicators', openLab: 'Open the Phonetic Lab', inside: 'Inside each card',
     speaker: 'The speaker', questions: 'Questions', thankYou: 'Thank you', furtherReading: 'Further reading', resourcesTitle: 'Resources and sources', resourcesSub: 'Every bibliographic reference, tool and link cited in the seminar.',
-    search: 'Search author, title, journal…', all: 'All', gSeminar: 'Seminar', gMethod: 'Method & platform', gBackground: 'Phonetics background', noResults: 'No references found.', tools: 'Tools and materials',
+    source: 'Source', compareBroadcasts: 'Listen and compare: 1957 vs 2015 — focus on "had", "hand", "that"', search: 'Search author, title, journal…', all: 'All', gSeminar: 'Seminar', gMethod: 'Method & platform', gBackground: 'Phonetics background', noResults: 'No references found.', tools: 'Tools and materials',
     nav: [['promise', 'Promise'], ['agenda', 'Programme'], ['toolkit', 'Toolkit'], ['case-trump', 'Case 1'], ['case-queen', 'Case 2'], ['case-boardroom', 'Case 3'], ['lab', 'Lab'], ['exercises', 'Exercises'], ['speaker', 'Speaker'], ['resources', 'Resources']] },
 };
 
@@ -83,8 +83,8 @@ export default function SoundOfAuthorityPage() {
       <LayersBlock d={d} L={L} />
       <Agenda d={d} L={L} t={t} />
       <Toolkit d={d} L={L} t={t} />
-      <CaseTrump c={trump} L={L} t={t} />
-      <CaseQueen c={queen} L={L} t={t} />
+      <CaseTrump c={trump} L={L} t={t} videos={(d.videos || []).filter((v) => v.case === "trump")} />
+      <CaseQueen c={queen} L={L} t={t} videos={(d.videos || []).filter((v) => v.case === "queen")} />
       <CaseBoardroom c={board} L={L} t={t} />
       <Practice d={d} L={L} t={t} />
       <Closing d={d} L={L} t={t} bio={bio} video={professorMedia.video} />

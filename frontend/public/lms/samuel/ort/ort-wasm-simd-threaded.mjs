@@ -1,3 +1,4 @@
+var startWorker;
 
 var ortWasmThreaded = (() => {
   var _scriptName = import.meta.url;

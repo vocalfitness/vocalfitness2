@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
-  LayoutDashboard, Send, Users, Inbox, Mic, BookOpen, UserCircle, Globe, Search,
+  LayoutDashboard, Send, Users, Inbox, Mic, BookOpen, UserCircle, Globe, Search, GraduationCap,
 } from 'lucide-react';
 import { AdminSearchPalette } from './AdminSearchPalette';
 import { useAuth } from '../../context/AuthContext';
@@ -14,6 +14,7 @@ const LINKS = [
   { id: 'leads', to: '/admin?tab=leads', label: 'Lead', icon: Inbox, badge: 'new_leads_count' },
   { id: 'cms', to: '/admin/phonemes', label: 'Phoneme CMS', icon: Mic, match: (p) => p.startsWith('/admin/phonemes') || p.startsWith('/admin/help') || p.startsWith('/admin/audio-studio') },
   { id: 'lms', to: '/lms/phonemes', label: 'Libreria LMS', icon: BookOpen, match: (p) => p.startsWith('/lms') },
+  { id: 'lectures', to: '/admin/lectures', label: 'Lectures', icon: GraduationCap, match: (p) => p.startsWith('/admin/lectures') },
   { id: 'members', to: '/area-clienti', label: 'Area Clienti', icon: UserCircle, match: (p) => p === '/area-clienti' },
   { id: 'site', to: '/', label: 'Sito pubblico', icon: Globe, match: (p) => p === '/' },
 ];

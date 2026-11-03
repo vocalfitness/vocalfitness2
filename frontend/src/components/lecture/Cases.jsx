@@ -1,5 +1,6 @@
 import React from 'react';
 import { Section, Eyebrow, H2, Reveal, DataTable, Ref, FONT, MONO } from './ui';
+import { VideoClip } from './VideoClip';
 
 const CaseHead = ({ c, L, t, dark }) => (
   <Reveal>
@@ -14,7 +15,7 @@ const CaseHead = ({ c, L, t, dark }) => (
   </Reveal>
 );
 
-export const CaseTrump = ({ c, L, t }) => (
+export const CaseTrump = ({ c, L, t, videos = [] }) => (
   <Section id="case-trump" dark>
     <CaseHead c={c} L={L} t={t} dark />
     <Reveal><p className="mt-8 max-w-3xl text-sm text-blue-100/60 border-l-2 border-blue-500/50 pl-4">{L(c.frame)}</p></Reveal>
@@ -51,7 +52,7 @@ export const CaseTrump = ({ c, L, t }) => (
       <div className="mt-14 rounded-3xl border border-amber-400/40 bg-amber-400/[0.06] p-8" data-testid="trump-activity">
         <div className="flex flex-wrap items-baseline gap-3"><span className="px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-xs font-bold uppercase tracking-widest">{t.activity} · {c.activity.minutes} min</span><p className="text-2xl font-extrabold" style={FONT}>{L(c.activity.title)}</p></div>
         <div className="mt-6 grid md:grid-cols-2 gap-4">
-          {c.activity.clips.map((k) => <div key={k.label} className="rounded-2xl bg-white/5 border border-white/10 p-5"><p className="font-bold">{k.label}</p><p className="text-sm text-blue-100/70">{L(k.desc)}</p></div>)}
+          {c.activity.clips.map((k, i) => (videos[i] ? <div key={k.label}><VideoClip v={videos[i]} t={t} /><p className="mt-1 text-sm text-blue-100/70">{L(k.desc)}</p></div> : <div key={k.label} className="rounded-2xl bg-white/5 border border-white/10 p-5"><p className="font-bold">{k.label}</p><p className="text-sm text-blue-100/70">{L(k.desc)}</p></div>))}
         </div>
         <ol className="mt-6 space-y-2">{L(c.activity.steps).map((s, i) => <li key={s} className="flex gap-3"><span className="text-amber-300 font-bold" style={MONO}>{i + 1}.</span><span className="text-blue-50">{s}</span></li>)}</ol>
         <p className="mt-6 text-2xl font-extrabold text-amber-300" style={FONT}>{L(c.activity.lesson)}</p>
@@ -60,7 +61,7 @@ export const CaseTrump = ({ c, L, t }) => (
   </Section>
 );
 
-export const CaseQueen = ({ c, L, t }) => (
+export const CaseQueen = ({ c, L, t, videos = [] }) => (
   <Section id="case-queen">
     <CaseHead c={c} L={L} t={t} />
     <div className="mt-12 grid grid-cols-1 lg:grid-cols-[1fr_1.2fr] gap-10 items-start" data-testid="queen-case-card">
@@ -82,6 +83,14 @@ export const CaseQueen = ({ c, L, t }) => (
         <p className="mt-3 text-sm text-slate-500">{L(c.tableNote)}</p>
       </Reveal>
     </div>
+    {!!videos.length && (
+      <Reveal>
+        <div className="mt-10 rounded-3xl bg-slate-900 p-6 lg:p-8" data-testid="queen-videos">
+          <p className="text-white font-bold mb-4" style={FONT}>{t.compareBroadcasts}</p>
+          <div className="grid md:grid-cols-2 gap-6">{videos.map((v) => <VideoClip key={v.id} v={v} t={t} />)}</div>
+        </div>
+      </Reveal>
+    )}
     <Reveal>
       <p className="mt-16 text-sm font-bold text-slate-500" style={MONO}>{t.whyChanged}</p>
       <div className="mt-6 grid sm:grid-cols-3 lg:grid-cols-6 gap-3" data-testid="queen-timeline">

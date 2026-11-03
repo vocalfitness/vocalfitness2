@@ -1,241 +1,1437 @@
 {
-  "slug": "sound-of-authority",
-  "title": "The Sound of Authority",
-  "subtitle": {"en": "Accent, prosody and vocal branding in public and corporate communication", "it": "Accento, prosodia e vocal branding nella comunicazione pubblica e d'impresa"},
-  "tagline": {"en": "How the voice builds authority", "it": "Come la voce costruisce autorevolezza"},
-  "meta": {
-    "date": {"en": "4 November 2026", "it": "4 novembre 2026"},
-    "time": "15:00 – 16:30",
-    "duration": {"en": "90 minutes · interactive workshop", "it": "90 minuti · workshop interattivo"},
-    "venue": {"en": "Aula 7 TM, Padiglione Morselli, Varese", "it": "Aula 7 TM, Padiglione Morselli, Varese"},
-    "hosts": ["Università degli Studi dell'Insubria", "CLA Insubria · Centro Linguistico di Ateneo", "DiSUIT · Dipartimento di Scienze Umane e dell'Innovazione per il Territorio", "Laurea Magistrale STEC Varese"],
-    "credits": {"en": "0.5 event points for students of Scienze della Comunicazione (SCOM) and Scienze e Tecniche della Comunicazione (STEC). Not valid for students of \"English for Institutional Communication and Media Industry\" and \"English for Corporate Communication\".", "it": "0,5 punti evento per studenti di Scienze della Comunicazione (SCOM) e Scienze e Tecniche della Comunicazione (STEC). Esclusi gli studenti dei corsi \"English for Institutional Communication and Media Industry\" e \"English for Corporate Communication\"."},
-    "seats": {"en": "Limited seats", "it": "Posti limitati"}
+ "slug": "sound-of-authority",
+ "title": "The Sound of Authority",
+ "subtitle": {
+  "en": "Accent, prosody and vocal branding in public and corporate communication",
+  "it": "Accento, prosodia e vocal branding nella comunicazione pubblica e d'impresa"
+ },
+ "tagline": {
+  "en": "How the voice builds authority",
+  "it": "Come la voce costruisce autorevolezza"
+ },
+ "meta": {
+  "date": {
+   "en": "4 November 2026",
+   "it": "4 novembre 2026"
   },
-  "speaker": {
-    "name": "Prof. Steve Dapper",
-    "roles": {"en": ["Lecturer in English Articulatory Phonetics, Università eCampus", "Scientific collaborator, LFSAG Phonetics Laboratory, Università di Torino", "Founder of Vocal Fitness®"], "it": ["Docente di Fonetica Articolatoria Inglese, Università eCampus", "Collaboratore scientifico, Laboratorio di Fonetica LFSAG, Università di Torino", "Fondatore di Vocal Fitness®"]}
+  "time": "15:00 – 16:30",
+  "duration": {
+   "en": "90 minutes · interactive workshop",
+   "it": "90 minuti · workshop interattivo"
   },
-  "promise": {"en": "By the end of the session you will be able to hear, name and reproduce the features that make a public voice sound authoritative — and you will have done it with your own voice.", "it": "Alla fine della sessione saprai riconoscere, nominare e riprodurre i tratti che rendono autorevole una voce pubblica — e lo avrai fatto con la tua voce."},
-  "contents": {"en": ["We focus on how leaders speak, not only on what they say.", "We start from the essentials of English phonetics.", "We analyse the accents and prosody of public figures: Donald Trump's New York English and the evolution of the Queen's English.", "We examine how pitch, pauses and intonation build authority in corporate communication.", "A practical lab based on the Vocal Fitness method, where you work on your own voice."], "it": ["Ci concentriamo su come parlano i leader, non solo su cosa dicono.", "Partiamo dagli elementi essenziali della fonetica inglese.", "Analizziamo accento e prosodia di figure pubbliche: l'inglese newyorkese di Donald Trump e l'evoluzione del Queen's English.", "Esaminiamo come altezza, pause e intonazione costruiscono autorevolezza nella comunicazione d'impresa.", "Un laboratorio pratico basato sul metodo Vocal Fitness, in cui lavori sulla tua voce."]},
-  "why": {
-    "eyebrow": {"en": "Why voice", "it": "Perché la voce"},
-    "title": {"en": "One word is enough to be judged", "it": "Basta una parola per essere giudicati"},
-    "quote": "Hello.",
-    "body": {"en": "Listeners hearing a single, unfamiliar \"hello\" agree with each other on how trustworthy and how dominant the speaker sounds.", "it": "Chi ascolta un solo \"hello\" di una voce sconosciuta concorda con gli altri ascoltatori su quanto quella persona sembri affidabile e dominante."},
-    "punch": {"en": "Before content, there is sound. Public and corporate communicators are evaluated on both.", "it": "Prima del contenuto c'è il suono. Chi comunica in pubblico e in azienda viene valutato su entrambi."},
-    "ref": "McAleer, Todorov & Belin (2014), PLoS ONE 9(3): e90779"
+  "venue": {
+   "en": "Aula 7 TM, Padiglione Morselli, Varese",
+   "it": "Aula 7 TM, Padiglione Morselli, Varese"
   },
-  "layers": {
-    "eyebrow": {"en": "Framework", "it": "Il modello"},
-    "title": {"en": "Three layers of a vocal identity", "it": "Tre livelli di un'identità vocale"},
-    "items": [
-      {"key": {"en": "Segments", "it": "Segmenti"}, "name": {"en": "Accent", "it": "Accento"}, "body": {"en": "Which vowels and consonants you use: rhotic or not, which variant of a vowel, glottal stops.", "it": "Quali vocali e consonanti usi: rotico o no, quale variante di una vocale, colpi di glottide."}},
-      {"key": {"en": "Suprasegmentals", "it": "Soprasegmentali"}, "name": {"en": "Prosody", "it": "Prosodia"}, "body": {"en": "Pitch level and range, tempo, pauses, stress and the shape of intonation.", "it": "Livello ed estensione dell'altezza, tempo, pause, accento e forma dell'intonazione."}},
-      {"key": {"en": "Voice quality", "it": "Qualità vocale"}, "name": {"en": "Resonance", "it": "Risonanza"}, "body": {"en": "How the voice is produced and shaped: breath support, phonation, the space in the vocal tract.", "it": "Come la voce viene prodotta e modellata: sostegno respiratorio, fonazione, lo spazio nel tratto vocale."}}
-    ],
-    "note": {"en": "Each feature can point to meanings such as educated, local, authentic or aloof: what Eckert calls an indexical field.", "it": "Ogni tratto può rimandare a significati come colto, locale, autentico o distaccato: ciò che Eckert chiama campo indessicale."}
+  "hosts": [
+   "Università degli Studi dell'Insubria",
+   "CLA Insubria · Centro Linguistico di Ateneo",
+   "DiSUIT · Dipartimento di Scienze Umane e dell'Innovazione per il Territorio",
+   "Laurea Magistrale STEC Varese"
+  ],
+  "credits": {
+   "en": "0.5 event points for students of Scienze della Comunicazione (SCOM) and Scienze e Tecniche della Comunicazione (STEC). Not valid for students of \"English for Institutional Communication and Media Industry\" and \"English for Corporate Communication\".",
+   "it": "0,5 punti evento per studenti di Scienze della Comunicazione (SCOM) e Scienze e Tecniche della Comunicazione (STEC). Esclusi gli studenti dei corsi \"English for Institutional Communication and Media Industry\" e \"English for Corporate Communication\"."
   },
-  "agenda": {
-    "title": {"en": "Ninety minutes, three cases, one lab", "it": "Novanta minuti, tre casi, un laboratorio"},
-    "items": [
-      {"time": "15:00", "block": {"en": "Toolkit: IPA, lexical sets, prosody", "it": "Kit di base: IPA, lexical sets, prosodia"}, "you": {"en": "Learn to listen", "it": "Impari ad ascoltare"}},
-      {"time": "15:15", "block": {"en": "Case 1 · Donald Trump", "it": "Caso 1 · Donald Trump"}, "you": {"en": "Spot and count", "it": "Individui e conti"}},
-      {"time": "15:32", "block": {"en": "Case 2 · The Queen's English", "it": "Caso 2 · Il Queen's English"}, "you": {"en": "Compare decades", "it": "Confronti i decenni"}},
-      {"time": "15:48", "block": {"en": "Case 3 · Pitch and the boardroom", "it": "Caso 3 · Altezza della voce e consiglio d'amministrazione"}, "you": {"en": "Judge authority", "it": "Valuti l'autorevolezza"}},
-      {"time": "16:00", "block": {"en": "Phonetic Lab and Level Test, live", "it": "Phonetic Lab e Level Test, dal vivo"}, "you": {"en": "Hear, then measure", "it": "Ascolti, poi misuri"}},
-      {"time": "16:12", "block": {"en": "Vocal Fitness® lab", "it": "Laboratorio Vocal Fitness®"}, "you": {"en": "Use your own voice", "it": "Usi la tua voce"}},
-      {"time": "16:27", "block": {"en": "Questions and assignment", "it": "Domande e compito"}, "you": {"en": "Take it home", "it": "Lo porti a casa"}}
-    ]
+  "seats": {
+   "en": "Limited seats",
+   "it": "Posti limitati"
+  }
+ },
+ "speaker": {
+  "name": "Prof. Steve Dapper",
+  "roles": {
+   "en": [
+    "Lecturer in English Articulatory Phonetics, Università eCampus",
+    "Scientific collaborator, LFSAG Phonetics Laboratory, Università di Torino",
+    "Founder of Vocal Fitness®"
+   ],
+   "it": [
+    "Docente di Fonetica Articolatoria Inglese, Università eCampus",
+    "Collaboratore scientifico, Laboratorio di Fonetica LFSAG, Università di Torino",
+    "Fondatore di Vocal Fitness®"
+   ]
+  }
+ },
+ "promise": {
+  "en": "By the end of the session you will be able to hear, name and reproduce the features that make a public voice sound authoritative — and you will have done it with your own voice.",
+  "it": "Alla fine della sessione saprai riconoscere, nominare e riprodurre i tratti che rendono autorevole una voce pubblica — e lo avrai fatto con la tua voce."
+ },
+ "contents": {
+  "en": [
+   "We focus on how leaders speak, not only on what they say.",
+   "We start from the essentials of English phonetics.",
+   "We analyse the accents and prosody of public figures: Donald Trump's New York English and the evolution of the Queen's English.",
+   "We examine how pitch, pauses and intonation build authority in corporate communication.",
+   "A practical lab based on the Vocal Fitness method, where you work on your own voice."
+  ],
+  "it": [
+   "Ci concentriamo su come parlano i leader, non solo su cosa dicono.",
+   "Partiamo dagli elementi essenziali della fonetica inglese.",
+   "Analizziamo accento e prosodia di figure pubbliche: l'inglese newyorkese di Donald Trump e l'evoluzione del Queen's English.",
+   "Esaminiamo come altezza, pause e intonazione costruiscono autorevolezza nella comunicazione d'impresa.",
+   "Un laboratorio pratico basato sul metodo Vocal Fitness, in cui lavori sulla tua voce."
+  ]
+ },
+ "why": {
+  "eyebrow": {
+   "en": "Why voice",
+   "it": "Perché la voce"
   },
-  "symbols": {
-    "title": {"en": "Seven symbols you need today", "it": "Sette simboli che ti servono oggi"},
-    "note": {"en": "Square brackets mark what is actually pronounced (phonetic); slashes mark the abstract unit (phonemic).", "it": "Le parentesi quadre indicano ciò che si pronuncia davvero (fonetico); le barre l'unità astratta (fonemico)."},
-    "rows": [
-      {"sym": "[ɹ]", "as": "red, car (US)", "feel": {"en": "Tongue tip raised or bunched, touching nothing", "it": "Punta della lingua sollevata o raccolta, senza toccare nulla"}},
-      {"sym": "[ɑː]", "as": "father, bath (UK)", "feel": {"en": "Jaw open, tongue low and back", "it": "Mandibola aperta, lingua bassa e arretrata"}},
-      {"sym": "[ɔː]", "as": "thought, talk", "feel": {"en": "Lips rounded, tongue mid and back", "it": "Labbra arrotondate, lingua media e arretrata"}},
-      {"sym": "[æ]", "as": "trap, cat", "feel": {"en": "Jaw open, tongue low and front", "it": "Mandibola aperta, lingua bassa e avanzata"}},
-      {"sym": "[əʊ] / [oʊ]", "as": "goat (UK, US)", "feel": {"en": "Central start vs. rounded back start", "it": "Partenza centrale contro partenza arretrata e arrotondata"}},
-      {"sym": "[ʔ]", "as": "button, get it", "feel": {"en": "A brief catch of the vocal folds — say \"uh-oh\"", "it": "Una breve chiusura delle corde vocali — di' \"uh-oh\""}},
-      {"sym": "[j]", "as": "yes, huge", "feel": {"en": "Tongue body arched toward the hard palate", "it": "Dorso della lingua inarcato verso il palato duro"}}
-    ]
+  "title": {
+   "en": "One word is enough to be judged",
+   "it": "Basta una parola per essere giudicati"
   },
-  "lexical": {
-    "title": {"en": "Lexical sets: one keyword, many accents", "it": "Lexical sets: una parola chiave, molti accenti"},
-    "cols": ["Set", "General American", "Conservative RP", "Today's SSBE"],
-    "rows": [["TRAP", "æ", "æ (raised, near ɛ)", "a"], ["BATH", "æ", "ɑː", "ɑː"], ["THOUGHT", "ɔ ~ ɑ", "ɔː", "ɔː"], ["GOAT", "oʊ", "oʊ ~ əʊ", "əʊ"], ["START", "ɑɹ", "ɑː", "ɑː"], ["NURSE", "ɝ", "ɜː", "ɜː"], ["happy", "i", "ɪ", "i"]],
-    "note": {"en": "Keywords after Wells (1982), Accents of English. SSBE = Standard Southern British English. Values are typical, not absolute. START and NURSE show rhoticity; TRAP and happy show how RP itself has changed since the 1950s.", "it": "Parole chiave secondo Wells (1982), Accents of English. SSBE = Standard Southern British English. Valori tipici, non assoluti. START e NURSE mostrano la roticità; TRAP e happy mostrano quanto lo stesso RP sia cambiato dagli anni '50."}
+  "quote": "Hello.",
+  "body": {
+   "en": "Listeners hearing a single, unfamiliar \"hello\" agree with each other on how trustworthy and how dominant the speaker sounds.",
+   "it": "Chi ascolta un solo \"hello\" di una voce sconosciuta concorda con gli altri ascoltatori su quanto quella persona sembri affidabile e dominante."
   },
-  "prosody": {
-    "title": {"en": "Prosody: what to listen for", "it": "Prosodia: cosa ascoltare"},
-    "items": [
-      {"title": {"en": "Pitch level and range", "it": "Livello ed estensione dell'altezza"}, "body": {"en": "How high the voice sits (F0) and how far it travels.", "it": "Quanto è alta la voce (F0) e quanto si muove."}},
-      {"title": {"en": "Tempo and pauses", "it": "Tempo e pause"}, "body": {"en": "Syllables per second, and silence placed before what matters.", "it": "Sillabe al secondo, e il silenzio messo prima di ciò che conta."}},
-      {"title": {"en": "Stress and emphasis", "it": "Accento ed enfasi"}, "body": {"en": "Which word carries the prominence: \"WE will deliver\" vs. \"we will DELIVER\".", "it": "Quale parola porta la prominenza: \"WE will deliver\" o \"we will DELIVER\"."}},
-      {"title": {"en": "Terminal contour", "it": "Contorno finale"}, "body": {"en": "A final fall closes and asserts; a final rise opens and invites.", "it": "Una discesa finale chiude e afferma; una salita finale apre e invita."}}
-    ],
-    "ohala": {"en": "Ohala's \"frequency code\": across species and languages, low pitch tends to signal size and dominance, high pitch smallness and deference.", "it": "Il \"frequency code\" di Ohala: tra specie e lingue diverse, un'altezza bassa tende a segnalare grandezza e dominanza, un'altezza alta piccolezza e deferenza."},
-    "demo": "We will deliver these results."
+  "punch": {
+   "en": "Before content, there is sound. Public and corporate communicators are evaluated on both.",
+   "it": "Prima del contenuto c'è il suono. Chi comunica in pubblico e in azienda viene valutato su entrambi."
   },
-  "cases": [
-    {
-      "id": "trump", "n": "01",
-      "eyebrow": {"en": "Public and political communication", "it": "Comunicazione pubblica e politica"},
-      "title": "Queens, not Manhattan",
-      "subtitle": {"en": "Donald Trump's New York English, and what it signals", "it": "L'inglese newyorkese di Donald Trump, e cosa comunica"},
-      "frame": {"en": "We describe how a voice works, not whether we agree with the speaker. The same method applies to figures across countries and parties.", "it": "Descriviamo come funziona una voce, non se siamo d'accordo con chi parla. Lo stesso metodo vale per figure di ogni paese e partito."},
-      "table": {"cols": {"en": ["Feature", "Example", "Typical of"], "it": ["Tratto", "Esempio", "Tipico di"]}, "rows": [["Rhotic /r/", "four [fɔɹ], word [wɝd]", "Post-war New York, General American"], ["Raised THOUGHT", "talk [tɔək], coffee", "Traditional New York City English"], ["/h/ lost before /j/", "huge [juːdʒ], human", "New York City English"], ["Short, repeated phrases", "\"very, very…\", \"tremendous\"", "Rally style: falls, emphatic stress"]]},
-      "tableNote": {"en": "Segmental features say where he is from; prosody says how he wants to be heard.", "it": "I tratti segmentali dicono da dove viene; la prosodia dice come vuole essere ascoltato."},
-      "question": {"title": {"en": "Is his English rhotic, and why?", "it": "Il suo inglese è rotico, e perché?"}, "answer": {"en": "Yes, largely.", "it": "Sì, in larga parte."},
-        "points": {"en": ["Traditional New York speech dropped post-vocalic /r/. After the Second World War, pronouncing it became the prestige norm.", "Labov's 1966 department-store study showed it: \"fourth floor\" with /r/ was most frequent at Saks, less at Macy's, least at S. Klein."], "it": ["Il parlato newyorkese tradizionale perdeva la /r/ dopo vocale. Dopo la Seconda guerra mondiale pronunciarla divenne la norma di prestigio.", "Lo studio di Labov nei grandi magazzini (1966) lo dimostrò: \"fourth floor\" con la /r/ era più frequente da Saks, meno da Macy's, ancora meno da S. Klein."]},
-        "reading": {"en": "A speaker born in 1946 grows up inside that change: rhotic like the new norm, yet keeping outer-borough vowels. The mix can read as successful but not patrician — a resource for an \"outsider\" persona.", "it": "Un parlante nato nel 1946 cresce dentro quel cambiamento: rotico come la nuova norma, ma con le vocali dei quartieri periferici. Il mix può suonare come \"di successo ma non patrizio\" — una risorsa per un personaggio da \"outsider\"."},
-        "stores": [{"name": "Saks", "rank": {"en": "high prestige", "it": "prestigio alto"}, "level": 3}, {"name": "Macy's", "rank": {"en": "middle", "it": "medio"}, "level": 2}, {"name": "S. Klein", "rank": {"en": "low prestige", "it": "prestigio basso"}, "level": 1}],
-        "ref": "Labov, W. (1966), The Social Stratification of English in New York City"},
-      "activity": {"title": {"en": "Same rhoticity, different brand", "it": "Stessa roticità, brand diverso"}, "minutes": 8,
-        "clips": [{"label": "Clip A · Donald Trump", "desc": {"en": "Rally excerpt, 45 seconds", "it": "Estratto da un comizio, 45 secondi"}}, {"label": "Clip B · Barack Obama", "desc": {"en": "Formal address, 45 seconds", "it": "Discorso ufficiale, 45 secondi"}}],
-        "steps": {"en": ["In pairs, one person tallies /r/ after vowels, the other marks every pause.", "Which speaker pauses more? Who uses more falling endings?", "Both are rhotic. So what makes them sound so different?"], "it": ["In coppia: uno conta le /r/ dopo vocale, l'altro segna ogni pausa.", "Chi fa più pause? Chi usa più finali discendenti?", "Sono entrambi rotici. Allora cosa li fa suonare così diversi?"]},
-        "lesson": {"en": "Accent places a speaker; prosody brands them.", "it": "L'accento colloca chi parla; la prosodia lo rende un brand."}}
+  "ref": "McAleer, Todorov & Belin (2014), PLoS ONE 9(3): e90779"
+ },
+ "layers": {
+  "eyebrow": {
+   "en": "Framework",
+   "it": "Il modello"
+  },
+  "title": {
+   "en": "Three layers of a vocal identity",
+   "it": "Tre livelli di un'identità vocale"
+  },
+  "items": [
+   {
+    "key": {
+     "en": "Segments",
+     "it": "Segmenti"
     },
-    {
-      "id": "queen", "n": "02",
-      "eyebrow": {"en": "Institutional voice", "it": "La voce delle istituzioni"},
-      "title": "Did the Queen speak the Queen's English?",
-      "subtitle": {"en": "Received Pronunciation, and how a prestige accent moves", "it": "La Received Pronunciation, e come si muove un accento di prestigio"},
-      "evidence": {"title": {"en": "Thirty years of Christmas broadcasts", "it": "Trent'anni di messaggi di Natale"}, "from": "1950s", "to": "1980s",
-        "body": {"en": "Acoustic analysis of Elizabeth II's annual Christmas messages found her vowels drifting toward the standard southern accent of younger speakers. She did not adopt it fully: the shift was partial, gradual and in the same direction as the community.", "it": "L'analisi acustica dei messaggi di Natale di Elisabetta II ha mostrato che le sue vocali si spostavano verso l'accento standard del sud dei parlanti più giovani. Non lo adottò del tutto: lo spostamento fu parziale, graduale e nella stessa direzione della comunità."},
-        "listen": {"en": "Listen only to \"had\", \"hand\", \"that\": the early TRAP vowel sounds closer to \"head\" to Italian ears.", "it": "Ascolta solo \"had\", \"hand\", \"that\": la vocale TRAP degli inizi, a orecchie italiane, suona più vicina a \"head\"."},
-        "ref": "Harrington, Palethorpe & Watson (2000), \"Does the Queen speak the Queen's English?\", Nature 408: 927–928"},
-      "table": {"cols": {"en": ["Feature", "Word", "Conservative RP, 1950s", "SSBE today"], "it": ["Tratto", "Parola", "RP conservativo, anni '50", "SSBE oggi"]}, "rows": [["Rhoticity", "car", "[kɑː], non-rhotic", "[kɑː], non-rhotic"], ["TRAP vowel", "had", "[hæd], near \"head\"", "[had], more open"], ["happy vowel", "happy", "[ˈhæpɪ]", "[ˈhapi]"], ["/r/ between vowels", "very", "often tapped [ˈveɾɪ]", "approximant [ˈveɹi]"], ["CURE vowel", "poor", "[pʊə]", "mostly [pɔː]"], ["Word-final /t/", "get it", "released [t]", "often glottal [ʔ]"], ["LOT/CLOTH (U-RP)", "off", "[ɔːf], \"orf\"", "[ɒf]"]]},
-      "tableNote": {"en": "After Wells (1982) and Lindsey (2019). Non-rhoticity is the one feature that has not moved.", "it": "Secondo Wells (1982) e Lindsey (2019). La non-roticità è l'unico tratto che non si è mosso."},
-      "timeline": [
-        {"year": "1800s", "text": {"en": "Public schools spread one elite accent nationwide", "it": "Le public school diffondono un unico accento d'élite in tutto il paese"}},
-        {"year": "1869", "text": {"en": "A. J. Ellis uses the phrase \"received pronunciation\"", "it": "A. J. Ellis usa l'espressione \"received pronunciation\""}},
-        {"year": "1926", "text": {"en": "Daniel Jones adopts \"RP\"; the BBC creates its committee on spoken English", "it": "Daniel Jones adotta \"RP\"; la BBC crea il suo comitato sull'inglese parlato"}},
-        {"year": "1960s", "text": {"en": "Social mobility; regional voices reach radio and TV", "it": "Mobilità sociale; le voci regionali arrivano in radio e TV"}},
-        {"year": "1984", "text": {"en": "Rosewarne names \"Estuary English\"", "it": "Rosewarne dà il nome all'\"Estuary English\""}},
-        {"year": "2019", "text": {"en": "Lindsey, English After RP: the old model no longer describes the standard", "it": "Lindsey, English After RP: il vecchio modello non descrive più lo standard"}}
-      ],
-      "timelineNote": {"en": "Agha (2003) calls the first step enregisterment: an accent becomes recognised as a social register. Mugglestone's Talking Proper is the classic history.", "it": "Agha (2003) chiama il primo passo enregisterment: un accento viene riconosciuto come registro sociale. Talking Proper di Mugglestone ne è la storia classica."},
-      "lesson": {"title": {"en": "Prestige moves. Authority that never adapts starts to sound like distance.", "it": "Il prestigio si muove. Un'autorevolezza che non si adatta mai comincia a suonare come distanza."}, "body": {"en": "The voice of an institution must sound continuous and current at the same time.", "it": "La voce di un'istituzione deve suonare continua e attuale allo stesso tempo."}}
+    "name": {
+     "en": "Accent",
+     "it": "Accento"
     },
-    {
-      "id": "boardroom", "n": "03",
-      "eyebrow": {"en": "Corporate communication", "it": "Comunicazione d'impresa"},
-      "title": "Pitch and the boardroom",
-      "subtitle": {"en": "When a voice is designed, and when the design shows", "it": "Quando una voce è progettata, e quando il progetto si vede"},
-      "evidence": {"title": {"en": "Lower voices are heard as leaders, with caveats", "it": "Le voci più basse vengono percepite come leader, con qualche cautela"},
-        "cols": [
-          {"key": {"en": "Leadership", "it": "Leadership"}, "body": {"en": "Listeners preferred lower-pitched versions of the same voices as leaders, for both men and women.", "it": "Gli ascoltatori hanno preferito come leader le versioni più basse delle stesse voci, sia maschili sia femminili."}, "ref": "Klofstad, Anderson & Peters 2012"},
-          {"key": {"en": "Voting", "it": "Voto"}, "body": {"en": "Lowered versions of politicians' voices were more often chosen in a simulated vote.", "it": "In un voto simulato sono state scelte più spesso le versioni abbassate delle voci dei politici."}, "ref": "Tigue et al. 2012"},
-          {"key": {"en": "Training", "it": "Allenamento"}, "body": {"en": "Margaret Thatcher's lower, slower delivery after voice coaching is the textbook political example.", "it": "L'eloquio più basso e lento di Margaret Thatcher dopo il voice coaching è l'esempio politico da manuale."}, "ref": "Atkinson 1984"}
-        ],
-        "caveat": {"en": "Caveats: laboratory tasks, modest effects, strong context dependence. Forcing the pitch down strains the voice.", "it": "Cautele: compiti di laboratorio, effetti modesti, forte dipendenza dal contesto. Forzare la voce verso il basso la affatica."}},
-      "design": {"title": {"en": "The voice that became the story", "it": "La voce che è diventata la notizia"}, "body": {"en": "Reporting on Theranos founder Elizabeth Holmes described a deep baritone that, according to former colleagues, she did not always use. Once the company collapsed, the voice was retold as part of the deception.", "it": "Le inchieste su Elizabeth Holmes, fondatrice di Theranos, descrissero un baritono profondo che, secondo ex colleghi, non usava sempre. Dopo il crollo dell'azienda, quella voce è stata raccontata come parte dell'inganno."},
-        "lesson": {"en": "A vocal brand must be sustainable and consistent. Inconsistency turns a voice from an asset into evidence.", "it": "Un brand vocale deve essere sostenibile e coerente. L'incoerenza trasforma una voce da risorsa in prova a carico."},
-        "ref": "Carreyrou, J. (2018), Bad Blood: Secrets and Lies in a Silicon Valley Startup. Claims about her voice are reported, not established."},
-      "moves": {"title": {"en": "Three prosodic moves for a leader's script", "it": "Tre mosse prosodiche per il copione di un leader"}, "note": {"en": "Coaching practice from professional work, not research findings.", "it": "Pratica di coaching dal lavoro professionale, non risultati di ricerca."},
-        "items": [
-          {"title": {"en": "Pause before the number", "it": "Pausa prima del numero"}, "body": {"en": "\"Revenue grew by… twelve percent.\" Silence marks what follows as important.", "it": "\"Revenue grew by… twelve percent.\" Il silenzio segnala che ciò che segue è importante."}},
-          {"title": {"en": "Fall on commitments", "it": "Scendi sugli impegni"}, "body": {"en": "A promise that ends on a rise sounds like a question.", "it": "Una promessa che finisce in salita suona come una domanda."}},
-          {"title": {"en": "Match range to message", "it": "Adatta l'estensione al messaggio"}, "body": {"en": "Steadier and narrower to reassure in a crisis; wider to energise around a vision.", "it": "Più stabile e stretta per rassicurare in una crisi; più ampia per dare energia a una visione."}}
-        ]}
+    "body": {
+     "en": "Which vowels and consonants you use: rhotic or not, which variant of a vowel, glottal stops.",
+     "it": "Quali vocali e consonanti usi: rotico o no, quale variante di una vocale, colpi di glottide."
     }
+   },
+   {
+    "key": {
+     "en": "Suprasegmentals",
+     "it": "Soprasegmentali"
+    },
+    "name": {
+     "en": "Prosody",
+     "it": "Prosodia"
+    },
+    "body": {
+     "en": "Pitch level and range, tempo, pauses, stress and the shape of intonation.",
+     "it": "Livello ed estensione dell'altezza, tempo, pause, accento e forma dell'intonazione."
+    }
+   },
+   {
+    "key": {
+     "en": "Voice quality",
+     "it": "Qualità vocale"
+    },
+    "name": {
+     "en": "Resonance",
+     "it": "Risonanza"
+    },
+    "body": {
+     "en": "How the voice is produced and shaped: breath support, phonation, the space in the vocal tract.",
+     "it": "Come la voce viene prodotta e modellata: sostegno respiratorio, fonazione, lo spazio nel tratto vocale."
+    }
+   }
   ],
-  "method": {
-    "eyebrow": {"en": "From analysis to practice · Vocal Fitness®", "it": "Dall'analisi alla pratica · Vocal Fitness®"},
-    "title": {"en": "An accent is a trained movement", "it": "Un accento è un movimento allenato"},
-    "body": {"en": "Listening tells you what a voice does. Proprioceptive articulatory training is how you learn to do it: feel the movement, repeat it, then put it back into speech.", "it": "L'ascolto ti dice cosa fa una voce. L'allenamento articolatorio propriocettivo è il modo per imparare a farlo: senti il movimento, ripetilo, poi rimettilo nel parlato."},
-    "stats": [{"n": "7", "label": {"en": "vowels in Italian", "it": "vocali in italiano"}}, {"n": "20", "label": {"en": "vowels in British English", "it": "vocali nell'inglese britannico"}}, {"n": "12", "label": {"en": "monophthongs", "it": "monottonghi"}}, {"n": "8", "label": {"en": "diphthongs", "it": "dittonghi"}}]
+  "note": {
+   "en": "Each feature can point to meanings such as educated, local, authentic or aloof: what Eckert calls an indexical field.",
+   "it": "Ogni tratto può rimandare a significati come colto, locale, autentico o distaccato: ciò che Eckert chiama campo indessicale."
+  }
+ },
+ "agenda": {
+  "title": {
+   "en": "Ninety minutes, three cases, one lab",
+   "it": "Novanta minuti, tre casi, un laboratorio"
   },
-  "lab": {
-    "eyebrow": {"en": "Live demo · Vocal Fitness® Phonetic Lab", "it": "Demo dal vivo · Vocal Fitness® Phonetic Lab"},
-    "title": {"en": "One card for every sound of English", "it": "Una scheda per ogni suono dell'inglese"},
-    "body": {"en": "A card for each of the 44 phonemes of RP, with a toggle to General American: 12 vowels, 8 diphthongs, 24 consonants. Vowel references from published acoustic data: Hillenbrand et al. (1995) for GenAm, Deterding (1997) for RP. Dialect differences are explicit: LOT/THOUGHT, rhotic vs. non-rhotic NURSE, centring diphthongs.", "it": "Una scheda per ciascuno dei 44 fonemi dell'RP, con passaggio al General American: 12 vocali, 8 dittonghi, 24 consonanti. Riferimenti vocalici da dati acustici pubblicati: Hillenbrand et al. (1995) per il GenAm, Deterding (1997) per l'RP. Le differenze di dialetto sono esplicite: LOT/THOUGHT, NURSE rotico e non rotico, dittonghi centralizzanti."},
-    "inside": {"en": ["Sagittal section and anatomical hotspots", "Step-by-step articulatory protocol", "Vowel chart", "30 practice words in both accents", "Live spectrogram, F0 to F3", "Ear-training quiz", "Pink Trombone vocal-tract synthesizer"], "it": ["Sezione sagittale e punti anatomici", "Protocollo articolatorio passo per passo", "Trapezio vocalico", "30 parole di pratica in entrambi gli accenti", "Spettrogramma dal vivo, da F0 a F3", "Quiz di ascolto", "Sintetizzatore del tratto vocale Pink Trombone"]}
+  "items": [
+   {
+    "time": "15:00",
+    "block": {
+     "en": "Toolkit: IPA, lexical sets, prosody",
+     "it": "Kit di base: IPA, lexical sets, prosodia"
+    },
+    "you": {
+     "en": "Learn to listen",
+     "it": "Impari ad ascoltare"
+    }
+   },
+   {
+    "time": "15:15",
+    "block": {
+     "en": "Case 1 · Donald Trump",
+     "it": "Caso 1 · Donald Trump"
+    },
+    "you": {
+     "en": "Spot and count",
+     "it": "Individui e conti"
+    }
+   },
+   {
+    "time": "15:32",
+    "block": {
+     "en": "Case 2 · The Queen's English",
+     "it": "Caso 2 · Il Queen's English"
+    },
+    "you": {
+     "en": "Compare decades",
+     "it": "Confronti i decenni"
+    }
+   },
+   {
+    "time": "15:48",
+    "block": {
+     "en": "Case 3 · Pitch and the boardroom",
+     "it": "Caso 3 · Altezza della voce e consiglio d'amministrazione"
+    },
+    "you": {
+     "en": "Judge authority",
+     "it": "Valuti l'autorevolezza"
+    }
+   },
+   {
+    "time": "16:00",
+    "block": {
+     "en": "Phonetic Lab and Level Test, live",
+     "it": "Phonetic Lab e Level Test, dal vivo"
+    },
+    "you": {
+     "en": "Hear, then measure",
+     "it": "Ascolti, poi misuri"
+    }
+   },
+   {
+    "time": "16:12",
+    "block": {
+     "en": "Vocal Fitness® lab",
+     "it": "Laboratorio Vocal Fitness®"
+    },
+    "you": {
+     "en": "Use your own voice",
+     "it": "Usi la tua voce"
+    }
+   },
+   {
+    "time": "16:27",
+    "block": {
+     "en": "Questions and assignment",
+     "it": "Domande e compito"
+    },
+    "you": {
+     "en": "Take it home",
+     "it": "Lo porti a casa"
+    }
+   }
+  ]
+ },
+ "symbols": {
+  "title": {
+   "en": "Seven symbols you need today",
+   "it": "Sette simboli che ti servono oggi"
   },
-  "ear": {
-    "eyebrow": {"en": "Activity · 3 minutes · the whole room", "it": "Attività · 3 minuti · tutta l'aula"},
-    "title": {"en": "Ear first: which sound did you hear?", "it": "Prima l'orecchio: quale suono hai sentito?"},
-    "body": {"en": "The Phonetic Lab plays a word. Everyone votes with a raised hand for the vowel they heard. Perception comes before production: Italian ears tend to fold new English vowels into familiar Italian ones.", "it": "Il Phonetic Lab fa ascoltare una parola. Tutti votano per alzata di mano la vocale che hanno sentito. La percezione viene prima della produzione: l'orecchio italiano tende a ricondurre le nuove vocali inglesi a quelle italiane già note."},
-    "pairs": ["THOUGHT · LOT", "TRAP · DRESS"],
-    "ref": "Best (1995), Perceptual Assimilation Model · Flege (1995), Speech Learning Model"
+  "note": {
+   "en": "Square brackets mark what is actually pronounced (phonetic); slashes mark the abstract unit (phonemic).",
+   "it": "Le parentesi quadre indicano ciò che si pronuncia davvero (fonetico); le barre l'unità astratta (fonemico)."
   },
-  "levelTest": {
-    "eyebrow": {"en": "Live demo · Vocal Fitness® Level Test", "it": "Demo dal vivo · Vocal Fitness® Level Test"},
-    "title": {"en": "Three sounds, two Englishes, measured", "it": "Tre suoni, due inglesi, misurati"},
-    "items": [
-      {"word": "LAW", "sym": "[ɔː] THOUGHT", "body": {"en": "London and New York realise it differently: back to Case 1.", "it": "Londra e New York la realizzano in modo diverso: si torna al Caso 1."}},
-      {"word": "BIRD", "sym": "[ɜː] vs. [ɝ] NURSE", "body": {"en": "Non-rhotic in RP, r-coloured in GenAm: the rhoticity question, on screen.", "it": "Non rotica in RP, con colorazione di r in GenAm: la questione della roticità, sullo schermo."}},
-      {"word": "TRAP", "sym": "[æ] TRAP", "body": {"en": "Between Italian /a/ and /e/, and the Queen's changing vowel: Case 2.", "it": "Tra la /a/ e la /e/ italiane, e la vocale che cambia della Regina: Caso 2."}}
+  "rows": [
+   {
+    "sym": "[ɹ]",
+    "as": "red, car (US)",
+    "feel": {
+     "en": "Tongue tip raised or bunched, touching nothing",
+     "it": "Punta della lingua sollevata o raccolta, senza toccare nulla"
+    }
+   },
+   {
+    "sym": "[ɑː]",
+    "as": "father, bath (UK)",
+    "feel": {
+     "en": "Jaw open, tongue low and back",
+     "it": "Mandibola aperta, lingua bassa e arretrata"
+    }
+   },
+   {
+    "sym": "[ɔː]",
+    "as": "thought, talk",
+    "feel": {
+     "en": "Lips rounded, tongue mid and back",
+     "it": "Labbra arrotondate, lingua media e arretrata"
+    }
+   },
+   {
+    "sym": "[æ]",
+    "as": "trap, cat",
+    "feel": {
+     "en": "Jaw open, tongue low and front",
+     "it": "Mandibola aperta, lingua bassa e avanzata"
+    }
+   },
+   {
+    "sym": "[əʊ] / [oʊ]",
+    "as": "goat (UK, US)",
+    "feel": {
+     "en": "Central start vs. rounded back start",
+     "it": "Partenza centrale contro partenza arretrata e arrotondata"
+    }
+   },
+   {
+    "sym": "[ʔ]",
+    "as": "button, get it",
+    "feel": {
+     "en": "A brief catch of the vocal folds — say \"uh-oh\"",
+     "it": "Una breve chiusura delle corde vocali — di' \"uh-oh\""
+    }
+   },
+   {
+    "sym": "[j]",
+    "as": "yes, huge",
+    "feel": {
+     "en": "Tongue body arched toward the hard palate",
+     "it": "Dorso della lingua inarcato verso il palato duro"
+    }
+   }
+  ]
+ },
+ "lexical": {
+  "title": {
+   "en": "Lexical sets: one keyword, many accents",
+   "it": "Lexical sets: una parola chiave, molti accenti"
+  },
+  "cols": [
+   "Set",
+   "General American",
+   "Conservative RP",
+   "Today's SSBE"
+  ],
+  "rows": [
+   [
+    "TRAP",
+    "æ",
+    "æ (raised, near ɛ)",
+    "a"
+   ],
+   [
+    "BATH",
+    "æ",
+    "ɑː",
+    "ɑː"
+   ],
+   [
+    "THOUGHT",
+    "ɔ ~ ɑ",
+    "ɔː",
+    "ɔː"
+   ],
+   [
+    "GOAT",
+    "oʊ",
+    "oʊ ~ əʊ",
+    "əʊ"
+   ],
+   [
+    "START",
+    "ɑɹ",
+    "ɑː",
+    "ɑː"
+   ],
+   [
+    "NURSE",
+    "ɝ",
+    "ɜː",
+    "ɜː"
+   ],
+   [
+    "happy",
+    "i",
+    "ɪ",
+    "i"
+   ]
+  ],
+  "note": {
+   "en": "Keywords after Wells (1982), Accents of English. SSBE = Standard Southern British English. Values are typical, not absolute. START and NURSE show rhoticity; TRAP and happy show how RP itself has changed since the 1950s.",
+   "it": "Parole chiave secondo Wells (1982), Accents of English. SSBE = Standard Southern British English. Valori tipici, non assoluti. START e NURSE mostrano la roticità; TRAP e happy mostrano quanto lo stesso RP sia cambiato dagli anni '50."
+  }
+ },
+ "prosody": {
+  "title": {
+   "en": "Prosody: what to listen for",
+   "it": "Prosodia: cosa ascoltare"
+  },
+  "items": [
+   {
+    "title": {
+     "en": "Pitch level and range",
+     "it": "Livello ed estensione dell'altezza"
+    },
+    "body": {
+     "en": "How high the voice sits (F0) and how far it travels.",
+     "it": "Quanto è alta la voce (F0) e quanto si muove."
+    }
+   },
+   {
+    "title": {
+     "en": "Tempo and pauses",
+     "it": "Tempo e pause"
+    },
+    "body": {
+     "en": "Syllables per second, and silence placed before what matters.",
+     "it": "Sillabe al secondo, e il silenzio messo prima di ciò che conta."
+    }
+   },
+   {
+    "title": {
+     "en": "Stress and emphasis",
+     "it": "Accento ed enfasi"
+    },
+    "body": {
+     "en": "Which word carries the prominence: \"WE will deliver\" vs. \"we will DELIVER\".",
+     "it": "Quale parola porta la prominenza: \"WE will deliver\" o \"we will DELIVER\"."
+    }
+   },
+   {
+    "title": {
+     "en": "Terminal contour",
+     "it": "Contorno finale"
+    },
+    "body": {
+     "en": "A final fall closes and asserts; a final rise opens and invites.",
+     "it": "Una discesa finale chiude e afferma; una salita finale apre e invita."
+    }
+   }
+  ],
+  "ohala": {
+   "en": "Ohala's \"frequency code\": across species and languages, low pitch tends to signal size and dominance, high pitch smallness and deference.",
+   "it": "Il \"frequency code\" di Ohala: tra specie e lingue diverse, un'altezza bassa tende a segnalare grandezza e dominanza, un'altezza alta piccolezza e deferenza."
+  },
+  "demo": "We will deliver these results."
+ },
+ "cases": [
+  {
+   "id": "trump",
+   "n": "01",
+   "eyebrow": {
+    "en": "Public and political communication",
+    "it": "Comunicazione pubblica e politica"
+   },
+   "title": "Queens, not Manhattan",
+   "subtitle": {
+    "en": "Donald Trump's New York English, and what it signals",
+    "it": "L'inglese newyorkese di Donald Trump, e cosa comunica"
+   },
+   "frame": {
+    "en": "We describe how a voice works, not whether we agree with the speaker. The same method applies to figures across countries and parties.",
+    "it": "Descriviamo come funziona una voce, non se siamo d'accordo con chi parla. Lo stesso metodo vale per figure di ogni paese e partito."
+   },
+   "table": {
+    "cols": {
+     "en": [
+      "Feature",
+      "Example",
+      "Typical of"
+     ],
+     "it": [
+      "Tratto",
+      "Esempio",
+      "Tipico di"
+     ]
+    },
+    "rows": [
+     [
+      "Rhotic /r/",
+      "four [fɔɹ], word [wɝd]",
+      "Post-war New York, General American"
+     ],
+     [
+      "Raised THOUGHT",
+      "talk [tɔək], coffee",
+      "Traditional New York City English"
+     ],
+     [
+      "/h/ lost before /j/",
+      "huge [juːdʒ], human",
+      "New York City English"
+     ],
+     [
+      "Short, repeated phrases",
+      "\"very, very…\", \"tremendous\"",
+      "Rally style: falls, emphatic stress"
+     ]
+    ]
+   },
+   "tableNote": {
+    "en": "Segmental features say where he is from; prosody says how he wants to be heard.",
+    "it": "I tratti segmentali dicono da dove viene; la prosodia dice come vuole essere ascoltato."
+   },
+   "question": {
+    "title": {
+     "en": "Is his English rhotic, and why?",
+     "it": "Il suo inglese è rotico, e perché?"
+    },
+    "answer": {
+     "en": "Yes, largely.",
+     "it": "Sì, in larga parte."
+    },
+    "points": {
+     "en": [
+      "Traditional New York speech dropped post-vocalic /r/. After the Second World War, pronouncing it became the prestige norm.",
+      "Labov's 1966 department-store study showed it: \"fourth floor\" with /r/ was most frequent at Saks, less at Macy's, least at S. Klein."
+     ],
+     "it": [
+      "Il parlato newyorkese tradizionale perdeva la /r/ dopo vocale. Dopo la Seconda guerra mondiale pronunciarla divenne la norma di prestigio.",
+      "Lo studio di Labov nei grandi magazzini (1966) lo dimostrò: \"fourth floor\" con la /r/ era più frequente da Saks, meno da Macy's, ancora meno da S. Klein."
+     ]
+    },
+    "reading": {
+     "en": "A speaker born in 1946 grows up inside that change: rhotic like the new norm, yet keeping outer-borough vowels. The mix can read as successful but not patrician — a resource for an \"outsider\" persona.",
+     "it": "Un parlante nato nel 1946 cresce dentro quel cambiamento: rotico come la nuova norma, ma con le vocali dei quartieri periferici. Il mix può suonare come \"di successo ma non patrizio\" — una risorsa per un personaggio da \"outsider\"."
+    },
+    "stores": [
+     {
+      "name": "Saks",
+      "rank": {
+       "en": "high prestige",
+       "it": "prestigio alto"
+      },
+      "level": 3
+     },
+     {
+      "name": "Macy's",
+      "rank": {
+       "en": "middle",
+       "it": "medio"
+      },
+      "level": 2
+     },
+     {
+      "name": "S. Klein",
+      "rank": {
+       "en": "low prestige",
+       "it": "prestigio basso"
+      },
+      "level": 1
+     }
     ],
-    "how": {"en": "Speech recognition checks the word; Praat, via Parselmouth, measures F1–F3; the vowel is scored against both RP and GenAm references.", "it": "Il riconoscimento vocale verifica la parola; Praat, tramite Parselmouth, misura F1–F3; la vocale viene valutata rispetto ai riferimenti RP e GenAm."},
-    "disclaimer": {"en": "Vocal Fitness® scale, inspired by the CEFR descriptors. Not an official CEFR certification.", "it": "Scala Vocal Fitness®, ispirata ai descrittori del QCER. Non è una certificazione QCER ufficiale."}
+    "ref": "Labov, W. (1966), The Social Stratification of English in New York City"
+   },
+   "activity": {
+    "title": {
+     "en": "Same rhoticity, different brand",
+     "it": "Stessa roticità, brand diverso"
+    },
+    "minutes": 8,
+    "clips": [
+     {
+      "label": "Clip A · Donald Trump",
+      "desc": {
+       "en": "Rally excerpt, 45 seconds",
+       "it": "Estratto da un comizio, 45 secondi"
+      }
+     },
+     {
+      "label": "Clip B · Barack Obama",
+      "desc": {
+       "en": "Formal address, 45 seconds",
+       "it": "Discorso ufficiale, 45 secondi"
+      }
+     }
+    ],
+    "steps": {
+     "en": [
+      "In pairs, one person tallies /r/ after vowels, the other marks every pause.",
+      "Which speaker pauses more? Who uses more falling endings?",
+      "Both are rhotic. So what makes them sound so different?"
+     ],
+     "it": [
+      "In coppia: uno conta le /r/ dopo vocale, l'altro segna ogni pausa.",
+      "Chi fa più pause? Chi usa più finali discendenti?",
+      "Sono entrambi rotici. Allora cosa li fa suonare così diversi?"
+     ]
+    },
+    "lesson": {
+     "en": "Accent places a speaker; prosody brands them.",
+     "it": "L'accento colloca chi parla; la prosodia lo rende un brand."
+    }
+   }
   },
-  "exercises": {
-    "eyebrow": {"en": "Vocal Fitness lab · 15 minutes, in pairs", "it": "Laboratorio Vocal Fitness · 15 minuti, in coppia"},
-    "title": {"en": "Four exercises, one voice: yours", "it": "Quattro esercizi, una voce: la tua"},
-    "items": [
-      {"n": "0", "title": {"en": "Warm-up", "it": "Riscaldamento"}, "body": {"en": "Lip trills on a gentle glide, then \"taka taka\" across all the vowels: tongue tip, tongue back, faster and cleaner.", "it": "Vibrazione delle labbra su un glissato leggero, poi \"taka taka\" su tutte le vocali: punta della lingua, dorso della lingua, sempre più veloce e pulito."}, "ipa": ""},
-      {"n": "1", "title": {"en": "The /r/ switch", "it": "L'interruttore della /r/"}, "body": {"en": "\"Four doors, far apart\": rhotic, then non-rhotic, where /r/ returns only before a vowel.", "it": "\"Four doors, far apart\": prima rotico, poi non rotico, dove la /r/ torna solo davanti a vocale."}, "ipa": "[fɔː dɔːz fɑːɹ əˈpɑːt]"},
-      {"n": "2", "title": {"en": "The decade shift", "it": "Il salto di decennio"}, "body": {"en": "\"That man had a hat\", 1950s [æ] then today [a]. A volunteer checks the vowel live on the platform.", "it": "\"That man had a hat\", con la [æ] degli anni '50 e poi la [a] di oggi. Un volontario verifica la vocale dal vivo sulla piattaforma."}, "ipa": ""},
-      {"n": "3", "title": {"en": "The authority test", "it": "Il test dell'autorevolezza"}, "body": {"en": "\"We will deliver these results\": rise, fall, then pause and fall. Your partner scores each from 1 to 5.", "it": "\"We will deliver these results\": in salita, in discesa, poi pausa e discesa. Il partner dà a ciascuna un voto da 1 a 5."}, "ipa": ""}
+  {
+   "id": "queen",
+   "n": "02",
+   "eyebrow": {
+    "en": "Institutional voice",
+    "it": "La voce delle istituzioni"
+   },
+   "title": "Did the Queen speak the Queen's English?",
+   "subtitle": {
+    "en": "Received Pronunciation, and how a prestige accent moves",
+    "it": "La Received Pronunciation, e come si muove un accento di prestigio"
+   },
+   "evidence": {
+    "title": {
+     "en": "Thirty years of Christmas broadcasts",
+     "it": "Trent'anni di messaggi di Natale"
+    },
+    "from": "1950s",
+    "to": "1980s",
+    "body": {
+     "en": "Acoustic analysis of Elizabeth II's annual Christmas messages found her vowels drifting toward the standard southern accent of younger speakers. She did not adopt it fully: the shift was partial, gradual and in the same direction as the community.",
+     "it": "L'analisi acustica dei messaggi di Natale di Elisabetta II ha mostrato che le sue vocali si spostavano verso l'accento standard del sud dei parlanti più giovani. Non lo adottò del tutto: lo spostamento fu parziale, graduale e nella stessa direzione della comunità."
+    },
+    "listen": {
+     "en": "Listen only to \"had\", \"hand\", \"that\": the early TRAP vowel sounds closer to \"head\" to Italian ears.",
+     "it": "Ascolta solo \"had\", \"hand\", \"that\": la vocale TRAP degli inizi, a orecchie italiane, suona più vicina a \"head\"."
+    },
+    "ref": "Harrington, Palethorpe & Watson (2000), \"Does the Queen speak the Queen's English?\", Nature 408: 927–928"
+   },
+   "table": {
+    "cols": {
+     "en": [
+      "Feature",
+      "Word",
+      "Conservative RP, 1950s",
+      "SSBE today"
+     ],
+     "it": [
+      "Tratto",
+      "Parola",
+      "RP conservativo, anni '50",
+      "SSBE oggi"
+     ]
+    },
+    "rows": [
+     [
+      "Rhoticity",
+      "car",
+      "[kɑː], non-rhotic",
+      "[kɑː], non-rhotic"
+     ],
+     [
+      "TRAP vowel",
+      "had",
+      "[hæd], near \"head\"",
+      "[had], more open"
+     ],
+     [
+      "happy vowel",
+      "happy",
+      "[ˈhæpɪ]",
+      "[ˈhapi]"
+     ],
+     [
+      "/r/ between vowels",
+      "very",
+      "often tapped [ˈveɾɪ]",
+      "approximant [ˈveɹi]"
+     ],
+     [
+      "CURE vowel",
+      "poor",
+      "[pʊə]",
+      "mostly [pɔː]"
+     ],
+     [
+      "Word-final /t/",
+      "get it",
+      "released [t]",
+      "often glottal [ʔ]"
+     ],
+     [
+      "LOT/CLOTH (U-RP)",
+      "off",
+      "[ɔːf], \"orf\"",
+      "[ɒf]"
+     ]
     ]
+   },
+   "tableNote": {
+    "en": "After Wells (1982) and Lindsey (2019). Non-rhoticity is the one feature that has not moved.",
+    "it": "Secondo Wells (1982) e Lindsey (2019). La non-roticità è l'unico tratto che non si è mosso."
+   },
+   "timeline": [
+    {
+     "year": "1800s",
+     "text": {
+      "en": "Public schools spread one elite accent nationwide",
+      "it": "Le public school diffondono un unico accento d'élite in tutto il paese"
+     }
+    },
+    {
+     "year": "1869",
+     "text": {
+      "en": "A. J. Ellis uses the phrase \"received pronunciation\"",
+      "it": "A. J. Ellis usa l'espressione \"received pronunciation\""
+     }
+    },
+    {
+     "year": "1926",
+     "text": {
+      "en": "Daniel Jones adopts \"RP\"; the BBC creates its committee on spoken English",
+      "it": "Daniel Jones adotta \"RP\"; la BBC crea il suo comitato sull'inglese parlato"
+     }
+    },
+    {
+     "year": "1960s",
+     "text": {
+      "en": "Social mobility; regional voices reach radio and TV",
+      "it": "Mobilità sociale; le voci regionali arrivano in radio e TV"
+     }
+    },
+    {
+     "year": "1984",
+     "text": {
+      "en": "Rosewarne names \"Estuary English\"",
+      "it": "Rosewarne dà il nome all'\"Estuary English\""
+     }
+    },
+    {
+     "year": "2019",
+     "text": {
+      "en": "Lindsey, English After RP: the old model no longer describes the standard",
+      "it": "Lindsey, English After RP: il vecchio modello non descrive più lo standard"
+     }
+    }
+   ],
+   "timelineNote": {
+    "en": "Agha (2003) calls the first step enregisterment: an accent becomes recognised as a social register. Mugglestone's Talking Proper is the classic history.",
+    "it": "Agha (2003) chiama il primo passo enregisterment: un accento viene riconosciuto come registro sociale. Talking Proper di Mugglestone ne è la storia classica."
+   },
+   "lesson": {
+    "title": {
+     "en": "Prestige moves. Authority that never adapts starts to sound like distance.",
+     "it": "Il prestigio si muove. Un'autorevolezza che non si adatta mai comincia a suonare come distanza."
+    },
+    "body": {
+     "en": "The voice of an institution must sound continuous and current at the same time.",
+     "it": "La voce di un'istituzione deve suonare continua e attuale allo stesso tempo."
+    }
+   }
   },
-  "assignment": {
-    "eyebrow": {"en": "Take it home · optional assignment", "it": "Da portare a casa · compito facoltativo"},
-    "title": {"en": "Take apart one minute of a leader's voice", "it": "Smonta un minuto della voce di un leader"},
-    "steps": {"en": ["Choose 60 seconds of a public or corporate leader speaking English.", "Note three segmental features, with a word and its transcription.", "Note three prosodic features: pauses, contours, stress, pitch range.", "In 200 words: which identity does this voice build, for which audience?", "Record yourself delivering the same passage with one deliberate change."], "it": ["Scegli 60 secondi di un leader pubblico o aziendale che parla inglese.", "Annota tre tratti segmentali, con una parola e la sua trascrizione.", "Annota tre tratti prosodici: pause, contorni, accenti, estensione dell'altezza.", "In 200 parole: quale identità costruisce questa voce, e per quale pubblico?", "Registrati mentre pronunci lo stesso passaggio con un cambiamento deliberato."]},
-    "note": {"en": "Format and evaluation at the discretion of each course. Free to explore at home: the /ʊ/ FOOT card and the lesson \"Vocali RP e US\" on vocalfitness.org.", "it": "Formato e valutazione a discrezione di ciascun corso. Da esplorare a casa: la scheda /ʊ/ FOOT e la lezione \"Vocali RP e US\" su vocalfitness.org."}
-  },
-  "takeaways": {
-    "title": {"en": "What to remember", "it": "Cosa ricordare"},
+  {
+   "id": "boardroom",
+   "n": "03",
+   "eyebrow": {
+    "en": "Corporate communication",
+    "it": "Comunicazione d'impresa"
+   },
+   "title": "Pitch and the boardroom",
+   "subtitle": {
+    "en": "When a voice is designed, and when the design shows",
+    "it": "Quando una voce è progettata, e quando il progetto si vede"
+   },
+   "evidence": {
+    "title": {
+     "en": "Lower voices are heard as leaders, with caveats",
+     "it": "Le voci più basse vengono percepite come leader, con qualche cautela"
+    },
+    "cols": [
+     {
+      "key": {
+       "en": "Leadership",
+       "it": "Leadership"
+      },
+      "body": {
+       "en": "Listeners preferred lower-pitched versions of the same voices as leaders, for both men and women.",
+       "it": "Gli ascoltatori hanno preferito come leader le versioni più basse delle stesse voci, sia maschili sia femminili."
+      },
+      "ref": "Klofstad, Anderson & Peters 2012"
+     },
+     {
+      "key": {
+       "en": "Voting",
+       "it": "Voto"
+      },
+      "body": {
+       "en": "Lowered versions of politicians' voices were more often chosen in a simulated vote.",
+       "it": "In un voto simulato sono state scelte più spesso le versioni abbassate delle voci dei politici."
+      },
+      "ref": "Tigue et al. 2012"
+     },
+     {
+      "key": {
+       "en": "Training",
+       "it": "Allenamento"
+      },
+      "body": {
+       "en": "Margaret Thatcher's lower, slower delivery after voice coaching is the textbook political example.",
+       "it": "L'eloquio più basso e lento di Margaret Thatcher dopo il voice coaching è l'esempio politico da manuale."
+      },
+      "ref": "Atkinson 1984"
+     }
+    ],
+    "caveat": {
+     "en": "Caveats: laboratory tasks, modest effects, strong context dependence. Forcing the pitch down strains the voice.",
+     "it": "Cautele: compiti di laboratorio, effetti modesti, forte dipendenza dal contesto. Forzare la voce verso il basso la affatica."
+    }
+   },
+   "design": {
+    "title": {
+     "en": "The voice that became the story",
+     "it": "La voce che è diventata la notizia"
+    },
+    "body": {
+     "en": "Reporting on Theranos founder Elizabeth Holmes described a deep baritone that, according to former colleagues, she did not always use. Once the company collapsed, the voice was retold as part of the deception.",
+     "it": "Le inchieste su Elizabeth Holmes, fondatrice di Theranos, descrissero un baritono profondo che, secondo ex colleghi, non usava sempre. Dopo il crollo dell'azienda, quella voce è stata raccontata come parte dell'inganno."
+    },
+    "lesson": {
+     "en": "A vocal brand must be sustainable and consistent. Inconsistency turns a voice from an asset into evidence.",
+     "it": "Un brand vocale deve essere sostenibile e coerente. L'incoerenza trasforma una voce da risorsa in prova a carico."
+    },
+    "ref": "Carreyrou, J. (2018), Bad Blood: Secrets and Lies in a Silicon Valley Startup. Claims about her voice are reported, not established."
+   },
+   "moves": {
+    "title": {
+     "en": "Three prosodic moves for a leader's script",
+     "it": "Tre mosse prosodiche per il copione di un leader"
+    },
+    "note": {
+     "en": "Coaching practice from professional work, not research findings.",
+     "it": "Pratica di coaching dal lavoro professionale, non risultati di ricerca."
+    },
     "items": [
-      {"title": {"en": "Accent places you", "it": "L'accento ti colloca"}, "body": {"en": "Segmental features tell listeners where, and from which group, a speaker comes.", "it": "I tratti segmentali dicono a chi ascolta da dove, e da quale gruppo, viene chi parla."}},
-      {"title": {"en": "Prosody brands you", "it": "La prosodia ti rende un brand"}, "body": {"en": "Pauses, contours and range shape authority, warmth and urgency.", "it": "Pause, contorni ed estensione danno forma ad autorevolezza, calore e urgenza."}},
-      {"title": {"en": "Training makes it yours", "it": "L'allenamento la rende tua"}, "body": {"en": "A sustainable vocal brand is built in the muscles, not faked on the day.", "it": "Un brand vocale sostenibile si costruisce nei muscoli, non si improvvisa il giorno stesso."}}
+     {
+      "title": {
+       "en": "Pause before the number",
+       "it": "Pausa prima del numero"
+      },
+      "body": {
+       "en": "\"Revenue grew by… twelve percent.\" Silence marks what follows as important.",
+       "it": "\"Revenue grew by… twelve percent.\" Il silenzio segnala che ciò che segue è importante."
+      }
+     },
+     {
+      "title": {
+       "en": "Fall on commitments",
+       "it": "Scendi sugli impegni"
+      },
+      "body": {
+       "en": "A promise that ends on a rise sounds like a question.",
+       "it": "Una promessa che finisce in salita suona come una domanda."
+      }
+     },
+     {
+      "title": {
+       "en": "Match range to message",
+       "it": "Adatta l'estensione al messaggio"
+      },
+      "body": {
+       "en": "Steadier and narrower to reassure in a crisis; wider to energise around a vision.",
+       "it": "Più stabile e stretta per rassicurare in una crisi; più ampia per dare energia a una visione."
+      }
+     }
     ]
+   }
+  }
+ ],
+ "method": {
+  "eyebrow": {
+   "en": "From analysis to practice · Vocal Fitness®",
+   "it": "Dall'analisi alla pratica · Vocal Fitness®"
   },
-  "references": [
-    {"group": "seminar", "authors": "Agha, A.", "year": "2003", "title": "The social life of cultural value", "source": "Language & Communication 23", "url": "https://doi.org/10.1016/S0271-5309(03)00012-0"},
-    {"group": "seminar", "authors": "Atkinson, M.", "year": "1984", "title": "Our Masters' Voices: The Language and Body Language of Politics", "source": "Methuen", "url": ""},
-    {"group": "seminar", "authors": "Carreyrou, J.", "year": "2018", "title": "Bad Blood: Secrets and Lies in a Silicon Valley Startup", "source": "Knopf", "url": ""},
-    {"group": "seminar", "authors": "Eckert, P.", "year": "2008", "title": "Variation and the indexical field", "source": "Journal of Sociolinguistics 12(4)", "url": "https://doi.org/10.1111/j.1467-9841.2008.00374.x"},
-    {"group": "seminar", "authors": "Harrington, J., Palethorpe, S. & Watson, C.", "year": "2000", "title": "Does the Queen speak the Queen's English?", "source": "Nature 408: 927–928", "url": "https://doi.org/10.1038/35050160"},
-    {"group": "seminar", "authors": "Klofstad, C., Anderson, R. & Peters, S.", "year": "2012", "title": "Sounds like a winner: voice pitch influences perception of leadership capacity in both men and women", "source": "Proceedings of the Royal Society B 279", "url": "https://doi.org/10.1098/rspb.2012.0311"},
-    {"group": "seminar", "authors": "Labov, W.", "year": "1966", "title": "The Social Stratification of English in New York City", "source": "Center for Applied Linguistics", "url": ""},
-    {"group": "seminar", "authors": "Lindsey, G.", "year": "2019", "title": "English After RP: Standard British Pronunciation Today", "source": "Palgrave Macmillan", "url": "https://doi.org/10.1007/978-3-030-04357-5"},
-    {"group": "seminar", "authors": "McAleer, P., Todorov, A. & Belin, P.", "year": "2014", "title": "How do you say \"hello\"? Personality impressions from brief novel voices", "source": "PLoS ONE 9(3): e90779", "url": "https://doi.org/10.1371/journal.pone.0090779"},
-    {"group": "seminar", "authors": "Mugglestone, L.", "year": "2003", "title": "Talking Proper: The Rise of Accent as Social Symbol, 2nd ed.", "source": "Oxford University Press", "url": ""},
-    {"group": "seminar", "authors": "Ohala, J.", "year": "1984", "title": "An ethological perspective on common cross-language utilization of F0 of voice", "source": "Phonetica 41", "url": "https://doi.org/10.1159/000261706"},
-    {"group": "seminar", "authors": "Tigue, C. et al.", "year": "2012", "title": "Voice pitch influences voting behavior", "source": "Evolution and Human Behavior 33", "url": "https://doi.org/10.1016/j.evolhumbehav.2011.09.004"},
-    {"group": "seminar", "authors": "Wells, J. C.", "year": "1982", "title": "Accents of English, 3 vols.", "source": "Cambridge University Press", "url": ""},
-    {"group": "method", "authors": "Best, C. T.", "year": "1995", "title": "A direct realist view of cross-language speech perception", "source": "In W. Strange (ed.), Speech Perception and Linguistic Experience", "url": ""},
-    {"group": "method", "authors": "Derwing, T. & Munro, M.", "year": "2005", "title": "Second language accent and pronunciation teaching: a research-based approach", "source": "TESOL Quarterly 39(3)", "url": "https://doi.org/10.2307/3588486"},
-    {"group": "method", "authors": "Deterding, D.", "year": "1997", "title": "The formants of monophthong vowels in Standard Southern British English pronunciation", "source": "Journal of the International Phonetic Association 27", "url": "https://doi.org/10.1017/S0025100300005417"},
-    {"group": "method", "authors": "Flege, J. E.", "year": "1995", "title": "Second language speech learning: theory, findings and problems", "source": "In W. Strange (ed.), Speech Perception and Linguistic Experience", "url": ""},
-    {"group": "method", "authors": "Hillenbrand, J. et al.", "year": "1995", "title": "Acoustic characteristics of American English vowels", "source": "JASA 97(5)", "url": "https://doi.org/10.1121/1.411872"},
-    {"group": "method", "authors": "Jadoul, Y., Thompson, B. & de Boer, B.", "year": "2018", "title": "Introducing Parselmouth: a Python interface to Praat", "source": "Journal of Phonetics 71", "url": "https://doi.org/10.1016/j.wocn.2018.07.001"},
-    {"group": "method", "authors": "Munro, M. & Derwing, T.", "year": "2011", "title": "The foundations of accent and intelligibility in pronunciation research", "source": "Language Teaching 44(3)", "url": "https://doi.org/10.1017/S0261444811000103"},
-    {"group": "method", "authors": "Piccardo, E.", "year": "2016", "title": "Phonological Scale Revision Process Report", "source": "Council of Europe", "url": ""},
-    {"group": "method", "authors": "Titze, I.", "year": "2006", "title": "Voice training and therapy with a semi-occluded vocal tract: rationale and scientific underpinnings", "source": "JSLHR 49", "url": "https://doi.org/10.1044/1092-4388(2006/035)"},
-    {"group": "background", "authors": "Pike, K. L.", "year": "1945", "title": "The Intonation of American English", "source": "University of Michigan Press", "url": ""},
-    {"group": "background", "authors": "Abercrombie, D.", "year": "1967", "title": "Elements of General Phonetics", "source": "Edinburgh University Press", "url": ""},
-    {"group": "background", "authors": "Dauer, R. M.", "year": "1983", "title": "Stress-timing and syllable-timing reanalyzed", "source": "Journal of Phonetics 11", "url": "https://doi.org/10.1016/S0095-4470(19)30776-4"}
+  "title": {
+   "en": "An accent is a trained movement",
+   "it": "Un accento è un movimento allenato"
+  },
+  "body": {
+   "en": "Listening tells you what a voice does. Proprioceptive articulatory training is how you learn to do it: feel the movement, repeat it, then put it back into speech.",
+   "it": "L'ascolto ti dice cosa fa una voce. L'allenamento articolatorio propriocettivo è il modo per imparare a farlo: senti il movimento, ripetilo, poi rimettilo nel parlato."
+  },
+  "stats": [
+   {
+    "n": "7",
+    "label": {
+     "en": "vowels in Italian",
+     "it": "vocali in italiano"
+    }
+   },
+   {
+    "n": "20",
+    "label": {
+     "en": "vowels in British English",
+     "it": "vocali nell'inglese britannico"
+    }
+   },
+   {
+    "n": "12",
+    "label": {
+     "en": "monophthongs",
+     "it": "monottonghi"
+    }
+   },
+   {
+    "n": "8",
+    "label": {
+     "en": "diphthongs",
+     "it": "dittonghi"
+    }
+   }
+  ]
+ },
+ "lab": {
+  "eyebrow": {
+   "en": "Live demo · Vocal Fitness® Phonetic Lab",
+   "it": "Demo dal vivo · Vocal Fitness® Phonetic Lab"
+  },
+  "title": {
+   "en": "One card for every sound of English",
+   "it": "Una scheda per ogni suono dell'inglese"
+  },
+  "body": {
+   "en": "A card for each of the 44 phonemes of RP, with a toggle to General American: 12 vowels, 8 diphthongs, 24 consonants. Vowel references from published acoustic data: Hillenbrand et al. (1995) for GenAm, Deterding (1997) for RP. Dialect differences are explicit: LOT/THOUGHT, rhotic vs. non-rhotic NURSE, centring diphthongs.",
+   "it": "Una scheda per ciascuno dei 44 fonemi dell'RP, con passaggio al General American: 12 vocali, 8 dittonghi, 24 consonanti. Riferimenti vocalici da dati acustici pubblicati: Hillenbrand et al. (1995) per il GenAm, Deterding (1997) per l'RP. Le differenze di dialetto sono esplicite: LOT/THOUGHT, NURSE rotico e non rotico, dittonghi centralizzanti."
+  },
+  "inside": {
+   "en": [
+    "Sagittal section and anatomical hotspots",
+    "Step-by-step articulatory protocol",
+    "Vowel chart",
+    "30 practice words in both accents",
+    "Live spectrogram, F0 to F3",
+    "Ear-training quiz",
+    "Pink Trombone vocal-tract synthesizer"
+   ],
+   "it": [
+    "Sezione sagittale e punti anatomici",
+    "Protocollo articolatorio passo per passo",
+    "Trapezio vocalico",
+    "30 parole di pratica in entrambi gli accenti",
+    "Spettrogramma dal vivo, da F0 a F3",
+    "Quiz di ascolto",
+    "Sintetizzatore del tratto vocale Pink Trombone"
+   ]
+  }
+ },
+ "ear": {
+  "eyebrow": {
+   "en": "Activity · 3 minutes · the whole room",
+   "it": "Attività · 3 minuti · tutta l'aula"
+  },
+  "title": {
+   "en": "Ear first: which sound did you hear?",
+   "it": "Prima l'orecchio: quale suono hai sentito?"
+  },
+  "body": {
+   "en": "The Phonetic Lab plays a word. Everyone votes with a raised hand for the vowel they heard. Perception comes before production: Italian ears tend to fold new English vowels into familiar Italian ones.",
+   "it": "Il Phonetic Lab fa ascoltare una parola. Tutti votano per alzata di mano la vocale che hanno sentito. La percezione viene prima della produzione: l'orecchio italiano tende a ricondurre le nuove vocali inglesi a quelle italiane già note."
+  },
+  "pairs": [
+   "THOUGHT · LOT",
+   "TRAP · DRESS"
   ],
-  "tools": [
-    {"id": "praat", "name": "Praat", "desc": {"en": "Free software for phonetic analysis: pitch tracks, spectrograms, formants.", "it": "Software gratuito di analisi fonetica: curve di altezza, spettrogrammi, formanti."}, "url": "https://www.fon.hum.uva.nl/praat/"},
-    {"id": "parselmouth", "name": "Parselmouth", "desc": {"en": "Python interface to Praat, used by the Level Test to measure F1–F3.", "it": "Interfaccia Python per Praat, usata dal Level Test per misurare F1–F3."}, "url": "https://parselmouth.readthedocs.io/"},
-    {"id": "pink-trombone", "name": "Pink Trombone", "desc": {"en": "Open vocal-tract synthesizer by Neil Thapen, embedded in every Phonetic Lab card.", "it": "Sintetizzatore open del tratto vocale di Neil Thapen, presente in ogni scheda del Phonetic Lab."}, "url": "https://dood.al/pinktrombone/"},
-    {"id": "phonetic-lab", "name": "Vocal Fitness® Phonetic Lab", "desc": {"en": "44 phoneme cards with RP / General American toggle.", "it": "44 schede fonema con passaggio RP / General American."}, "url": "/lms/phonemes"},
-    {"id": "foot-card", "name": "/ʊ/ FOOT card", "desc": {"en": "The free card used in the demo.", "it": "La scheda gratuita usata nella demo."}, "url": "/lms/phoneme/u-foot"},
-    {"id": "vowel-lesson", "name": "Vocali RP e US", "desc": {"en": "The RP / US vowel lesson.", "it": "La lezione sulle vocali RP e US."}, "url": "/lezioni/vocali-rp-us"},
-    {"id": "level-test", "name": "Vocal Fitness® Level Test", "desc": {"en": "LAW, BIRD, TRAP measured against RP and GenAm.", "it": "LAW, BIRD, TRAP misurate rispetto a RP e GenAm."}, "url": "/level-test"},
-    {"id": "vocal-lab", "name": "Vocal Tract Lab", "desc": {"en": "Samuel × VocalFitness: a mouth that imitates your voice.", "it": "Samuel × VocalFitness: una bocca che imita la tua voce."}, "url": "/lms/vocal-lab"}
+  "ref": "Best (1995), Perceptual Assimilation Model · Flege (1995), Speech Learning Model"
+ },
+ "levelTest": {
+  "eyebrow": {
+   "en": "Live demo · Vocal Fitness® Level Test",
+   "it": "Demo dal vivo · Vocal Fitness® Level Test"
+  },
+  "title": {
+   "en": "Three sounds, two Englishes, measured",
+   "it": "Tre suoni, due inglesi, misurati"
+  },
+  "items": [
+   {
+    "word": "LAW",
+    "sym": "[ɔː] THOUGHT",
+    "body": {
+     "en": "London and New York realise it differently: back to Case 1.",
+     "it": "Londra e New York la realizzano in modo diverso: si torna al Caso 1."
+    }
+   },
+   {
+    "word": "BIRD",
+    "sym": "[ɜː] vs. [ɝ] NURSE",
+    "body": {
+     "en": "Non-rhotic in RP, r-coloured in GenAm: the rhoticity question, on screen.",
+     "it": "Non rotica in RP, con colorazione di r in GenAm: la questione della roticità, sullo schermo."
+    }
+   },
+   {
+    "word": "TRAP",
+    "sym": "[æ] TRAP",
+    "body": {
+     "en": "Between Italian /a/ and /e/, and the Queen's changing vowel: Case 2.",
+     "it": "Tra la /a/ e la /e/ italiane, e la vocale che cambia della Regina: Caso 2."
+    }
+   }
   ],
-  "links": [
-    {"label": "vocalfitness.org", "url": "https://vocalfitness.org"},
-    {"label": "Instagram @dappersclass", "url": "https://www.instagram.com/dappersclass/"}
-  ],
-  "thanks": {"en": "Thanks to Alessandra Vicentini, Francesca Bauce, Anna Brusa and CLA Insubria.", "it": "Grazie ad Alessandra Vicentini, Francesca Bauce, Anna Brusa e al CLA Insubria."}
+  "how": {
+   "en": "Speech recognition checks the word; Praat, via Parselmouth, measures F1–F3; the vowel is scored against both RP and GenAm references.",
+   "it": "Il riconoscimento vocale verifica la parola; Praat, tramite Parselmouth, misura F1–F3; la vocale viene valutata rispetto ai riferimenti RP e GenAm."
+  },
+  "disclaimer": {
+   "en": "Vocal Fitness® scale, inspired by the CEFR descriptors. Not an official CEFR certification.",
+   "it": "Scala Vocal Fitness®, ispirata ai descrittori del QCER. Non è una certificazione QCER ufficiale."
+  }
+ },
+ "exercises": {
+  "eyebrow": {
+   "en": "Vocal Fitness lab · 15 minutes, in pairs",
+   "it": "Laboratorio Vocal Fitness · 15 minuti, in coppia"
+  },
+  "title": {
+   "en": "Four exercises, one voice: yours",
+   "it": "Quattro esercizi, una voce: la tua"
+  },
+  "items": [
+   {
+    "n": "0",
+    "title": {
+     "en": "Warm-up",
+     "it": "Riscaldamento"
+    },
+    "body": {
+     "en": "Lip trills on a gentle glide, then \"taka taka\" across all the vowels: tongue tip, tongue back, faster and cleaner.",
+     "it": "Vibrazione delle labbra su un glissato leggero, poi \"taka taka\" su tutte le vocali: punta della lingua, dorso della lingua, sempre più veloce e pulito."
+    },
+    "ipa": ""
+   },
+   {
+    "n": "1",
+    "title": {
+     "en": "The /r/ switch",
+     "it": "L'interruttore della /r/"
+    },
+    "body": {
+     "en": "\"Four doors, far apart\": rhotic, then non-rhotic, where /r/ returns only before a vowel.",
+     "it": "\"Four doors, far apart\": prima rotico, poi non rotico, dove la /r/ torna solo davanti a vocale."
+    },
+    "ipa": "[fɔː dɔːz fɑːɹ əˈpɑːt]"
+   },
+   {
+    "n": "2",
+    "title": {
+     "en": "The decade shift",
+     "it": "Il salto di decennio"
+    },
+    "body": {
+     "en": "\"That man had a hat\", 1950s [æ] then today [a]. A volunteer checks the vowel live on the platform.",
+     "it": "\"That man had a hat\", con la [æ] degli anni '50 e poi la [a] di oggi. Un volontario verifica la vocale dal vivo sulla piattaforma."
+    },
+    "ipa": ""
+   },
+   {
+    "n": "3",
+    "title": {
+     "en": "The authority test",
+     "it": "Il test dell'autorevolezza"
+    },
+    "body": {
+     "en": "\"We will deliver these results\": rise, fall, then pause and fall. Your partner scores each from 1 to 5.",
+     "it": "\"We will deliver these results\": in salita, in discesa, poi pausa e discesa. Il partner dà a ciascuna un voto da 1 a 5."
+    },
+    "ipa": ""
+   }
+  ]
+ },
+ "assignment": {
+  "eyebrow": {
+   "en": "Take it home · optional assignment",
+   "it": "Da portare a casa · compito facoltativo"
+  },
+  "title": {
+   "en": "Take apart one minute of a leader's voice",
+   "it": "Smonta un minuto della voce di un leader"
+  },
+  "steps": {
+   "en": [
+    "Choose 60 seconds of a public or corporate leader speaking English.",
+    "Note three segmental features, with a word and its transcription.",
+    "Note three prosodic features: pauses, contours, stress, pitch range.",
+    "In 200 words: which identity does this voice build, for which audience?",
+    "Record yourself delivering the same passage with one deliberate change."
+   ],
+   "it": [
+    "Scegli 60 secondi di un leader pubblico o aziendale che parla inglese.",
+    "Annota tre tratti segmentali, con una parola e la sua trascrizione.",
+    "Annota tre tratti prosodici: pause, contorni, accenti, estensione dell'altezza.",
+    "In 200 parole: quale identità costruisce questa voce, e per quale pubblico?",
+    "Registrati mentre pronunci lo stesso passaggio con un cambiamento deliberato."
+   ]
+  },
+  "note": {
+   "en": "Format and evaluation at the discretion of each course. Free to explore at home: the /ʊ/ FOOT card and the lesson \"Vocali RP e US\" on vocalfitness.org.",
+   "it": "Formato e valutazione a discrezione di ciascun corso. Da esplorare a casa: la scheda /ʊ/ FOOT e la lezione \"Vocali RP e US\" su vocalfitness.org."
+  }
+ },
+ "takeaways": {
+  "title": {
+   "en": "What to remember",
+   "it": "Cosa ricordare"
+  },
+  "items": [
+   {
+    "title": {
+     "en": "Accent places you",
+     "it": "L'accento ti colloca"
+    },
+    "body": {
+     "en": "Segmental features tell listeners where, and from which group, a speaker comes.",
+     "it": "I tratti segmentali dicono a chi ascolta da dove, e da quale gruppo, viene chi parla."
+    }
+   },
+   {
+    "title": {
+     "en": "Prosody brands you",
+     "it": "La prosodia ti rende un brand"
+    },
+    "body": {
+     "en": "Pauses, contours and range shape authority, warmth and urgency.",
+     "it": "Pause, contorni ed estensione danno forma ad autorevolezza, calore e urgenza."
+    }
+   },
+   {
+    "title": {
+     "en": "Training makes it yours",
+     "it": "L'allenamento la rende tua"
+    },
+    "body": {
+     "en": "A sustainable vocal brand is built in the muscles, not faked on the day.",
+     "it": "Un brand vocale sostenibile si costruisce nei muscoli, non si improvvisa il giorno stesso."
+    }
+   }
+  ]
+ },
+ "references": [
+  {
+   "group": "seminar",
+   "authors": "Agha, A.",
+   "year": "2003",
+   "title": "The social life of cultural value",
+   "source": "Language & Communication 23",
+   "url": "https://doi.org/10.1016/S0271-5309(03)00012-0"
+  },
+  {
+   "group": "seminar",
+   "authors": "Atkinson, M.",
+   "year": "1984",
+   "title": "Our Masters' Voices: The Language and Body Language of Politics",
+   "source": "Methuen",
+   "url": ""
+  },
+  {
+   "group": "seminar",
+   "authors": "Carreyrou, J.",
+   "year": "2018",
+   "title": "Bad Blood: Secrets and Lies in a Silicon Valley Startup",
+   "source": "Knopf",
+   "url": ""
+  },
+  {
+   "group": "seminar",
+   "authors": "Eckert, P.",
+   "year": "2008",
+   "title": "Variation and the indexical field",
+   "source": "Journal of Sociolinguistics 12(4)",
+   "url": "https://doi.org/10.1111/j.1467-9841.2008.00374.x"
+  },
+  {
+   "group": "seminar",
+   "authors": "Harrington, J., Palethorpe, S. & Watson, C.",
+   "year": "2000",
+   "title": "Does the Queen speak the Queen's English?",
+   "source": "Nature 408: 927–928",
+   "url": "https://doi.org/10.1038/35050160"
+  },
+  {
+   "group": "seminar",
+   "authors": "Klofstad, C., Anderson, R. & Peters, S.",
+   "year": "2012",
+   "title": "Sounds like a winner: voice pitch influences perception of leadership capacity in both men and women",
+   "source": "Proceedings of the Royal Society B 279",
+   "url": "https://doi.org/10.1098/rspb.2012.0311"
+  },
+  {
+   "group": "seminar",
+   "authors": "Labov, W.",
+   "year": "1966",
+   "title": "The Social Stratification of English in New York City",
+   "source": "Center for Applied Linguistics",
+   "url": ""
+  },
+  {
+   "group": "seminar",
+   "authors": "Lindsey, G.",
+   "year": "2019",
+   "title": "English After RP: Standard British Pronunciation Today",
+   "source": "Palgrave Macmillan",
+   "url": "https://doi.org/10.1007/978-3-030-04357-5"
+  },
+  {
+   "group": "seminar",
+   "authors": "McAleer, P., Todorov, A. & Belin, P.",
+   "year": "2014",
+   "title": "How do you say \"hello\"? Personality impressions from brief novel voices",
+   "source": "PLoS ONE 9(3): e90779",
+   "url": "https://doi.org/10.1371/journal.pone.0090779"
+  },
+  {
+   "group": "seminar",
+   "authors": "Mugglestone, L.",
+   "year": "2003",
+   "title": "Talking Proper: The Rise of Accent as Social Symbol, 2nd ed.",
+   "source": "Oxford University Press",
+   "url": ""
+  },
+  {
+   "group": "seminar",
+   "authors": "Ohala, J.",
+   "year": "1984",
+   "title": "An ethological perspective on common cross-language utilization of F0 of voice",
+   "source": "Phonetica 41",
+   "url": "https://doi.org/10.1159/000261706"
+  },
+  {
+   "group": "seminar",
+   "authors": "Tigue, C. et al.",
+   "year": "2012",
+   "title": "Voice pitch influences voting behavior",
+   "source": "Evolution and Human Behavior 33",
+   "url": "https://doi.org/10.1016/j.evolhumbehav.2011.09.004"
+  },
+  {
+   "group": "seminar",
+   "authors": "Wells, J. C.",
+   "year": "1982",
+   "title": "Accents of English, 3 vols.",
+   "source": "Cambridge University Press",
+   "url": ""
+  },
+  {
+   "group": "method",
+   "authors": "Best, C. T.",
+   "year": "1995",
+   "title": "A direct realist view of cross-language speech perception",
+   "source": "In W. Strange (ed.), Speech Perception and Linguistic Experience",
+   "url": ""
+  },
+  {
+   "group": "method",
+   "authors": "Derwing, T. & Munro, M.",
+   "year": "2005",
+   "title": "Second language accent and pronunciation teaching: a research-based approach",
+   "source": "TESOL Quarterly 39(3)",
+   "url": "https://doi.org/10.2307/3588486"
+  },
+  {
+   "group": "method",
+   "authors": "Deterding, D.",
+   "year": "1997",
+   "title": "The formants of monophthong vowels in Standard Southern British English pronunciation",
+   "source": "Journal of the International Phonetic Association 27",
+   "url": "https://doi.org/10.1017/S0025100300005417"
+  },
+  {
+   "group": "method",
+   "authors": "Flege, J. E.",
+   "year": "1995",
+   "title": "Second language speech learning: theory, findings and problems",
+   "source": "In W. Strange (ed.), Speech Perception and Linguistic Experience",
+   "url": ""
+  },
+  {
+   "group": "method",
+   "authors": "Hillenbrand, J. et al.",
+   "year": "1995",
+   "title": "Acoustic characteristics of American English vowels",
+   "source": "JASA 97(5)",
+   "url": "https://doi.org/10.1121/1.411872"
+  },
+  {
+   "group": "method",
+   "authors": "Jadoul, Y., Thompson, B. & de Boer, B.",
+   "year": "2018",
+   "title": "Introducing Parselmouth: a Python interface to Praat",
+   "source": "Journal of Phonetics 71",
+   "url": "https://doi.org/10.1016/j.wocn.2018.07.001"
+  },
+  {
+   "group": "method",
+   "authors": "Munro, M. & Derwing, T.",
+   "year": "2011",
+   "title": "The foundations of accent and intelligibility in pronunciation research",
+   "source": "Language Teaching 44(3)",
+   "url": "https://doi.org/10.1017/S0261444811000103"
+  },
+  {
+   "group": "method",
+   "authors": "Piccardo, E.",
+   "year": "2016",
+   "title": "Phonological Scale Revision Process Report",
+   "source": "Council of Europe",
+   "url": ""
+  },
+  {
+   "group": "method",
+   "authors": "Titze, I.",
+   "year": "2006",
+   "title": "Voice training and therapy with a semi-occluded vocal tract: rationale and scientific underpinnings",
+   "source": "JSLHR 49",
+   "url": "https://doi.org/10.1044/1092-4388(2006/035)"
+  },
+  {
+   "group": "background",
+   "authors": "Pike, K. L.",
+   "year": "1945",
+   "title": "The Intonation of American English",
+   "source": "University of Michigan Press",
+   "url": ""
+  },
+  {
+   "group": "background",
+   "authors": "Abercrombie, D.",
+   "year": "1967",
+   "title": "Elements of General Phonetics",
+   "source": "Edinburgh University Press",
+   "url": ""
+  },
+  {
+   "group": "background",
+   "authors": "Dauer, R. M.",
+   "year": "1983",
+   "title": "Stress-timing and syllable-timing reanalyzed",
+   "source": "Journal of Phonetics 11",
+   "url": "https://doi.org/10.1016/S0095-4470(19)30776-4"
+  }
+ ],
+ "tools": [
+  {
+   "id": "praat",
+   "name": "Praat",
+   "desc": {
+    "en": "Free software for phonetic analysis: pitch tracks, spectrograms, formants.",
+    "it": "Software gratuito di analisi fonetica: curve di altezza, spettrogrammi, formanti."
+   },
+   "url": "https://www.fon.hum.uva.nl/praat/"
+  },
+  {
+   "id": "parselmouth",
+   "name": "Parselmouth",
+   "desc": {
+    "en": "Python interface to Praat, used by the Level Test to measure F1–F3.",
+    "it": "Interfaccia Python per Praat, usata dal Level Test per misurare F1–F3."
+   },
+   "url": "https://parselmouth.readthedocs.io/"
+  },
+  {
+   "id": "pink-trombone",
+   "name": "Pink Trombone",
+   "desc": {
+    "en": "Open vocal-tract synthesizer by Neil Thapen, embedded in every Phonetic Lab card.",
+    "it": "Sintetizzatore open del tratto vocale di Neil Thapen, presente in ogni scheda del Phonetic Lab."
+   },
+   "url": "https://dood.al/pinktrombone/"
+  },
+  {
+   "id": "phonetic-lab",
+   "name": "Vocal Fitness® Phonetic Lab",
+   "desc": {
+    "en": "44 phoneme cards with RP / General American toggle.",
+    "it": "44 schede fonema con passaggio RP / General American."
+   },
+   "url": "/lms/phonemes"
+  },
+  {
+   "id": "foot-card",
+   "name": "/ʊ/ FOOT card",
+   "desc": {
+    "en": "The free card used in the demo.",
+    "it": "La scheda gratuita usata nella demo."
+   },
+   "url": "/lms/phoneme/u-foot"
+  },
+  {
+   "id": "vowel-lesson",
+   "name": "Vocali RP e US",
+   "desc": {
+    "en": "The RP / US vowel lesson.",
+    "it": "La lezione sulle vocali RP e US."
+   },
+   "url": "/lezioni/vocali-rp-us"
+  },
+  {
+   "id": "level-test",
+   "name": "Vocal Fitness® Level Test",
+   "desc": {
+    "en": "LAW, BIRD, TRAP measured against RP and GenAm.",
+    "it": "LAW, BIRD, TRAP misurate rispetto a RP e GenAm."
+   },
+   "url": "/level-test"
+  },
+  {
+   "id": "vocal-lab",
+   "name": "Vocal Tract Lab",
+   "desc": {
+    "en": "Samuel × VocalFitness: a mouth that imitates your voice.",
+    "it": "Samuel × VocalFitness: una bocca che imita la tua voce."
+   },
+   "url": "/lms/vocal-lab"
+  }
+ ],
+ "links": [
+  {
+   "label": "vocalfitness.org",
+   "url": "https://vocalfitness.org"
+  },
+  {
+   "label": "Instagram @dappersclass",
+   "url": "https://www.instagram.com/dappersclass/"
+  }
+ ],
+ "thanks": {
+  "en": "Thanks to Alessandra Vicentini, Francesca Bauce, Anna Brusa and CLA Insubria.",
+  "it": "Grazie ad Alessandra Vicentini, Francesca Bauce, Anna Brusa e al CLA Insubria."
+ },
+ "videos": [
+  {
+   "id": "trump-msg-2024",
+   "case": "trump",
+   "label": "Clip A · Donald Trump",
+   "title": "Rally at Madison Square Garden, New York — 27 Oct 2024",
+   "youtube": "ftNx76VxZqM",
+   "channel": "WFAA (news broadcaster)",
+   "start": 0,
+   "end": null
+  },
+  {
+   "id": "obama-inaugural-2009",
+   "case": "trump",
+   "label": "Clip B · Barack Obama",
+   "title": "Inaugural Address — 20 Jan 2009",
+   "youtube": "3PuHGKnboNY",
+   "channel": "The Obama White House (official)",
+   "start": 0,
+   "end": null
+  },
+  {
+   "id": "queen-christmas-1957",
+   "case": "queen",
+   "label": "1957",
+   "title": "The Christmas Broadcast, 1957 — first televised",
+   "youtube": "mBRP-o6Q85s",
+   "channel": "The Royal Family (official)",
+   "start": 0,
+   "end": null
+  },
+  {
+   "id": "queen-christmas-2015",
+   "case": "queen",
+   "label": "2015",
+   "title": "The Christmas Broadcast 2015",
+   "youtube": "8Mzor6Hf1tY",
+   "channel": "The Royal Family (official)",
+   "start": 0,
+   "end": null
+  }
+ ]
 }

@@ -151,3 +151,8 @@
 - Menu "Lectures" nel Navbar (solo dopo login, dropdown + mobile) e pulsante nell'Area Clienti
 - Sezioni: hero, promessa, perché la voce, 3 livelli, programma, toolkit (IPA, lexical sets, prosodia), 3 casi, metodo, Phonetic Lab, quiz d'ascolto, Level Test, 4 esercizi, compito, takeaway, relatore, 25 riferimenti con ricerca/filtri e DOI, 8 strumenti, link
 - Test: iteration_51 (backend 100%, frontend 92%) → corretti menu hover/click, header Area Clienti su mobile, scroll in cima, token scaduto → login
+
+## 2026-11 — Clip video nei casi (Sound of Authority)
+- Video YouTube (click-to-load, youtube-nocookie): Trump MSG 2024 (WFAA), Obama Inaugural 2009 (Obama White House), Christmas Broadcast 1957 e 2015 (The Royal Family)
+- Tempi inizio/fine modificabili in /admin/lectures (PUT /api/admin/lectures/{slug}/clips/{clip_id}, collection lecture_clip_settings); link Lectures nella barra admin
+- Nota: nel browser headless di test YouTube mostra "Video unavailable" (blocco IP datacenter); da verificare in un browser reale

@@ -11,6 +11,7 @@ import SpeakRight101Page from "./pages/SpeakRight101Page";
 import PhonemeCardPage from "./pages/PhonemeCardPage";
 import VocalLabPage from "./pages/VocalLabPage";
 import SoundOfAuthorityPage from "./pages/SoundOfAuthorityPage";
+import AdminLecturesPage from "./pages/AdminLecturesPage";
 import PhonemeAdminPage from "./pages/PhonemeAdminPage";
 import PhonemeAdminEditorPage from "./pages/PhonemeAdminEditorPage";
 import PhonemeCmsHelpPage from "./pages/PhonemeCmsHelpPage";
@@ -94,6 +95,7 @@ function App() {
               <Route path="/area-clienti" element={<MembersAreaPage />} />
               <Route path="/admin" element={<AdminPage />} />
               <Route path="/admin/phonemes" element={<PhonemeAdminPage />} />
+              <Route path="/admin/lectures" element={<AdminLecturesPage />} />
               <Route path="/admin/phonemes/new" element={<PhonemeAdminEditorPage />} />
               <Route path="/admin/phonemes/:id" element={<PhonemeAdminEditorPage />} />
               <Route path="/admin/help/phoneme-cms" element={<PhonemeCmsHelpPage />} />
