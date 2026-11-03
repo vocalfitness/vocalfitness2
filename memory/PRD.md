@@ -2890,3 +2890,6 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - `Podium.jsx` (portal in fullscreenElement||body): top 3 su podio animato, coriandoli CSS (`vfConfetti`, `vfRise` in index.css), applauso sintetizzato Web Audio (`applause.js`, nessun file). Bottone "Premia i vincitori" solo per role admin dentro la classifica aperta. Righe congelate all'apertura, applauso una sola volta.
 - Classifica esclude gli utenti admin.
 - POST `/api/admin/lectures/{slug}/rcount-summary?resend=` (CRM): email per studente (non admin) con punteggio primo tentativo per clip + parole /r/ mancate (HTML escaped), invio parallelo (semaforo 6), segna `summary_sent_at`. Bottone "Invia riepilogo /r/" nel tab Iscritti con conferma; cella mostra ✉ se inviato.
+
+## [2026-06 fork] Strumenti e materiali: navigazione (DONE)
+- Link esterni già in nuova scheda; link interni salvano `vf_return_to` in sessionStorage → pill globale `ReturnToLecture.jsx` (montata in App.js) "Torna alle risorse della lecture" su ogni pagina finché non si torna o si chiude; ritorno a `/sound-of-authority#resources` con scroll automatico alla sezione (effetto hash in SoundOfAuthorityPage).
