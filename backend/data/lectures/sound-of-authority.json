@@ -716,6 +716,21 @@
      "en": "The voice of an institution must sound continuous and current at the same time.",
      "it": "La voce di un'istituzione deve suonare continua e attuale allo stesso tempo."
     }
+   },
+   "pron": {
+    "happy": ["ˈhæpɪ", "ˈhapi"],
+    "landmark": ["ˈlændmɑːk", "ˈlandmɑːk"],
+    "has": ["hæz", "haz"],
+    "family": ["ˈfæmɪlɪ", "ˈfamli"],
+    "that": ["ðæt", "ðat"],
+    "imagine": ["ɪˈmædʒɪn", "ɪˈmadʒɪn"],
+    "have": ["hæv", "hav"],
+    "thankful": ["ˈθæŋkfʊl", "ˈθaŋkfl̩"],
+    "had": ["hæd", "had"]
+   },
+   "pronNote": {
+    "en": "TRAP: the 1950s [æ] is close and front, near \"head\" to Italian ears; today it is a more open [a]. In happy, the final [ɪ] has become a tense [i].",
+    "it": "TRAP: la [æ] degli anni '50 è chiusa e anteriore, vicina a \"head\" per un orecchio italiano; oggi è una [a] più aperta. In happy la [ɪ] finale è diventata una [i] tesa."
    }
   },
   {
@@ -925,10 +940,7 @@
    "en": "The Phonetic Lab plays a word. Everyone votes with a raised hand for the vowel they heard. Perception comes before production: Italian ears tend to fold new English vowels into familiar Italian ones.",
    "it": "Il Phonetic Lab fa ascoltare una parola. Tutti votano per alzata di mano la vocale che hanno sentito. La percezione viene prima della produzione: l'orecchio italiano tende a ricondurre le nuove vocali inglesi a quelle italiane già note."
   },
-  "pairs": [
-   "THOUGHT · LOT",
-   "TRAP · DRESS"
-  ],
+  "pairs": ["THOUGHT · LOT", "TRAP · DRESS"],
   "ref": "Best (1995), Perceptual Assimilation Model · Flege (1995), Speech Learning Model"
  },
  "levelTest": {
@@ -1503,7 +1515,8 @@
      [210.76, "powerful", 1],
      [211.36, "military,", 0]
     ]
-   ]
+   ],
+   "kind": "r"
   },
   {
    "id": "obama-inaugural-2009",
@@ -1649,7 +1662,8 @@
      [383.24, "of", 0],
      [383.36, "happiness.", 0]
     ]
-   ]
+   ],
+   "kind": "r"
   },
   {
    "id": "queen-christmas-1957",
@@ -1764,7 +1778,8 @@
      [71.2, "and", 0],
      [71.6, "direct.", 0]
     ]
-   ]
+   ],
+   "kind": "trap"
   },
   {
    "id": "queen-christmas-2015",
@@ -1901,7 +1916,8 @@
      [217.28, "this", 0],
      [217.88, "year.", 0]
     ]
-   ]
+   ],
+   "kind": "trap"
   }
  ]
 }

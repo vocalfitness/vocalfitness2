@@ -4,7 +4,7 @@ import { VideoClip } from './VideoClip';
 import { FONT, MONO } from './ui';
 
 // Plays the two Christmas broadcasts back-to-back (1957 → 2015) for the TRAP comparison.
-export const QueenCompare = ({ videos, t, L }) => {
+export const QueenCompare = ({ videos, t, L, pron, pronNote }) => {
   const [tokens, setTokens] = useState(videos.map(() => 0));
   const [step, setStep] = useState(-1);
   const play = (i) => { setStep(i); setTokens((p) => p.map((x, j) => (j === i ? x + 1 : x))); };
@@ -21,7 +21,7 @@ export const QueenCompare = ({ videos, t, L }) => {
       <div className="grid md:grid-cols-2 gap-6">
         {videos.map((v, i) => (
           <div key={v.id} className={`rounded-2xl transition-shadow ${step === i ? 'ring-2 ring-amber-300 ring-offset-4 ring-offset-slate-900' : ''}`}>
-            <VideoClip v={v} t={t} L={L} playToken={tokens[i]} onEnded={() => ended(i)} onManual={() => setStep(-1)} />
+            <VideoClip v={v} t={t} L={L} playToken={tokens[i]} onEnded={() => ended(i)} onManual={() => setStep(-1)} pron={pron} pronNote={pronNote} />
           </div>
         ))}
       </div>

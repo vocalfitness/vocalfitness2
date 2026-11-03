@@ -84,7 +84,7 @@ export const CaseQueen = ({ c, L, t, videos = [] }) => (
         <p className="mt-3 text-sm text-slate-500">{L(c.tableNote)}</p>
       </Reveal>
     </div>
-    {!!videos.length && <Reveal><QueenCompare videos={videos} t={t} L={L} /></Reveal>}
+    {!!videos.length && <Reveal><QueenCompare videos={videos} t={t} L={L} pron={c.pron} pronNote={c.pronNote && L(c.pronNote)} /></Reveal>}
     <Reveal>
       <p className="mt-16 text-sm font-bold text-slate-500" style={MONO}>{t.whyChanged}</p>
       <div className="mt-6 grid sm:grid-cols-3 lg:grid-cols-6 gap-3" data-testid="queen-timeline">
