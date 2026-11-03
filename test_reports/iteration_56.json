@@ -1,0 +1,34 @@
+{
+  "summary": "Tested the /sound-of-authority /r/ counter backend: server-side F1 scoring, first-attempt-only rule, leaderboard, CRM attendees and CSV. 15/15 pytest pass. Frontend checked as a self-registered lecture student and as admin. Working: leaderboard toggle, rows and total, the 4s refresh, Trump pron cards ('four' gives [fɔə]/[fɔɹ] with New York tradizionale / General American labels and the note), Queen cards (Anni ’50 · RP conservativo / Oggi · SSBE), admin rcount cell and CSV export. One bug: Obama chips 'our' and 'better' DO open a pron card, showing Trump's New York data.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/lectures/{slug}/rcount, GET .../leaderboard", "issue": "Without a token the response is 403, not the 401 the spec says. FastAPI HTTPBearer returns 403 when the header is missing. This is consistent with the rest of the app, so it is cosmetic."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Cases.jsx -> VideoClip (Obama clip)", "issue": "Cases.jsx passes pron={c.pron}, pronNote and pronLabels to EVERY clip in the Trump case, including Obama. Obama keywords 'our' and 'better' are also in the Trump pron dict, so tapping them opens a pron-card with 'New York tradizionale' / 'General American' and the Trump note. Also, every Obama chip gets cursor-pointer and a hover ring, which suggests they can be tapped. Spec: Obama chips must NOT open a card.", "selector": "[data-testid=transcript-obama-inaugural-2009] [data-testid=keyword-chip-our], keyword-chip-better", "priority": "HIGH"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Admin > Lectures > Iscritti", "issues": ["The 'Ascolto /r/' column is narrow at 1920px, so '38/100 · 5/21 · trump' wraps onto 2 lines. Consider whitespace-nowrap on the column and/or a nicer clip label than the id prefix ('trump'/'obama')."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_lecture_rcount_iter56.py", "/app/test_reports/pytest/pytest_iter56.xml"],
+  "action_items": [
+    "In Cases.jsx, pass pron/pronNote/pronLabels only to the Trump clip (e.g. i === 0, or a per-video flag such as v.pron in the JSON). Obama chips should then not be clickable and should have no hover ring.",
+    "Optional: delete the admin test rcount (Administrator, score 43) from db.lecture_rcounts, otherwise 'Administrator' shows in the students' live Trump ranking. You could also exclude non-lecture roles from the leaderboard."
+  ],
+  "critical_code_review_comments": [
+    "lecture_rcount.check(): only role=='lecture' users are restricted to their own lectures. Any logged-in client or lead_manager can submit and appear in the ranking. That may be intended, but admin and staff entries pollute the class ranking.",
+    "score_taps credits the EARLIEST unmatched keyword in [tap-2s, tap+0.3s], the same as the frontend. The score is deterministic and matches the client, so this is fine for F1, but per-word 'missed' can be slightly off.",
+    "The leaderboard has no index. With up to 500 docs per clip that is fine; add index {slug, clip_id, user_id} unique (it also guarantees first-attempt under concurrent upserts, since update_one upsert without a unique index can race and create duplicates)."
+  ],
+  "updated_files": ["/app/backend/tests/test_lecture_rcount_iter56.py"],
+  "success_rate": {"backend": "100% (15/15)", "frontend": "90% (1 bug: Obama pron cards)"},
+  "seed_data_creation": "Created test_rc_*@example.com lecture users plus their rcounts and bookings. All deleted after testing. The admin rcount (score 43) from the main agent was left in place.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "To test as a lecture student: register via POST /api/lectures/sound-of-authority/register (returns 201) and set localStorage vf_token. The signup rate limit is 10/hour per IP. Score is round(200*caught/(taps+21)) for Trump (21 keywords) and /17 for Obama. r-counter-result needs real YouTube playback (headless shows 'Video unavailable'). The pytest file cleans up its own users."
+}

@@ -2878,3 +2878,10 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - `PronCard.jsx`: tocco su parola chiave Regina → IPA anni '50 RP vs SSBE oggi + nota (dati `cases[queen].pron/pronNote` nel JSON).
 - Testo confronto ora "happy, had, that" ("hand" non compare nelle clip).
 - Non verificabile in headless: pannello risultato contatore (serve playback YouTube reale).
+
+## [2026-06 fork] Pronuncia Trump, Classifica di aula, Esito /r/ in CRM (DONE, iter 56 + fix)
+- `routers/lecture_rcount.py`: POST `/api/lectures/{slug}/rcount` {clip_id, taps[]} → punteggio calcolato lato server (F1×100 su parole chiave), salva SOLO il primo tentativo (`lecture_rcounts`, indice unico slug+clip_id+user_id creato in preview). GET `/api/lectures/{slug}/rcount/{clip_id}/leaderboard` (top 20, nome "Nome I.", my_rank).
+- CRM: attendees include `rcount` per clip; CSV con una colonna "Ascolto /r/ · {clip}"; colonna "Ascolto /r/" nella tabella iscritti.
+- Frontend: `Leaderboard.jsx` (toggle, refresh 4s, grande in modalità aula), salvataggio automatico a fine clip in `RCounter.jsx`.
+- Pronuncia Trump: `cases[trump].pron/pronLabels/pronNote` (New York tradizionale vs General American), solo clip Trump (non Obama).
+- Nota: anche gli admin che provano il contatore compaiono in classifica.
