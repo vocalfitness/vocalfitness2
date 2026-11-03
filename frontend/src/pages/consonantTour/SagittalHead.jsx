@@ -20,12 +20,14 @@ export const PLACE_PT = {
 const NUM = { bilabial: 1, labiodental: 2, dental: 3, alveolar: 4, postalveolar: 5, palatal: 6, velar: 7, glottal: 8 };
 const NUM_OFF = { bilabial: [-6, 2], labiodental: [-1, 9], dental: [4, 8], glottal: [0, 10] };
 
-export const SagittalHead = ({ place, manner, voiced, labels = false, onPick, testid = 'sagittal-head' }) => {
-  const tongue = TONGUE[TONGUE_FOR[place] || place] || TONGUE.rest;
+export const SagittalHead = ({ place, manner, voiced, labels = false, onPick, testid = 'sagittal-head', tongueD, rounded, jaw }) => {
+  const tongue = tongueD || TONGUE[TONGUE_FOR[place] || place] || TONGUE.rest;
+  const j = jaw == null ? 0 : jaw * 9;
   const nasal = manner === 'nasal';
   const lipsClosed = place === 'bilabial' && manner !== 'fricative';
-  const round = ['labiovelar', 'postalveolar'].includes(place) || place === 'bilabial';
-  const lower = lipsClosed ? 'M30,111 Q36,104 42,108' : place === 'labiodental' ? 'M34,113 Q42,106 48,108' : `M${round ? 30 : 32},116 Q38,112 42,114`;
+  const round = rounded ?? (['labiovelar', 'postalveolar'].includes(place) || place === 'bilabial');
+  const lower = jaw != null ? `M${round ? 27 : 32},${109 + j} Q${round ? 34 : 38},${round ? 104 + j : 107 + j} 42,${108 + j}` : lipsClosed ? 'M30,111 Q36,104 42,108' : place === 'labiodental' ? 'M34,113 Q42,106 48,108' : `M${round ? 30 : 32},116 Q38,112 42,114`;
+  const upper = jaw != null && round ? 'M27,103 Q34,100 42,102' : 'M30,104 Q36,98 42,102';
   const velum = nasal ? 'M96,76 Q110,78 114,88 Q117,98 113,106' : 'M96,76 Q112,74 124,82 Q133,90 136,94';
   const pt = place && PLACE_PT[place];
   return (
@@ -43,13 +45,13 @@ export const SagittalHead = ({ place, manner, voiced, labels = false, onPick, te
       {/* palate: teeth → alveolar ridge → hard palate */}
       <path d="M50,102 L50,96 Q54,88 62,88 Q74,78 96,76" fill="none" stroke="#e2e8f0" strokeWidth="2" strokeLinecap="round" />
       <path d="M48,96 L52,103 L54,96 Z" fill="#f8fafc" />
-      <path d="M48,116 L52,109 L54,116 Z" fill="#f8fafc" />
+      <path d="M48,116 L52,109 L54,116 Z" fill="#f8fafc" style={{ transform: `translateY(${j * 0.7}px)`, transition: 'transform .5s ease' }} />
       {/* velum + uvula */}
       <path d={velum} fill="none" stroke="#f9a8d4" strokeWidth="2.4" strokeLinecap="round" style={{ transition: 'd .5s ease' }} />
       {/* pharynx wall */}
       <path d="M137,88 Q141,120 141,158" fill="none" stroke="rgba(148,163,184,0.6)" strokeWidth="1.4" />
       {/* lips */}
-      <path d="M30,104 Q36,98 42,102" fill="none" stroke="#fda4af" strokeWidth="2.6" strokeLinecap="round" />
+      <path d={upper} fill="none" stroke="#fda4af" strokeWidth="2.6" strokeLinecap="round" style={{ transition: 'd .5s ease' }} />
       <path d={lower} fill="none" stroke="#fda4af" strokeWidth="2.6" strokeLinecap="round" style={{ transition: 'd .4s ease' }} />
       {/* jaw */}
       <path d="M52,116 Q56,126 70,134 Q100,142 126,150" fill="none" stroke="rgba(148,163,184,0.35)" strokeWidth="1" />

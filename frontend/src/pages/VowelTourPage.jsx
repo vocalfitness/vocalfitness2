@@ -3,13 +3,13 @@ import { Link } from 'react-router-dom';
 import {
   ArrowLeft, ArrowRight, Target, Layers, Ruler, Circle, GraduationCap,
   ChevronDown, Check, X, RotateCcw, Sparkles, Move, Flag, Gauge,
-  LayoutGrid, Triangle, BookOpen,
+  BookOpen,
 } from 'lucide-react';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { STYLES } from './consonantTour/ui';
+import { RefExplorer } from './vowelTour/RefExplorer';
+import { VowelDimensions } from './vowelTour/VowelDimensions';
 
-/* reference charts (immagini ufficiali Vocal Fitness) */
-const CHART_SIMPLE = 'https://customer-assets-4nw71qhi.emergentagent.net/job_3466f891-9364-4da2-b820-b9fab48b4f44/artifacts/2e96fb89b040a843_vowel_chart_vf_mono_diph_sounds.webp';
-const CHART_TRAPEZOID = 'https://customer-assets-4nw71qhi.emergentagent.net/job_3466f891-9364-4da2-b820-b9fab48b4f44/artifacts/a7e49cf3727329db_Vowel_Position.webp';
 
 // x = arretramento (0 anteriore → 100 posteriore), y = altezza (0 chiusa → 100 aperta)
 const POS = {
@@ -288,7 +288,6 @@ export default function VowelTourPage() {
     requestAnimationFrame(() => { const el = document.getElementById(`rp-${id}`); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
   }, []);
 
-  const [ref, setRef] = useState('simple'); // simple | trapezoid
   const [selRP, setSelRP] = useState(DIPH[0]);
   const [replayRP, setReplayRP] = useState(0);
   const [selGA, setSelGA] = useState(GA_DIPH[0]);
@@ -303,7 +302,7 @@ export default function VowelTourPage() {
 
   return (
     <div className="relative min-h-screen bg-slate-950 text-white">
-      <style>{`.vt-reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.2,1)}.vt-reveal.vt-in{opacity:1;transform:none}@media (prefers-reduced-motion:reduce){.vt-reveal{opacity:1;transform:none;transition:none}}`}</style>
+      <style>{`${STYLES}@keyframes vtBar{from{transform:scaleX(0)}to{transform:scaleX(1)}}.vt-bar{transform-origin:left;animation:vtBar 1s cubic-bezier(.2,.7,.2,1) both}.vt-reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.2,1)}.vt-reveal.vt-in{opacity:1;transform:none}@media (prefers-reduced-motion:reduce){.vt-reveal{opacity:1;transform:none;transition:none}}`}</style>
       <div className="pointer-events-none fixed inset-0 z-0 opacity-[0.5]" style={{ backgroundImage: 'linear-gradient(rgba(34,211,238,0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(34,211,238,0.5) 1px, transparent 1px)', backgroundSize: '44px 44px', maskImage: 'radial-gradient(ellipse at 50% 0%, black 25%, transparent 75%)', WebkitMaskImage: 'radial-gradient(ellipse at 50% 0%, black 25%, transparent 75%)' }} />
 
       <nav className="sticky top-0 z-40 border-b border-cyan-500/15 bg-slate-950/85 backdrop-blur-md">
@@ -345,15 +344,9 @@ export default function VowelTourPage() {
           <Reveal className="mb-6 text-center">
             <Kicker>Riferimento · Due viste</Kicker>
             <h2 className="text-3xl font-black tracking-tight sm:text-4xl">Prima la griglia, poi il trapezoide</h2>
-            <p className="mx-auto mt-3 max-w-2xl text-slate-400">La griglia 3×4 semplifica l'ingresso (chiuse · semi-aperte · aperte); il trapezoide IPA mostra la mappa completa con evidenziati i suoni del Nord America.</p>
+            <p className="mx-auto mt-3 max-w-2xl text-slate-400">La griglia 3×4 semplifica l'ingresso (chiuse · semi-aperte · aperte); il trapezoide IPA mostra la mappa completa con i suoni del Nord America. Tocca una vocale: la sezione della testa mostra lingua, labbra e mascella.</p>
           </Reveal>
-          <Reveal className="mx-auto mb-6 flex w-fit gap-2 rounded-full border border-cyan-500/20 bg-slate-900/60 p-1">
-            <button data-testid="ref-toggle-simple" onClick={() => setRef('simple')} className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-[11px] font-bold uppercase tracking-widest transition-all ${ref === 'simple' ? 'bg-orange-500 text-slate-950' : 'text-cyan-200 hover:text-white'}`}><LayoutGrid size={14} /> Griglia semplice</button>
-            <button data-testid="ref-toggle-trapezoid" onClick={() => setRef('trapezoid')} className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-[11px] font-bold uppercase tracking-widest transition-all ${ref === 'trapezoid' ? 'bg-orange-500 text-slate-950' : 'text-cyan-200 hover:text-white'}`}><Triangle size={14} /> Trapezoide IPA</button>
-          </Reveal>
-          <Reveal className="overflow-hidden rounded-3xl border border-cyan-500/15 bg-white p-4 sm:p-6">
-            <img src={ref === 'simple' ? CHART_SIMPLE : CHART_TRAPEZOID} alt={ref === 'simple' ? 'Griglia semplice: 12 monottonghi e 8 dittonghi' : 'Trapezoide IPA delle vocali con suoni nordamericani evidenziati'} className="mx-auto max-h-[520px] w-full object-contain" data-testid="ref-chart-img" />
-          </Reveal>
+          <Reveal><RefExplorer mono={MONO} diph={DIPH} ga={[...GA_MONO, ...GA_RCOL]} pos={POS} onJump={jumpTo} /></Reveal>
           <Reveal className="mx-auto mt-4 flex max-w-3xl items-start gap-3 rounded-2xl border border-orange-400/20 bg-orange-500/[0.05] p-4 text-sm text-slate-300">
             <BookOpen size={18} className="mt-0.5 shrink-0 text-orange-400" />
             <p>La griglia è volutamente organizzata su <strong className="text-white">3 righe × 4 colonne</strong> per un primo approccio in <strong className="text-white">chiuse · semi-aperte · aperte</strong>, prima di introdurre il trapezoide. Impianto ispirato al lavoro di <a href="https://adrianunderhill.com/sound-foundations-the-book/" target="_blank" rel="noopener noreferrer" className="text-cyan-300 underline decoration-cyan-500/40 underline-offset-2 hover:text-orange-300">Adrian Underhill, <em>Sound Foundations</em></a>.</p>
@@ -386,6 +379,8 @@ export default function VowelTourPage() {
             ))}
           </div>
         </section>
+
+        <VowelDimensions mono={MONO} pos={POS} />
 
         {/* RP MAP */}
         <section className="py-12">
