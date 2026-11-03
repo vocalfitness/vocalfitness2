@@ -373,7 +373,7 @@ const MembersAreaPage = () => {
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
       {/* Header */}
       <header className="bg-slate-900/80 backdrop-blur-lg border-b border-white/10 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-4">
             <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-cyan-400 rounded-lg flex items-center justify-center">
               <FolderOpen className="w-5 h-5 text-white" />
@@ -384,7 +384,7 @@ const MembersAreaPage = () => {
             </div>
           </div>
           
-          <div className="flex items-center gap-2 sm:gap-4">
+          <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-4">
             <div className="hidden sm:flex items-center gap-2 text-blue-200">
               <User className="w-4 h-4" />
               <span className="text-sm">{user?.full_name || user?.username}</span>

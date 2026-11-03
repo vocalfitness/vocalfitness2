@@ -4,7 +4,7 @@ import { Search, ExternalLink, BookOpen, Wrench } from 'lucide-react';
 import { Section, Eyebrow, H2, Reveal, FONT, MONO } from './ui';
 
 const ToolLink = ({ tool, children, className, testid }) => (tool.url.startsWith('/')
-  ? <Link to={tool.url} className={className} data-testid={testid}>{children}</Link>
+  ? <Link to={tool.url} onClick={() => window.scrollTo(0, 0)} className={className} data-testid={testid}>{children}</Link>
   : <a href={tool.url} target="_blank" rel="noopener noreferrer" className={className} data-testid={testid}>{children}</a>);
 
 export const References = ({ d, L, t }) => {

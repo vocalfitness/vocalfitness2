@@ -25,7 +25,7 @@ export const Agenda = ({ d, L, t }) => (
 export const Toolkit = ({ d, L, t }) => (
   <Section id="toolkit" className="bg-slate-50">
     <Reveal><Eyebrow>Toolkit</Eyebrow><H2 className="mt-4">{t.toolkitTitle}</H2></Reveal>
-    <div className="mt-14 grid lg:grid-cols-[1fr_1fr] gap-10">
+    <div className="mt-14 grid grid-cols-1 lg:grid-cols-[1fr_1fr] gap-10">
       <Reveal>
         <p className="text-sm font-bold text-slate-500 mb-3" style={MONO}>01 · {L(d.symbols.title)}</p>
         <div className="grid sm:grid-cols-2 gap-3" data-testid="ipa-symbols-table">

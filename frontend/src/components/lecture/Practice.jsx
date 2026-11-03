@@ -31,8 +31,8 @@ export const Practice = ({ d, L, t }) => (
           <H2 className="mt-4">{L(d.lab.title)}</H2>
           <p className="mt-6 text-slate-600">{L(d.lab.body)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link to="/lms/phonemes" className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 text-white font-semibold shadow-lg shadow-blue-500/25 hover:-translate-y-0.5 transition-transform" data-testid="cta-phonetic-lab">{t.openLab} <ArrowUpRight className="w-4 h-4" /></Link>
-            <Link to="/lms/phoneme/u-foot" className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-slate-300 font-semibold hover:border-blue-500 transition-colors" data-testid="cta-foot-card">/ʊ/ FOOT</Link>
+            <Link to="/lms/phonemes" onClick={() => window.scrollTo(0, 0)} className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 text-white font-semibold shadow-lg shadow-blue-500/25 hover:-translate-y-0.5 transition-transform" data-testid="cta-phonetic-lab">{t.openLab} <ArrowUpRight className="w-4 h-4" /></Link>
+            <Link to="/lms/phoneme/u-foot" onClick={() => window.scrollTo(0, 0)} className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-slate-300 font-semibold hover:border-blue-500 transition-colors" data-testid="cta-foot-card">/ʊ/ FOOT</Link>
           </div>
         </Reveal>
         <Reveal delay={120}>

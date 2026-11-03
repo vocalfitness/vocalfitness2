@@ -2852,3 +2852,7 @@ backend/
 
 ## Vocal Tract Lab (stato 2026-06)
 Samuel × VocalFitness: modello neurale Samuel nel browser + modalità fonetica VocalFitness, trapezio, spettrogramma/IPA, traiettorie, confronto con Steve, download. Pagina /lms/vocal-lab e versione compatta nelle schede. Backlog: cambia melodia/intonazione, streaming realtime causale, pulizia audio TEST_ nelle schede.
+
+
+## Lectures (2026-11)
+Pagina /sound-of-authority (solo utenti registrati), menu Lectures dopo il login. Nuove lecture: aggiungere un file JSON in backend/data/lectures/ (compare nel menu automaticamente; la pagina dedicata va creata per ogni nuovo layout).

@@ -1,0 +1,41 @@
+{
+  "summary": "Tested the 'The Sound of Authority' lecture page (/sound-of-authority) end to end. Backend: /api/lectures and /api/lectures/{slug}: 13/13 pytest pass (401/403 without a token or with a bad token, 200 for client and admin, 404 for an unknown slug, path traversal blocked; '..' segments are normalized by the proxy to /api/ and leak no data). Frontend: an anonymous visit redirects to /login?next=%2Fsound-of-authority, and after logging in the user lands on the page. Lectures is hidden for anonymous users on desktop and mobile and visible after login. The navbar dropdown, the mobile link and the members-area button all reach the page. All 10 sections render, and each section-nav anchor scrolls its section to just below the sticky nav (top=112px). IT/EN switching works both ways and stays in sync with the Navbar toggle. Every content count matches the spec: 7 agenda items, 7 IPA symbols, 4 prosody cues, 6 timeline entries, 3 boardroom columns, 3 moves, 7/20/12/8 vowel chart, LAW/BIRD/TRAP, 4 exercises, 5 assignment steps, 3 takeaways. Speaker links open in a new tab. The bibliography has 25 items; search returns Labov=1 and Nature=1 and shows the empty state when nothing matches; filters return 13/9/3/25; the count updates; DOI links open a new tab. All 8 tool cards are present, and internal ones navigate inside the SPA. There is no event registration button ('Registrati' only appears as the exercise instruction 'record yourself', and 'Prenota Valutazione Gratuita' is the global Navbar CTA). BUG FOUND AND FIXED: at 390px the page overflowed horizontally (scrollWidth 582 against a 390px viewport). Cause: the grids in Toolkit and CaseQueen had no grid-cols-1 base, so the implicit auto track grew to the tables' min-content width. After adding grid-cols-1, scrollWidth is 390 and the tables scroll inside their containers (560 content in 348 px).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "LecturesMenu (desktop)", "issue": "The menu opens on mouseenter and the button's onClick toggles it, so a real user who hovers and then clicks 'Lectures' closes the menu they just opened (verified: hover gives visible=True, then click gives visible=False). Fix: on desktop, have onClick only set open=true, or drop the hover handlers.", "selector": "[data-testid=navbar-lectures-link]", "priority": "MEDIUM"},
+      {"component": "MembersAreaPage header (mobile 390px)", "issue": "Adding the Lectures icon button pushes logout-button off-screen (right edge at 435px, document scrollWidth 435 on /area-clienti). The header needs flex-wrap or tighter spacing on mobile.", "selector": "[data-testid=logout-button]", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Lecture page navigation", "issues": [
+        "Tool cards (Link) and the navbar lecture item navigate without scrolling to the top: clicking tool-foot-card-card opened /lms/phoneme/u-foot already scrolled to the bottom. Add a scroll-to-top on route change.",
+        "The navbar lecture menu uses <a href> instead of a router Link, which forces a full page reload.",
+        "On mobile the section-nav pills are cut off under the IT/EN pill (horizontal scroll works); a fade edge would help.",
+        "Expired or invalid token on the page shows 'Contenuto non disponibile' instead of redirecting to /login."
+      ]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_lectures.py", "/app/test_reports/pytest/pytest_lectures.xml"],
+  "action_items": [
+    "Fix LecturesMenu so hover followed by click does not close the menu",
+    "Fix the mobile header overflow in MembersAreaPage (logout button off-screen at 390px)",
+    "Optional: scroll to top on route change, use Link in LecturesMenu, redirect to login on a 401 from the lecture fetch"
+  ],
+  "critical_code_review_comments": [
+    "lectures.py get_lecture: the slug check uses str.isalnum(), which accepts Unicode letters and digits. It is safe (the file lookup still requires a matching file), but a regex such as ^[a-z0-9-]+$ would be stricter.",
+    "lectures.py reads and parses JSON from disk on every request using synchronous file I/O. It is small, but it could be cached at startup.",
+    "Pre-existing, not in this feature's scope: auth uses Bearer tokens with no httpOnly app cookie, and CORS returns allow-origin '*' with allow-credentials true. Passwords are bcrypt $2b$12$ (OK). Brute-force lockout was not tested, to avoid locking the test account."
+  ],
+  "updated_files": [
+    "/app/frontend/src/components/lecture/Agenda.jsx (grid-cols-1 base on the Toolkit grid: mobile overflow fix)",
+    "/app/frontend/src/components/lecture/Cases.jsx (grid-cols-1 base on queen-case-card: mobile overflow fix)",
+    "/app/frontend/src/components/Navbar.jsx (added data-testid=navbar-mobile-menu-button)",
+    "/app/backend/tests/test_lectures.py (new)"
+  ],
+  "success_rate": {"backend": "100%", "frontend": "92% (2 medium UI bugs; mobile overflow fixed by the tester)"},
+  "seed_data_creation": "None",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Login: first form input is the username, then the password field, then Enter. /area-clienti shows a seeded popup ('Updated Title'); close it with [data-testid=popup-ok-button] before clicking. The speaker video is an mp4 <video>; it shows readyState 0 in headless Chromium (codec limitation), which is not a bug. The mobile navbar toggle is now [data-testid=navbar-mobile-menu-button]."
+}

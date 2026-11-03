@@ -63,7 +63,7 @@ export const CaseTrump = ({ c, L, t }) => (
 export const CaseQueen = ({ c, L, t }) => (
   <Section id="case-queen">
     <CaseHead c={c} L={L} t={t} />
-    <div className="mt-12 grid lg:grid-cols-[1fr_1.2fr] gap-10 items-start" data-testid="queen-case-card">
+    <div className="mt-12 grid grid-cols-1 lg:grid-cols-[1fr_1.2fr] gap-10 items-start" data-testid="queen-case-card">
       <Reveal>
         <div className="rounded-3xl bg-slate-900 text-white p-8">
           <p className="text-2xl font-extrabold" style={FONT}>{L(c.evidence.title)}</p>

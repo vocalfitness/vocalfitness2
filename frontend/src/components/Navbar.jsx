@@ -113,6 +113,7 @@ const Navbar = () => {
               size="sm"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               className="text-slate-700 hover:text-blue-700 hover:bg-blue-50"
+              data-testid="navbar-mobile-menu-button"
             >
               {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
             </Button>

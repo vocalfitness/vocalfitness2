@@ -144,3 +144,10 @@
 - Pagina /lms/vocal-lab + versione compatta in ogni scheda (postura del fonema auto-impostata)
 - Backend: /api/vocal-lab/tts, /transcribe, /g2p (routers/vocal_lab.py)
 - Test: iteration_50 (backend 15/16, frontend ~90%) → fix: testo vuoto 422, g2p qualità, mobile overflow, auto-postura con audio sospeso, etichette clip
+
+## 2026-11 — Lecture "The Sound of Authority" (/sound-of-authority)
+- Pagina evento bilingue IT/EN (contenuti dal copione + locandina, 4 nov 2026, Aula 7 TM Varese), riservata agli utenti con account
+- Contenuti serviti da backend protetto: GET /api/lectures, GET /api/lectures/{slug} (routers/lectures.py, data/lectures/*.json)
+- Menu "Lectures" nel Navbar (solo dopo login, dropdown + mobile) e pulsante nell'Area Clienti
+- Sezioni: hero, promessa, perché la voce, 3 livelli, programma, toolkit (IPA, lexical sets, prosodia), 3 casi, metodo, Phonetic Lab, quiz d'ascolto, Level Test, 4 esercizi, compito, takeaway, relatore, 25 riferimenti con ricerca/filtri e DOI, 8 strumenti, link
+- Test: iteration_51 (backend 100%, frontend 92%) → corretti menu hover/click, header Area Clienti su mobile, scroll in cima, token scaduto → login

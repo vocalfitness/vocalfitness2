@@ -35,7 +35,7 @@ const T = {
 const SectionNav = ({ t, language, setLanguage }) => (
   <div className="sticky top-16 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200" data-testid="lecture-section-nav">
     <div className="max-w-7xl mx-auto px-5 sm:px-8 flex items-center gap-2 py-2">
-      <div className="flex-1 flex gap-1 overflow-x-auto no-scrollbar">
+      <div className="flex-1 flex gap-1 overflow-x-auto no-scrollbar [mask-image:linear-gradient(to_right,black_88%,transparent)]">
         {t.nav.map(([id, l]) => <a key={id} href={`#${id}`} className="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold text-slate-600 hover:bg-blue-50 hover:text-blue-700 transition-colors" data-testid={`lecture-nav-${id}`}>{l}</a>)}
       </div>
       <div className="flex rounded-full bg-slate-100 p-0.5 shrink-0" data-testid="language-selector-button">
@@ -46,7 +46,7 @@ const SectionNav = ({ t, language, setLanguage }) => (
 );
 
 export default function SoundOfAuthorityPage() {
-  const { isAuthenticated, loading, token } = useAuth();
+  const { isAuthenticated, loading, token, logout } = useAuth();
   const { language, setLanguage } = useLanguage();
   const location = useLocation();
   const [d, setD] = useState(null);
@@ -55,7 +55,9 @@ export default function SoundOfAuthorityPage() {
   useEffect(() => {
     if (!isAuthenticated) return;
     axios.get(`${API}/api/lectures/sound-of-authority`, { headers: { Authorization: `Bearer ${token}` } })
-      .then((r) => setD(r.data)).catch(() => setErr(language === 'it' ? 'Contenuto non disponibile.' : 'Content not available.'));
+      .then((r) => setD(r.data))
+      .catch((e) => (e?.response?.status === 401 ? logout() : setErr(language === 'it' ? 'Contenuto non disponibile.' : 'Content not available.')));
+    window.scrollTo(0, 0);
   }, [isAuthenticated, token]);
 
   if (!loading && !isAuthenticated) return <Navigate to={`/login?next=${encodeURIComponent(location.pathname)}`} replace />;
