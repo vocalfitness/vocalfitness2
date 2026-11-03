@@ -63,7 +63,7 @@ export const VideoClip = ({ v, dark = true, t, L, playToken = 0, onEnded, onManu
         <span className="text-[11px] text-blue-100/60" style={MONO}>{fmt(v.start || 0)}{v.end ? ` – ${fmt(v.end)}` : ''}</span>
       </div>
       {isR && <RCounter lines={v.words} taps={taps} onTap={() => setTaps((p) => [...p, time])} finished={finished} started={on} onRetry={() => fire.current()} t={t} big={big} slug={slug} clipId={v.id} />}
-      {isR && <Leaderboard slug={slug} clipId={v.id} t={t} big={big} refreshKey={finished} />}
+      {isR && <Leaderboard slug={slug} clipId={v.id} t={t} big={big} refreshKey={finished} title={v.label} />}
       {L && <LiveTranscript lines={v.words} time={time} started={on} focus={v.focus ? L(v.focus) : ''} testid={`transcript-${v.id}`} big={big} pron={pron} pronNote={pronNote} pronLabels={pronLabels} t={t} />}
       <figcaption className={`text-xs ${dark ? 'text-blue-100/70' : 'text-slate-500'}`}>
         <span className="font-semibold">{v.title}</span> · {t.source}: {v.channel} ·{' '}

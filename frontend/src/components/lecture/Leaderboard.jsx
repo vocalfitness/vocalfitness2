@@ -1,14 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
-import { Trophy } from 'lucide-react';
+import { Trophy, PartyPopper } from 'lucide-react';
+import { Podium } from './Podium';
 import { useAuth } from '../../context/AuthContext';
 import { MONO } from './ui';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 
 // Live class ranking for one clip (first attempts only), refreshed every 4s while open.
-export const Leaderboard = ({ slug, clipId, t, big, refreshKey }) => {
-  const { token } = useAuth();
+export const Leaderboard = ({ slug, clipId, t, big, refreshKey, title }) => {
+  const { token, user } = useAuth();
+  const [podium, setPodium] = useState(false);
   const [open, setOpen] = useState(false);
   const [data, setData] = useState(null);
   useEffect(() => {
@@ -42,6 +44,12 @@ export const Leaderboard = ({ slug, clipId, t, big, refreshKey }) => {
               ))}
             </ol>
           )}
+          {user?.role === 'admin' && data?.rows?.length > 0 && (
+            <button onClick={() => setPodium(true)} className="mt-3 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-amber-300 hover:bg-amber-200 text-slate-950 text-sm font-bold transition-colors" data-testid={`podium-open-${clipId}`}>
+              <PartyPopper className="w-4 h-4" />{t.podiumOpen}
+            </button>
+          )}
+          {podium && <Podium rows={data.rows.slice(0, 3)} title={title} t={t} onClose={() => setPodium(false)} />}
           {data?.my_rank > 20 && <p className="mt-2 text-xs text-amber-200">{t.lbYou} #{data.my_rank}</p>}
           <p className="mt-2 text-[11px] text-blue-100/50">{t.lbRule}</p>
         </div>

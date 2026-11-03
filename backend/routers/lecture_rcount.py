@@ -1,10 +1,13 @@
 """Post-vocalic /r/ listening counter: first-attempt scoring, live class leaderboard, CRM results."""
+import asyncio
+import html as _html
 from datetime import datetime, timezone
 from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from routers.crm_common import safe_send
 from routers.lectures import _load
 
 
@@ -43,12 +46,37 @@ def short_name(full: str) -> str:
 async def rcount_by_user(db, slug: str) -> dict:
     out = {}
     async for r in db.lecture_rcounts.find({'slug': slug}, {'_id': 0}):
-        out.setdefault(r['user_id'], {})[r['clip_id']] = {k: r[k] for k in ('score', 'caught', 'real', 'taps')}
+        out.setdefault(r['user_id'], {})[r['clip_id']] = {**{k: r[k] for k in ('score', 'caught', 'real', 'taps')}, 'summary_sent_at': r.get('summary_sent_at')}
     return out
 
 
-def build_lecture_rcount_router(db, get_current_user) -> APIRouter:
+def summary_html(d: dict, name: str, results: list, lang: str, site: str) -> tuple:
+    it = lang != 'en'
+    e = _html.escape
+    p = lambda x: f'<p style="margin:0 0 14px;line-height:1.6">{x}</p>'
+    blocks = ''
+    for v, r in results:
+        missed = list(dict.fromkeys(m.lower() for m in r.get('missed', [])))
+        miss = ', '.join(f'<b>{e(m)}</b>' for m in missed) or ('nessuna, complimenti!' if it else 'none, well done!')
+        blocks += (f'<div style="border:1px solid #e2e8f0;border-radius:12px;padding:14px 16px;margin:0 0 14px">'
+                   f'<p style="margin:0 0 6px;font-weight:700">{e(v["label"])}</p>'
+                   f'<p style="margin:0 0 6px">{"Punteggio" if it else "Score"}: <b>{r["score"]}/100</b> · '
+                   f'{"/r/ prese" if it else "/r/ caught"}: {r["caught"]}/{r["real"]} · {"tocchi" if it else "taps"}: {r["taps"]}</p>'
+                   f'<p style="margin:0">{"Le /r/ che ti sono sfuggite" if it else "The /r/ you missed"}: {miss}</p></div>')
+    subj = f"{'Il tuo ascolto /r/' if it else 'Your /r/ listening'} · {d['title']}"
+    body = (p(f"{'Ciao' if it else 'Hi'} {e(name)},")
+            + p('ecco il risultato del tuo primo tentativo nel contatore delle /r/ dopo vocale:' if it
+                else 'here is the result of your first attempt at counting post-vocalic /r/:')
+            + blocks
+            + p((f'Riascolta le clip e cerca le parole che ti sono sfuggite: <a href="{site}/{d["slug"]}#case-trump">apri la lecture</a>.') if it
+                else f'Replay the clips and listen for the words you missed: <a href="{site}/{d["slug"]}#case-trump">open the lecture</a>.')
+            + p('Prof. Steve Dapper · Vocal Fitness®'))
+    return subj, body
+
+
+def build_lecture_rcount_router(db, get_current_user, get_crm_user, site: str) -> APIRouter:
     router = APIRouter()
+    site = site.rstrip('/')
 
     def check(slug: str, user: dict) -> dict:
         d = _load(slug)
@@ -74,5 +102,31 @@ def build_lecture_rcount_router(db, get_current_user) -> APIRouter:
         mine = next((i + 1 for i, x in enumerate(rows) if x['user_id'] == user['id']), None)
         return {'total': len(rows), 'my_rank': mine,
                 'rows': [{'name': x['name'], 'score': x['score'], 'caught': x['caught'], 'real': x['real'], 'taps': x['taps']} for x in rows[:20]]}
+
+    @router.post('/admin/lectures/{slug}/rcount-summary')
+    async def send_summaries(slug: str, resend: bool = False, _: dict = Depends(get_crm_user)):
+        d = _load(slug)
+        clips = {v['id']: v for v in d.get('videos', []) if v.get('kind') == 'r'}
+        by_user = {}
+        async for r in db.lecture_rcounts.find({'slug': slug}, {'_id': 0}):
+            by_user.setdefault(r['user_id'], []).append(r)
+        sent = failed = skipped = 0
+        for uid, rows in by_user.items():
+            if not resend and all(r.get('summary_sent_at') for r in rows):
+                skipped += 1
+                continue
+            u = await db.users.find_one({'id': uid}, {'_id': 0, 'email': 1, 'username': 1, 'full_name': 1, 'language': 1, 'role': 1})
+            to = u and (u.get('email') or u.get('username'))
+            if not u or u.get('role') == 'admin' or not to or '@' not in to:
+                skipped += 1
+                continue
+            results = [(clips[r['clip_id']], r) for r in sorted(rows, key=lambda r: list(clips).index(r['clip_id'])) if r['clip_id'] in clips]
+            subj, html = summary_html(d, u.get('full_name') or '', results, u.get('language', 'it'), site)
+            if await asyncio.to_thread(safe_send, to, subj, html):
+                sent += 1
+                await db.lecture_rcounts.update_many({'slug': slug, 'user_id': uid}, {'$set': {'summary_sent_at': datetime.now(timezone.utc).isoformat()}})
+            else:
+                failed += 1
+        return {'sent': sent, 'failed': failed, 'skipped': skipped}
 
     return router

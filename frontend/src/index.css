@@ -98,3 +98,5 @@ pink-trombone #buttonsUI {
 @keyframes vfPulse { 0% { transform: scale(0.9); opacity: 0.9; } 100% { transform: scale(1.15); opacity: 0; } }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
+@keyframes vfConfetti { 0% { transform: translateY(-5vh) rotate(0deg); opacity: 1; } 100% { transform: translateY(105vh) rotate(720deg); opacity: 0.6; } }
+@keyframes vfRise { from { transform: translateY(120px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }

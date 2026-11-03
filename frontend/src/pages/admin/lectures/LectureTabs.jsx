@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import { toast } from 'sonner';
-import { Download, Star, Play, Loader2, ExternalLink } from 'lucide-react';
+import { Download, Star, Play, Loader2, ExternalLink, Mail } from 'lucide-react';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 const fmt = (s) => (s ? new Date(s).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }) : '');
@@ -12,7 +12,22 @@ const useList = (url, token, dep) => {
 };
 
 export const AttendeesTab = ({ slug, token }) => {
-  const rows = useList(`${API}/api/admin/lectures/${slug}/attendees`, token);
+  const [tick, setTick] = useState(0);
+  const [sending, setSending] = useState(false);
+  const rows = useList(`${API}/api/admin/lectures/${slug}/attendees`, token, tick);
+  const sendSummary = async () => {
+    const withScore = (rows || []).filter((r) => Object.keys(r.rcount || {}).length);
+    const unsent = withScore.filter((r) => Object.values(r.rcount).some((x) => !x.summary_sent_at)).length;
+    const resend = unsent === 0 && withScore.length > 0;
+    if (!withScore.length) { toast.info('Nessuno studente ha ancora un risultato /r/'); return; }
+    if (!window.confirm(resend ? `Tutti hanno già ricevuto il riepilogo. Lo invio di nuovo a ${withScore.length} studenti?` : `Invio il riepilogo /r/ a ${unsent} studenti che non l'hanno ancora ricevuto?`)) return;
+    setSending(true);
+    try {
+      const { data } = await axios.post(`${API}/api/admin/lectures/${slug}/rcount-summary?resend=${resend}`, {}, { headers: { Authorization: `Bearer ${token}` } });
+      toast.success(`Riepilogo inviato a ${data.sent} studenti${data.failed ? ` · ${data.failed} non riusciti` : ''}`);
+      setTick((x) => x + 1);
+    } catch { toast.error('Invio non riuscito'); } finally { setSending(false); }
+  };
   const exportCsv = async () => {
     const r = await axios.get(`${API}/api/admin/lectures/${slug}/attendees.csv`, { headers: { Authorization: `Bearer ${token}` }, responseType: 'blob' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(r.data); a.download = `iscritti-${slug}.csv`; a.click();
@@ -22,7 +37,10 @@ export const AttendeesTab = ({ slug, token }) => {
     <div className="space-y-4" data-testid="admin-attendees">
       <div className="flex items-center justify-between">
         <p className="text-sm text-slate-600"><b data-testid="admin-attendees-count">{rows.length}</b> iscritti</p>
-        <button onClick={exportCsv} className="flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold" data-testid="admin-attendees-export"><Download className="w-4 h-4" /> Esporta CSV per il CLA</button>
+        <div className="flex flex-wrap gap-2">
+          <button onClick={sendSummary} disabled={sending} className="flex items-center gap-2 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white text-sm font-semibold" data-testid="admin-rcount-summary-send">{sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4" />} Invia riepilogo /r/</button>
+          <button onClick={exportCsv} className="flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold" data-testid="admin-attendees-export"><Download className="w-4 h-4" /> Esporta CSV per il CLA</button>
+        </div>
       </div>
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
         <table className="w-full text-sm min-w-[860px]">
@@ -34,7 +52,7 @@ export const AttendeesTab = ({ slug, token }) => {
                 <td className="px-4 py-3">{r.university}</td><td className="px-4 py-3 text-slate-500">{fmt(r.registered_at)}</td>
                 <td className="px-4 py-3">{r.homework ? (r.homework_grade ? `voto ${r.homework_grade}/5` : 'consegnato') : '—'}</td>
                 <td className="px-4 py-3">{r.assessment ? 'richiesta' : '—'}</td>
-                <td className="px-4 py-3 text-xs whitespace-nowrap" data-testid={`admin-attendee-rcount-${r.id}`}>{Object.keys(r.rcount || {}).length ? Object.entries(r.rcount).map(([k, x]) => <div key={k}><b>{x.score}</b>/100 · {x.caught}/{x.real} · {k.split('-')[0].replace(/^./, (c) => c.toUpperCase())}</div>) : '—'}</td>
+                <td className="px-4 py-3 text-xs whitespace-nowrap" data-testid={`admin-attendee-rcount-${r.id}`}>{Object.keys(r.rcount || {}).length ? Object.entries(r.rcount).map(([k, x]) => <div key={k}><b>{x.score}</b>/100 · {x.caught}/{x.real} · {k.split('-')[0].replace(/^./, (c) => c.toUpperCase())}{x.summary_sent_at ? ' · ✉' : ''}</div>) : '—'}</td>
               </tr>
             ))}
           </tbody>
