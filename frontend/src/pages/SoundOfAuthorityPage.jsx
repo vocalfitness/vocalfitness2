@@ -17,8 +17,11 @@ import { MONO } from '../components/lecture/ui';
 import { LectureTeaser } from '../components/lecture/LectureTeaser';
 import { HomeworkPanel } from '../components/lecture/HomeworkPanel';
 import { AssessmentOffer } from '../components/lecture/AssessmentOffer';
+import { LectureCountdown, CountdownBack, useUnlocked } from '../components/lecture/LectureCountdown';
 
 const API = process.env.REACT_APP_BACKEND_URL;
+// 4 Nov 2026, 14:30 CET (= 13:30 UTC)
+const UNLOCK_AT = Date.parse('2026-11-04T13:30:00Z');
 
 const T = {
   it: { date: 'Data', time: 'Orario', venue: 'Luogo', credits: 'Punti evento', promise: 'La promessa', contents: 'Contenuto del seminario', today: 'Oggi',
@@ -50,7 +53,9 @@ const SectionNav = ({ t, language, setLanguage, me }) => (
 );
 
 export default function SoundOfAuthorityPage() {
-  const { isAuthenticated, loading, token, logout } = useAuth();
+  const { isAuthenticated, loading, token, logout, isAdmin } = useAuth();
+  const [unlocked, left] = useUnlocked(UNLOCK_AT);
+  const [showSignup, setShowSignup] = useState(false);
   const { language, setLanguage } = useLanguage();
   const [d, setD] = useState(null);
   const [err, setErr] = useState('');
@@ -73,7 +78,11 @@ export default function SoundOfAuthorityPage() {
     return () => clearTimeout(tm);
   }, [d]);
 
-  if (!loading && !isAuthenticated) return <LectureTeaser slug="sound-of-authority" language={language} portrait={professorMedia.portrait} t={T[language] || T.it} />;
+  if (!loading && !isAuthenticated) {
+    if (!unlocked && !showSignup) return <><Navbar /><LectureCountdown left={left} language={language} onSignup={() => setShowSignup(true)} /></>;
+    return <>{!unlocked && <CountdownBack language={language} onClick={() => setShowSignup(false)} />}<LectureTeaser slug="sound-of-authority" language={language} portrait={professorMedia.portrait} t={T[language] || T.it} /></>;
+  }
+  if (!unlocked && !loading && !isAdmin()) return <><Navbar /><LectureCountdown left={left} language={language} signedIn /></>;
   if (!d) {
     return (
       <div className="min-h-screen bg-[#040919] flex items-center justify-center text-blue-100" data-testid="lecture-loading">

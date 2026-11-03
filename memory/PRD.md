@@ -2935,3 +2935,4 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - Fix: hot reload bloccato (ENOSPC watcher) -> modifiche worker non servite; riavviato frontend. Worker ora attivo.
 - VF fonetico: traiettorie smussate (media mobile 5 frame), velo interpolato, pitch con filtro mediano.
 - "Segui la mia voce" usa microfono condiviso/selezionato; ToolsDock mette in pausa audio+mic degli iframe in background (evento vf-audio).
+- Countdown /sound-of-authority: contenuto nascosto (solo frontend) fino a 2026-11-04 14:30 CET (13:30Z), admin bypass, pulsante iscrizione; sblocco automatico. File: components/lecture/LectureCountdown.jsx.
