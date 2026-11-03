@@ -96,7 +96,7 @@ export const RefExplorer = ({ mono, diph, ga, pos, onJump }) => {
             <span className={`text-4xl font-black ${sel.kind === 'ga' ? 'text-lime-300' : isD ? 'text-amber-200' : sel.rounded ? 'text-orange-300' : 'text-cyan-200'}`} data-testid="ref-sel-ipa">{sel.ipa}</span>
             <div className="min-w-0">
               <p className="font-bold text-white">{L(sel.key)}</p>
-              <p className="text-xs uppercase tracking-wider text-slate-400">{L(sel.cls)}</p>
+              <p className="text-xs tracking-wide text-slate-400">{L(sel.cls)}</p>
             </div>
           </div>
           <div className="mt-4 flex flex-wrap gap-2">

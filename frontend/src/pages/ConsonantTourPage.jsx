@@ -142,7 +142,7 @@ export default function ConsonantTourPage() {
         <section className="py-12">
           <Reveal className="relative overflow-hidden rounded-3xl border border-orange-400/30 bg-gradient-to-br from-slate-900 to-slate-950 p-10 text-center">
             <Sparkles className="mx-auto mb-4 text-orange-400" size={28} />
-            <h2 className="text-2xl font-black tracking-tight sm:text-3xl">{T('Dove, come, con quanta voce: ogni giorno', 'Where, how, with how much voice: every day')}</h2>
+            <h2 className="text-2xl font-black tracking-tight sm:text-3xl">{T('Dove, come, con quanta voce: ogni giorno', 'Place, manner, voicing: every day')}</h2>
             <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
               <button onClick={() => document.getElementById('ct-place')?.scrollIntoView({ behavior: 'smooth' })} data-testid="ct-back-to-place"
                 className="inline-flex items-center gap-2 rounded-full bg-orange-500 px-8 py-4 text-sm font-bold uppercase tracking-wider text-slate-950 shadow-[0_0_32px_rgba(251,146,60,0.55)] transition-all duration-300 hover:scale-105 hover:bg-orange-400"><Flag size={18} /> {T('Torna ai luoghi', 'Back to places')}</button>

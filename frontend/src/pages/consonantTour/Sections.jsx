@@ -39,6 +39,7 @@ export const GASection = () => {
 
 export const ContrastTable = () => {
   const T = useT();
+  const L = useL();
   return (
     <section className="py-12" data-testid="contrast-section">
       <Head kicker={T('RP ↔ US · I contrasti chiave', 'RP ↔ US · Key contrasts')} title={T('Stessa parola, consonante diversa', 'Same word, different consonant')} />
@@ -49,8 +50,8 @@ export const ContrastTable = () => {
             {CONTRASTS.map((r) => (
               <tr key={r[0]} className="border-t border-slate-800/80" data-testid={`contrast-${r[0]}`}>
                 <td className="px-5 py-2.5 font-semibold text-white">{r[0]}</td>
-                <td className="ipa px-3 py-2.5 text-cyan-200">{r[1]}</td>
-                <td className="ipa px-3 py-2.5 text-lime-200">{r[2]}</td>
+                <td className="ipa px-3 py-2.5 text-cyan-200">{L(r[1])}</td>
+                <td className="ipa px-3 py-2.5 text-lime-200">{L(r[2])}</td>
               </tr>
             ))}
           </tbody>

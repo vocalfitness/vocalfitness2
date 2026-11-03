@@ -39,7 +39,7 @@ const MONO = [
     art: { it: 'Più bassa e rilassata di /iː/: lingua leggermente ritratta, labbra appena distese.', en: 'Lower and more lax than /iː/: tongue slightly retracted, lips barely spread.' },
     err: { it: 'Tenderla verso /iː/.', en: 'Tensing it towards /iː/.' }, drill: 'big / beg · bit / beat' },
   { id: 'e', ipa: 'e', key: 'ten', col: 'front', rounded: false, len: { it: 'breve', en: 'short' }, open3: { it: 'Semi-aperta', en: 'Mid' }, tense: { it: 'Lassa', en: 'Lax' },
-    cls: { it: 'semi-aperta · anteriore · non arrotondata · breve · lassa', en: 'mid-open · front · unrounded · short · lax' },
+    cls: { it: 'semi-aperta · anteriore · non arrotondata · breve · lassa', en: 'open-mid · front · unrounded · short · lax' },
     art: { it: 'Lingua avanzata e medio-alta, labbra leggermente distese, mascella semi-aperta.', en: 'Tongue forward and mid-high, lips slightly spread, jaw half-open.' },
     err: { it: 'Collassare verso /ɪ/ o /æ/.', en: 'Collapsing towards /ɪ/ or /æ/.' }, drill: 'pen / pin / pan' },
   { id: 'ae', ipa: 'æ', key: 'map', col: 'front', rounded: false, len: { it: 'breve', en: 'short' }, open3: { it: 'Aperta', en: 'Open' }, tense: { it: 'Lassa', en: 'Lax' },
@@ -59,7 +59,7 @@ const MONO = [
     art: { it: 'Lingua bassa e posteriore, mascella aperta, labbra leggermente arrotondate.', en: 'Tongue low and back, jaw open, lips slightly rounded.' },
     err: { it: 'Non arrotondarla (→ /ɑ/ US).', en: 'Not rounding it (→ US /ɑ/).' }, drill: 'hot / hut · cot / caught' },
   { id: 'aw', ipa: 'ɔː', key: 'small', col: 'back', rounded: true, len: { it: 'lunga', en: 'long' }, open3: { it: 'Semi-aperta', en: 'Mid' }, tense: { it: 'Tesa', en: 'Tense' },
-    cls: { it: 'semi-aperta · posteriore · arrotondata · lunga · tesa', en: 'mid-open · back · rounded · long · tense' },
+    cls: { it: 'semi-aperta · posteriore · arrotondata · lunga · tesa', en: 'open-mid · back · rounded · long · tense' },
     art: { it: 'Lingua medio-bassa e posteriore, labbra nettamente arrotondate e protruse.', en: 'Tongue mid-low and back, lips clearly rounded and protruded.' },
     err: { it: 'Dittongarla verso /əʊ/.', en: 'Diphthongising it towards /əʊ/.' }, drill: 'saw / so · talk / took' },
   { id: 'uh', ipa: 'ʊ', key: 'cook', col: 'back', rounded: true, len: { it: 'breve', en: 'short' }, open3: { it: 'Chiusa', en: 'Close' }, tense: { it: 'Lassa', en: 'Lax' },
@@ -72,7 +72,7 @@ const MONO = [
     err: { it: "L'RP moderno la anteriorizza: la mappa mostra il target classico posteriore.", en: 'Modern RP fronts it: the chart shows the classic back target.' },
     drill: 'pool / pull · food / foot' },
   { id: 'er', ipa: 'ɜː', key: 'work', col: 'central', rounded: false, len: { it: 'lunga', en: 'long' }, open3: { it: 'Semi-aperta', en: 'Mid' }, tense: { it: 'Tesa', en: 'Tense' },
-    cls: { it: 'semi-aperta · centrale · non arrotondata · lunga · tesa', en: 'mid-open · central · unrounded · long · tense' },
+    cls: { it: 'semi-aperta · centrale · non arrotondata · lunga · tesa', en: 'open-mid · central · unrounded · long · tense' },
     art: { it: 'Lingua centrale e media, labbra neutre, NESSUN colore /r/ in RP.', en: 'Tongue central and mid, lips neutral, NO /r/ colouring in RP.' },
     err: { it: 'Arrotondare o aggiungere colore rotico (quello è il GA /ɝ/).', en: 'Rounding or adding rhotic colouring (that is GA /ɝ/).' }, drill: 'bird / bud · turn / torn' },
   { id: 'schwa', ipa: 'ə', key: 'the', col: 'central', rounded: false, len: { it: 'brevissima', en: 'very short' }, open3: { it: 'Semi-aperta', en: 'Mid' }, tense: { it: 'Lassa', en: 'Lax' },
@@ -109,7 +109,7 @@ const GA_MONO = [
     cls: { it: 'quasi-chiusa · anteriore · non arrotondata · lassa', en: 'near-close · front · unrounded · lax' },
     art: { it: 'Rilassata, più bassa e arretrata di /i/.', en: 'Lax, lower and more retracted than /i/.' }, err: { it: 'Tenderla a /i/.', en: 'Tensing it to /i/.' }, drill: 'sit / seat · bit / beat' },
   { id: 'ga-eh', ipa: 'ɛ', key: 'DRESS', col: 'front', rounded: false, len: { it: 'lassa', en: 'lax' }, open3: { it: 'Semi-aperta', en: 'Mid' }, tense: { it: 'Lassa', en: 'Lax' },
-    cls: { it: 'semi-aperta · anteriore · non arrotondata · lassa', en: 'mid-open · front · unrounded · lax' },
+    cls: { it: 'semi-aperta · anteriore · non arrotondata · lassa', en: 'open-mid · front · unrounded · lax' },
     art: { it: 'Mascella semi-aperta, lingua medio-bassa avanzata.', en: 'Jaw half-open, tongue mid-low forward.' }, err: { it: 'Alzarla a /ɪ/.', en: 'Raising it to /ɪ/.' }, drill: 'bed / bad · pen / pan' },
   { id: 'ga-ae', ipa: 'æ', key: 'TRAP', col: 'front', rounded: false, len: { it: 'lassa', en: 'lax' }, open3: { it: 'Aperta', en: 'Open' }, tense: { it: 'Lassa', en: 'Lax' },
     cls: { it: 'aperta · anteriore · non arrotondata · lassa', en: 'open · front · unrounded · lax' },
@@ -118,7 +118,7 @@ const GA_MONO = [
     cls: { it: 'aperta · posteriore · non arrotondata', en: 'open · back · unrounded' },
     art: { it: 'Lingua bassa e arretrata; in GA LOT e PALM coincidono.', en: 'Tongue low and back; in GA LOT and PALM merge.' }, err: { it: 'Arrotondarla (RP /ɒ/).', en: 'Rounding it (RP /ɒ/).' }, drill: 'cot / caught · hot / hut' },
   { id: 'ga-aw', ipa: 'ɔ', key: 'THOUGHT', col: 'back', rounded: true, len: { it: 'tesa', en: 'tense' }, open3: { it: 'Semi-aperta', en: 'Mid' }, tense: { it: 'Tesa', en: 'Tense' },
-    cls: { it: 'semi-aperta · posteriore · arrotondata', en: 'mid-open · back · rounded' },
+    cls: { it: 'semi-aperta · posteriore · arrotondata', en: 'open-mid · back · rounded' },
     art: { it: 'Posteriore arrotondata; per molti parlanti GA si fonde con /ɑ/ (cot–caught merger).', en: 'Back rounded; for many GA speakers merges with /ɑ/ (cot–caught merger).' }, err: { it: '—', en: '—' }, drill: 'caught / cot · dawn / don' },
   { id: 'ga-uh', ipa: 'ʊ', key: 'FOOT', col: 'back', rounded: true, len: { it: 'lassa', en: 'lax' }, open3: { it: 'Chiusa', en: 'Close' }, tense: { it: 'Lassa', en: 'Lax' },
     cls: { it: 'quasi-chiusa · posteriore · arrotondata · lassa', en: 'near-close · back · rounded · lax' },
@@ -127,19 +127,19 @@ const GA_MONO = [
     cls: { it: 'chiusa · posteriore · arrotondata · tesa', en: 'close · back · rounded · tense' },
     art: { it: 'Alta posteriore; GA spesso anteriorizza e dittonga [uw].', en: 'High back; GA often fronts and diphthongises [uw].' }, err: { it: 'Accorciarla a /ʊ/.', en: 'Shortening it to /ʊ/.' }, drill: 'pool / pull · Luke / look' },
   { id: 'ga-strut', ipa: 'ʌ', key: 'STRUT', col: 'central', rounded: false, len: { it: 'lassa', en: 'lax' }, open3: { it: 'Semi-aperta', en: 'Mid' }, tense: { it: 'Lassa', en: 'Lax' },
-    cls: { it: 'semi-aperta · centrale · non arrotondata · lassa', en: 'mid-open · central · unrounded · lax' },
+    cls: { it: 'semi-aperta · centrale · non arrotondata · lassa', en: 'open-mid · central · unrounded · lax' },
     art: { it: 'Centrale medio-bassa, rilassata.', en: 'Central mid-low, lax.' }, err: { it: 'Arrotondarla.', en: 'Rounding it.' }, drill: 'cup / cop · luck / lock' },
-  { id: 'ga-schwa', ipa: 'ə', key: 'COMMA (atona)', col: 'central', rounded: false, len: { it: 'lassa', en: 'lax' }, open3: { it: 'Semi-aperta', en: 'Mid' }, tense: { it: 'Lassa', en: 'Lax' },
+  { id: 'ga-schwa', ipa: 'ə', key: { it: 'COMMA (atona)', en: 'COMMA (unstressed)' }, col: 'central', rounded: false, len: { it: 'lassa', en: 'lax' }, open3: { it: 'Semi-aperta', en: 'Mid' }, tense: { it: 'Lassa', en: 'Lax' },
     cls: { it: 'media · centrale · non arrotondata · atona', en: 'mid · central · unrounded · unstressed' },
     art: { it: 'Schwa in sillabe non accentate: la vocale più frequente.', en: 'Schwa in unstressed syllables: the most frequent vowel.' }, err: { it: 'Pronunciarla piena.', en: 'Pronouncing it fully.' }, drill: 'about · sofa · support' },
 ];
 
 const GA_RCOL = [
-  { id: 'ga-nurse', ipa: 'ɝ', key: 'NURSE (tonica)', col: 'central', rounded: false, len: { it: 'tesa', en: 'tense' }, open3: { it: 'Semi-aperta', en: 'Mid' }, tense: { it: 'Tesa', en: 'Tense' }, rcol: true,
+  { id: 'ga-nurse', ipa: 'ɝ', key: { it: 'NURSE (tonica)', en: 'NURSE (stressed)' }, col: 'central', rounded: false, len: { it: 'tesa', en: 'tense' }, open3: { it: 'Semi-aperta', en: 'Mid' }, tense: { it: 'Tesa', en: 'Tense' }, rcol: true,
     cls: { it: 'vocale rotica · tonica · mid-centrale r-colorata', en: 'rhotic vowel · stressed · mid-central r-coloured' },
     art: { it: 'Schwa r-colorato ACCENTATO: lingua centrale con retroflessione o bunching simultaneo — il colore /r/ è dentro la vocale, non una /r/ separata.', en: 'STRESSED r-coloured schwa: central tongue with simultaneous retroflexion or bunching — the /r/ colour is within the vowel, not a separate /r/.' },
     err: { it: 'Separare vocale + /r/ alla maniera RP /ɜː/ + r.', en: 'Separating vowel + /r/ in RP fashion /ɜː/ + r.' }, drill: 'nurse · bird · work · her' },
-  { id: 'ga-letter', ipa: 'ɚ', key: 'lettER (atona)', col: 'central', rounded: false, len: { it: 'lassa', en: 'lax' }, open3: { it: 'Semi-aperta', en: 'Mid' }, tense: { it: 'Lassa', en: 'Lax' }, rcol: true,
+  { id: 'ga-letter', ipa: 'ɚ', key: { it: 'lettER (atona)', en: 'lettER (unstressed)' }, col: 'central', rounded: false, len: { it: 'lassa', en: 'lax' }, open3: { it: 'Semi-aperta', en: 'Mid' }, tense: { it: 'Lassa', en: 'Lax' }, rcol: true,
     cls: { it: 'vocale rotica · atona · schwa r-colorato', en: 'rhotic vowel · unstressed · r-coloured schwa' },
     art: { it: 'Versione NON accentata di /ɝ/: schwa r-colorato breve, tipico delle sillabe finali.', en: 'UNSTRESSED version of /ɝ/: short r-coloured schwa, typical of final syllables.' },
     err: { it: 'Ridurla a schwa puro /ə/ senza colore rotico.', en: 'Reducing it to pure schwa /ə/ without rhotic colouring.' }, drill: 'butter · teacher · standard · doctor' },
@@ -252,8 +252,8 @@ function VowelCard({ v, open, onToggle }) {
       <button onClick={onToggle} className="flex w-full items-center gap-4 px-5 py-4 text-left">
         <span className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-xl text-2xl font-black ${chip}`}>{v.ipa}</span>
         <span className="min-w-0 flex-1">
-          <span className="block text-base font-bold text-white">{v.key}</span>
-          <span className="block truncate text-xs uppercase tracking-wider text-slate-400">{L(v.cls)}</span>
+          <span className="block text-base font-bold text-white">{L(v.key)}</span>
+          <span className="block truncate text-xs tracking-wider text-slate-400">{L(v.cls)}</span>
         </span>
         {v.rcol && <span className="hidden shrink-0 rounded-full bg-lime-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-lime-300 sm:inline">{T('r-colorata', 'r-coloured')}</span>}
         <ChevronDown size={18} className={`shrink-0 text-slate-400 transition-transform duration-300 ${open ? 'rotate-180 text-orange-300' : ''}`} />
@@ -401,7 +401,7 @@ export default function VowelTourPage() {
         <section className="py-12">
           <Reveal className="mb-8 text-center">
             <Kicker>{T('RP · La mappa', 'RP · The map')}</Kicker>
-            <h2 className="text-3xl font-black tracking-tight sm:text-4xl">{T('Tocca un fono per saltarci dentro', 'Tap a phone to jump inside')}</h2>
+            <h2 className="text-3xl font-black tracking-tight sm:text-4xl">{T('Tocca un fono per saltarci dentro', 'Tap a phone to jump to its card')}</h2>
             <p className="mx-auto mt-3 max-w-2xl text-slate-400"><span className="text-cyan-300">●</span> {T('non arrotondata', 'unrounded')} · <span className="text-orange-300">●</span> {T('arrotondata', 'rounded')}.</p>
           </Reveal>
           <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
@@ -414,7 +414,7 @@ export default function VowelTourPage() {
                 <button key={v.id} data-testid={`vowel-map-chip-${v.id}`} onClick={() => jumpTo(v.id)}
                   className={`group flex flex-col items-center justify-center rounded-xl border px-2 py-3 transition-all duration-200 hover:-translate-y-0.5 ${v.rounded ? 'border-orange-500/20 bg-orange-500/5 hover:border-orange-400/60' : 'border-cyan-500/20 bg-cyan-500/5 hover:border-cyan-400/60'}`}>
                   <span className={`text-xl font-black ${v.rounded ? 'text-orange-300' : 'text-cyan-200'}`}>{v.ipa}</span>
-                  <span className="mt-0.5 text-[11px] font-semibold text-slate-400 group-hover:text-white">{v.key}</span>
+                  <span className="mt-0.5 text-[11px] font-semibold text-slate-400 group-hover:text-white">{L(v.key)}</span>
                 </button>
               ))}
             </Reveal>
@@ -455,8 +455,8 @@ export default function VowelTourPage() {
         <section className="py-12">
           <Reveal className="mb-8 text-center">
             <Kicker>{T('General American · Il confronto completo', 'General American · The complete comparison')}</Kicker>
-            <h2 className="text-3xl font-black tracking-tight sm:text-4xl">{T('Le vocali', 'The vowels')} <span className="bg-gradient-to-r from-lime-400 to-emerald-300 bg-clip-text text-transparent">US</span></h2>
-            <p className="mx-auto mt-3 max-w-2xl text-slate-400">{T(<>GA è <strong className="text-white">rotica</strong> (la /r/ si pronuncia sempre), molti parlanti fondono LOT/THOUGHT (<em>cot–caught merger</em>) e possiede vere <strong className="text-white">vocali rotiche</strong>. Nel trapezoide i foni GA sono evidenziati in verde.</>, <>GA is <strong className="text-white">rhotic</strong> (/r/ is always pronounced), many speakers merge LOT/THOUGHT (<em>cot–caught merger</em>) and it possesses true <strong className="text-white">rhotic vowels</strong>. In the trapezium GA phones are highlighted in green.</>)}</p>
+            <h2 className="text-3xl font-black tracking-tight sm:text-4xl">{T(<>Le vocali <span className="bg-gradient-to-r from-lime-400 to-emerald-300 bg-clip-text text-transparent">US</span></>, <>The <span className="bg-gradient-to-r from-lime-400 to-emerald-300 bg-clip-text text-transparent">US</span> vowels</>)}</h2>
+            <p className="mx-auto mt-3 max-w-2xl text-slate-400">{T(<>GA è <strong className="text-white">rotica</strong> (la /r/ si pronuncia sempre), molti parlanti fondono LOT/THOUGHT (<em>cot–caught merger</em>) e possiede vere <strong className="text-white">vocali rotiche</strong>. Nel trapezoide i foni GA sono evidenziati in verde.</>, <>GA is <strong className="text-white">rhotic</strong> (/r/ is always pronounced), many speakers merge LOT/THOUGHT (<em>cot–caught merger</em>) and it has true <strong className="text-white">rhotic vowels</strong>. In the trapezium GA phones are highlighted in green.</>)}</p>
           </Reveal>
 
           <Reveal className="mb-10 overflow-hidden rounded-3xl border border-lime-400/20 bg-slate-900/40 p-5">
@@ -474,7 +474,7 @@ export default function VowelTourPage() {
             {GA_RCOL.map((v) => <Reveal key={v.id}><VowelCard v={v} open={!!open[v.id]} onToggle={() => toggle(v.id)} /></Reveal>)}
           </div>
           <Reveal className="mb-10 overflow-hidden rounded-2xl border border-lime-400/20 bg-slate-900/50">
-            <div className="border-b border-lime-400/15 px-5 py-3 text-[11px] font-bold uppercase tracking-widest text-lime-300/80">{T('Sequenze rotiche GA (vocale + /r/)', 'GA rhotic sequences (vowel + /r/)')}</div>
+            <div className="border-b border-lime-400/15 px-5 py-3 text-[11px] font-bold tracking-widest text-lime-300/80">{T('Sequenze rotiche GA (vocale + /r/)', 'GA rhotic sequences (vowel + /r/)')}</div>
             <table className="w-full text-left text-sm">
               <thead><tr className="text-[10px] uppercase tracking-wider text-slate-500"><th className="px-5 py-2 font-bold">IPA</th><th className="px-3 py-2 font-bold">{T('Set lessicale', 'Lexical set')}</th><th className="px-3 py-2 font-bold">{T('Esempi', 'Examples')}</th></tr></thead>
               <tbody>
@@ -597,7 +597,7 @@ function DiphBlock({ list, sel, setSel, replay, setReplay, testPrefix, tone = 'o
             <span className={`text-4xl font-black ${tone === 'lime' ? 'text-lime-300' : 'text-orange-300'}`}>{sel.ipa}</span>
             <div>
               <div className="text-lg font-bold text-white">{sel.key}</div>
-              <div className="text-[11px] font-bold uppercase tracking-widest text-cyan-300/70">{sel.from} → {sel.to} · {sel.type === 'closing' ? T('chiudente', 'closing') : T('centripeto', 'centring')}</div>
+              <div className="text-[11px] font-bold tracking-widest text-cyan-300/70">{sel.from} → {sel.to} · {sel.type === 'closing' ? T('chiudente', 'closing') : T('centripeto', 'centring')}</div>
             </div>
             <button onClick={() => setReplay((r) => r + 1)} data-testid={`${testPrefix}-replay`} className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-cyan-500/30 px-3 py-1.5 text-[11px] font-bold uppercase tracking-widest text-cyan-200 transition-colors hover:border-orange-400 hover:text-orange-200"><RotateCcw size={13} /> {T('Rivedi', 'Replay')}</button>
           </div>

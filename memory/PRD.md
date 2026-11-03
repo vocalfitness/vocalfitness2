@@ -2921,3 +2921,8 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - Rimosse le 2 immagini (CHART_SIMPLE/TRAPEZOID). Nuovo `pages/vowelTour/`: RefExplorer.jsx (griglia 3×4 + 8 dittonghi / trapezoide IPA con layer RP·GA·Entrambi + testa sagittale animata, glide dei dittonghi, "Apri la scheda"), Trapezoid.jsx (POS mappate dentro il quadrilatero), VowelHead.jsx (tongueFor(pos), mascella, labbra arrotondate; LipsFront vista frontale), VowelDimensions.jsx (Altezza, Arretramento, Arrotondamento, Durata e tensione con barre pre-fortis e glide teso→lasso).
 - SagittalHead (consonantTour) accetta ora tongueD / rounded / jaw opzionali (condiviso con le consonanti).
 - Testing agent ha aggiunto grid-cols-1 alle griglie delle schede vocali (overflow mobile).
+
+## [2026-06 fork] Lezioni Vocali e Consonanti bilingui IT/EN (DONE, iter 60 + fix)
+- `src/lib/lessonI18n.jsx`: useT() → T(it,en), useL() → L({it,en}), `LangToggle` (bottone IT|EN nella barra delle due lezioni, usa LanguageContext/localStorage 'vocalfitness-language', quindi segue la lingua del sito).
+- Tutti i testi (dati, grafiche SVG, quiz, title) convertiti in {it,en} / T(); conversione assistita via `/app/scripts/i18n_lessons.py` (Claude, chiave Emergent) + revisione.
+- Fix: IPA non più in `uppercase` CSS (Ʊ/Ɪ ecc.), contrasti bilingui, "open-mid" coerente.

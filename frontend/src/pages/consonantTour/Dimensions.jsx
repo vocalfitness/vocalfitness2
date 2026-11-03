@@ -8,7 +8,7 @@ import { useT, useL } from '../../lib/lessonI18n';
 
 const Pill = ({ on, onClick, children, testid }) => (
   <button onClick={onClick} data-testid={testid}
-    className={`rounded-full px-4 py-2 text-[11px] font-bold uppercase tracking-widest transition-all ${on ? 'bg-orange-500 text-slate-950' : 'border border-cyan-500/25 bg-slate-900/60 text-cyan-200 hover:text-white hover:border-cyan-400/60'}`}>{children}</button>
+    className={`rounded-full px-4 py-2 text-[11px] font-bold tracking-wider transition-all ${on ? 'bg-orange-500 text-slate-950' : 'border border-cyan-500/25 bg-slate-900/60 text-cyan-200 hover:text-white hover:border-cyan-400/60'}`}>{children}</button>
 );
 
 const Members = ({ list, onJump }) => {
