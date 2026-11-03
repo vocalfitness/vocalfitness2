@@ -2897,3 +2897,7 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 ## [2026-06 fork] Fix errore "dispatchEvent of null" uscendo dal Vocal Lab (DONE)
 - Causa: l'elemento <pink-trombone> continuava il loop di animazione dopo lo smontaggio; la risposta asincrona di getProcessor usava `event.target` ormai null.
 - Fix: `public/lms/samuel/pink-trombone.min.js` cattura il target e salta se l'elemento non è più nel DOM; `engine.destroy()` (stop UI/audio, chiude AudioContext) chiamato allo smontaggio di `TractStage.jsx`.
+
+## [2026-06 fork] Pannello Strumenti nella lecture (DONE)
+- `ToolsDock.jsx` su /sound-of-authority: linguetta fissa a destra "STRUMENTI" + tasto R (Esc chiude). Elenco strumenti interni da `d.tools` (url che iniziano con "/"); click → si apre dentro il pannello (iframe stessa origine, ~92vw), stato conservato tra un'apertura e l'altra; "Apri a pagina intera" con pill di ritorno. Visibile a tutti (studenti inclusi).
+- Modalità embed: se la pagina è in iframe, App.js nasconde AdminTopBar/NotificationCenter/ReturnToLecture e Navbar ritorna null.

@@ -29,6 +29,8 @@ import MesPianoLanding from "./pages/MesPianoLanding";
 import MesAdmin from "./pages/MesAdmin";
 import { AdminNotificationCenter } from "./components/admin/AdminNotificationCenter";
 import { ReturnToLecture } from "./components/lecture/ReturnToLecture";
+
+const EMBEDDED = window.self !== window.top;
 import { AdminTopBar } from "./components/admin/AdminTopBar";
 import { LanguageProvider } from "./context/LanguageContext";
 import { AuthProvider } from "./context/AuthContext";
@@ -77,9 +79,9 @@ function App() {
       <AuthProvider>
         <LanguageProvider>
           <BrowserRouter>
-            <AdminTopBar />
-            <AdminNotificationCenter />
-            <ReturnToLecture />
+            {!EMBEDDED && <AdminTopBar />}
+            {!EMBEDDED && <AdminNotificationCenter />}
+            {!EMBEDDED && <ReturnToLecture />}
             <Routes>
               <Route path="/" element={<HomePage />} />
               <Route path="/risorse" element={<ResourcesPage />} />
