@@ -26,8 +26,8 @@ export const LectureTeaser = ({ slug, language, portrait, t }) => {
           <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-6 space-y-2 text-blue-100/80 text-sm">
             <p className="flex items-center gap-2 font-bold text-white"><Lock className="w-4 h-4 text-blue-300" /> {it ? 'Dopo la registrazione trovi:' : 'After signing up you get:'}</p>
             {(it
-              ? ['Il programma completo, i tre casi e il laboratorio', 'Le clip video da analizzare', 'Tutta la bibliografia con i link alle fonti', 'Phonetic Lab, test di livello e Vocal Tract Lab']
-              : ['The full programme, the three cases and the lab', 'The video clips to analyse', 'The full bibliography with links to sources', 'Phonetic Lab, level test and Vocal Tract Lab']
+              ? ['Il programma completo, i tre casi e il laboratorio', 'Le clip video da analizzare', 'Tutta la bibliografia con i link alle fonti', 'La scheda gratuita /ʊ/ FOOT del Phonetic Lab, il test di livello e il Vocal Tract Lab']
+              : ['The full programme, the three cases and the lab', 'The video clips to analyse', 'The full bibliography with links to sources', 'The free /ʊ/ FOOT card of the Phonetic Lab, the level test and the Vocal Tract Lab']
             ).map((x) => <p key={x}>· {x}</p>)}
           </div>
         </div>

@@ -156,3 +156,10 @@
 - Video YouTube (click-to-load, youtube-nocookie): Trump MSG 2024 (WFAA), Obama Inaugural 2009 (Obama White House), Christmas Broadcast 1957 e 2015 (The Royal Family)
 - Tempi inizio/fine modificabili in /admin/lectures (PUT /api/admin/lectures/{slug}/clips/{clip_id}, collection lecture_clip_settings); link Lectures nella barra admin
 - Nota: nel browser headless di test YouTube mostra "Video unavailable" (blocco IP datacenter); da verificare in un browser reale
+
+## 2026-11 — Lectures come magnet di registrazione
+- Menu "Lectures" visibile a tutti: anteprima al passaggio del mouse (GET /api/lectures/public), click → modulo di registrazione (nome, email, password, corso di laurea, ateneo, privacy)
+- POST /api/lectures/{slug}/register: crea utente ruolo "lecture" (username = email) + lead nel CRM (bookings, source lecture:<slug>) + email a admissions@; limite 10/ora per IP
+- /sound-of-authority da anonimo mostra un'anteprima (hero + promessa + registrazione); da registrato la pagina completa
+- Ruolo "lecture": solo le lectures a cui è iscritto; /api/members/* (cartelle, contenuti, messaggi, popup) → 403; /area-clienti reindirizza alla lecture; Navbar "Le mie Lectures"; login anche con email
+- Test: iteration_52 (100% / 100%) + fix rate-limit IP, messaggi/popup bloccati, testo anteprima

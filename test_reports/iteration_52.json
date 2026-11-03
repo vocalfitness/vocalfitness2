@@ -1,0 +1,34 @@
+{
+  "summary": "Lecture sign-up magnet (The Sound of Authority) tested end-to-end. Backend: 32/32 pytest pass (new test_lecture_signup.py 19 + existing test_lectures.py 13): public list/detail (only safe keys), register 201 w/ role lecture, 409 duplicate (case-insensitive), 422 invalid email/short pw/blank fields, 404 unknown slug, 429 rate limit (via seeded attempts for a synthetic IP), lecture user members/folders+content 403, lectures 200, email login case-insensitive, CRM lead in db.bookings with source/course/university in message, client regression 200, client cannot login by email (email login only for lecture role). Frontend: anonymous navbar Lectures link + hover preview (title, subtitle, 4 novembre 2026 · 15:00–16:30, venue, lock icon, 'Registrati gratis per accedere →'), click opens dialog with form, submit disabled until privacy checked, duplicate email shows signup-error, browser minLength validation on password, success -> logged in and landed on /sound-of-authority full page (section-resources present), navbar 'Le mie Lectures', /area-clienti redirects to lecture, /lms/phonemes premium cards locked, /lms/phoneme/u-foot opens. Anonymous direct /sound-of-authority shows lecture-teaser (no section-resources) and teaser sign-up gives full page. /login with mixed-case email works and lands on lecture. Client: navbar lecture item is a Link -> direct navigation, no dialog; Area Clienti still accessible. Admin CRM leads tab shows the new sign-ups; API returns source lecture:sound-of-authority + message with Corso/Ateneo. All requested features work.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/lectures/{slug}/register", "issue": "Rate-limit IP = first entry of client-supplied X-Forwarded-For. Verified: sending X-Forwarded-For: <any ip> is honored (test_429_with_seeded_ip relies on it), so an attacker can bypass the 10/hour limit by rotating the header. Use the right-most/ingress-appended hop or X-Real-IP set by ingress."},
+      {"endpoint": "GET/POST /api/members/messages, /api/members/messages/unread-count, /api/members/popups", "issue": "Use get_current_user, not get_member_user -> lecture-role users get 200 and can chat with admin / receive member popups via API. Spec says lecture users should not see the backend; consider switching these to get_member_user (or explicitly decide it's allowed)."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Teaser /sound-of-authority", "issues": ["Teaser bullet promises 'Phonetic Lab, test di livello e Vocal Tract Lab' while lecture users only get the free /ʊ/ card in the library — verify copy matches what is actually unlocked."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_lecture_signup.py", "/app/backend/tests/test_lectures.py", "/app/test_reports/pytest/pytest_lecture_signup.xml"],
+  "action_items": [
+    "Harden rate limit IP extraction (don't trust first X-Forwarded-For value)",
+    "Decide/guard /api/members/messages* and /api/members/popups for role lecture (currently 200)"
+  ],
+  "critical_code_review_comments": [
+    "lectures.py register: attempt is recorded before the 409 check (fine), but duplicate check uses exact email/username — OK since email is lowercased; legacy users with mixed-case emails would not be detected as duplicates.",
+    "auth.py login: email login restricted to role lecture — good; username lookup remains case-sensitive for other roles (unchanged behaviour).",
+    "Lead email notification runs synchronously in a thread before insert; SMTP failure is caught and logged — OK."
+  ],
+  "updated_files": ["/app/backend/tests/test_lecture_signup.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "test_credentials": "admin/VocalFitness2026!, mario.rossi/VocalTest2026!, TEST_giulia.lecture@example.com/Lecture2026!",
+  "seed_data_creation": "UI-created lecture users (left in DB, TEST_ prefixed): test_lecture_ui_151a7f@example.com, test_lecture_teaser_dc058f@example.com (pw Lecture2026!) + their bookings leads. pytest-created user is auto-cleaned. Registration attempts used from this IP: ~4.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run pytest tests/test_lecture_signup.py (does 2 register attempts per run, rate limit 10/hour/IP). The 429 test seeds 10 attempts for a synthetic IP and sends it in X-Forwarded-For — if the XFF handling is fixed, that test must be adapted (seed attempts for the real resolved IP instead)."
+}

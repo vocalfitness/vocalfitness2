@@ -119,7 +119,8 @@ def build_lectures_router(db, get_current_user, get_admin_user) -> APIRouter:
     @router.post('/lectures/{slug}/register', status_code=201)
     async def register(slug: str, body: LectureSignup, request: Request):
         d = _load(slug)
-        ip = request.headers.get('x-forwarded-for', request.client.host if request.client else '').split(',')[0].strip()
+        hops = [h.strip() for h in request.headers.get('x-forwarded-for', '').split(',') if h.strip()]
+        ip = hops[-1] if hops else (request.client.host if request.client else '')
         since = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
         if await db.lecture_signup_attempts.count_documents({'ip': ip, 'at': {'$gte': since}}) >= 10:
             raise HTTPException(429, 'Troppi tentativi, riprova tra un\'ora')
