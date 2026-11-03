@@ -12,14 +12,14 @@ export const PronCard = ({ word, pron, note, t, onClose }) => {
         <p className="text-xl font-extrabold">{word}</p>
         <button onClick={onClose} className="p-1 rounded-full hover:bg-slate-100" aria-label="close" data-testid="pron-card-close"><X className="w-4 h-4" /></button>
       </div>
-      <div className="mt-3 grid grid-cols-2 gap-3">
+      <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="rounded-lg bg-amber-50 border border-amber-200 p-3">
           <p className="text-[10px] uppercase tracking-widest text-amber-700 font-bold" style={MONO}>{t.pronOld}</p>
-          <p className="mt-1 text-2xl font-bold" style={MONO} data-testid="pron-old">[{old}]</p>
+          <p className="mt-1 text-xl sm:text-2xl font-bold" style={MONO} data-testid="pron-old">[{old}]</p>
         </div>
         <div className="rounded-lg bg-blue-50 border border-blue-200 p-3">
           <p className="text-[10px] uppercase tracking-widest text-blue-700 font-bold" style={MONO}>{t.pronNew}</p>
-          <p className="mt-1 text-2xl font-bold" style={MONO} data-testid="pron-new">[{now}]</p>
+          <p className="mt-1 text-xl sm:text-2xl font-bold" style={MONO} data-testid="pron-new">[{now}]</p>
         </div>
       </div>
       {note && <p className="mt-3 text-xs text-slate-600 leading-relaxed">{note}</p>}

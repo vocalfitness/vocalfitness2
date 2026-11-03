@@ -26,6 +26,13 @@ export const VideoClip = ({ v, dark = true, t, L, playToken = 0, onEnded, onManu
     return () => document.removeEventListener('fullscreenchange', exit);
   }, []);
 
+  useEffect(() => {
+    if (!big) return undefined;
+    const esc = (e) => { if (e.key === 'Escape') setBig(false); };
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [big]);
+
   if (!v) return null;
   const toggleBig = () => {
     if (big) { if (document.fullscreenElement) document.exitFullscreen(); setBig(false); return; }

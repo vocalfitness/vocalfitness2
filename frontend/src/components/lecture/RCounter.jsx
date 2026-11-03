@@ -30,12 +30,12 @@ export const RCounter = ({ lines, taps, onTap, finished, started, onRetry, t, bi
     );
   }
   return (
-    <div className="flex items-center gap-3">
-      <button onClick={onTap} disabled={!started} className={`inline-flex items-center gap-2 rounded-full bg-amber-300 hover:bg-amber-200 active:scale-95 disabled:opacity-40 text-slate-950 font-bold transition-transform ${big ? 'px-8 py-4 text-xl' : 'px-4 py-2 text-sm'}`} data-testid="r-counter-tap">
-        <Hand className="w-4 h-4" />{t.rTap}
+    <div className="flex flex-wrap items-center gap-3">
+      <button onClick={onTap} disabled={!started} className={`inline-flex items-center gap-2 rounded-full bg-amber-300 hover:bg-amber-200 active:scale-95 disabled:opacity-40 text-slate-950 font-bold whitespace-nowrap transition-transform ${big ? 'px-8 py-4 text-xl' : 'px-4 py-2 text-sm'}`} data-testid="r-counter-tap">
+        <Hand className="w-4 h-4 shrink-0" />{t.rTap}
       </button>
       <span className="text-2xl font-extrabold text-white" style={MONO} data-testid="r-counter-count">{taps.length}</span>
-      {!started && <span className="text-xs text-blue-100/60">{t.rHint}</span>}
+      {!started && <span className="basis-full text-xs text-blue-100/60">{t.rHint}</span>}
     </div>
   );
 };

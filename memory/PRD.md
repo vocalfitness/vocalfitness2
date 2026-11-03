@@ -2871,3 +2871,10 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - `LiveTranscript.jsx`: prima del play chip parole chiave, durante il play riga corrente con parole chiave accese in sync.
 - `VideoClip.jsx`: bottone "Riascolta il segmento" (`video-replay-{id}`). `QueenCompare.jsx`: "Riproduci in fila 1957 → 2015" (`queen-play-sequence`), play manuale azzera la sequenza.
 - Trump end ora 213 (3:33, fine frase "military"). Playback reale non verificabile in headless (YouTube "Video unavailable" per IP datacenter).
+
+## [2026-06 fork] Contatore /r/, Modalità aula, Pronuncia Regina (DONE, iter 55 + fix)
+- `RCounter.jsx` (clip kind 'r'): tap "Ho sentito una /r/", a fine segmento "Hai contato X · erano Y" con parole prese (verde) / mancate (rosso). Match tap→parola chiave in [tap-2s, tap+0.3s].
+- Modalità aula in `VideoClip.jsx`: Fullscreen API + fallback fixed inset-0 (Reveal ora usa `transform-none` da visibile), Esc chiude; testo trascrizione grande.
+- `PronCard.jsx`: tocco su parola chiave Regina → IPA anni '50 RP vs SSBE oggi + nota (dati `cases[queen].pron/pronNote` nel JSON).
+- Testo confronto ora "happy, had, that" ("hand" non compare nelle clip).
+- Non verificabile in headless: pannello risultato contatore (serve playback YouTube reale).

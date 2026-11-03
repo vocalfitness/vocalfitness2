@@ -13,7 +13,7 @@ export const Reveal = ({ children, delay = 0, className = '' }) => {
     return () => io.disconnect();
   }, []);
   return (
-    <div ref={ref} className={`transition-[opacity,transform] duration-700 ease-out ${on ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'} ${className}`} style={{ transitionDelay: `${delay}ms` }}>
+    <div ref={ref} className={`transition-[opacity,transform] duration-700 ease-out ${on ? 'opacity-100 transform-none' : 'opacity-0 translate-y-8'} ${className}`} style={{ transitionDelay: `${delay}ms` }}>
       {children}
     </div>
   );

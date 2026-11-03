@@ -1,0 +1,33 @@
+{
+  "summary": "Frontend test of /sound-of-authority new features (r-counter, classroom mode, Queen pron cards) on desktop 1920 and mobile 390, logged in as admin via localStorage vf_token. Most things work: the r-counter button is disabled before play, becomes enabled after play, counts each tap and resets on replay. The Obama clip stays independent. Queen chips (had/happy/that/landmark) and live-line keywords open the pron-card with the correct 1950s RP vs SSBE IPA and the note, and close works. Trump chips do not open a card. Sequence status, transcript lines and replay still work. No overflow at 390px and no console errors. Bugs: the classroom-mode fallback (used when the browser has no element Fullscreen API, e.g. iPhone Safari) does not cover the screen and Esc does not close it. On mobile the long IPA text is clipped in the pron-card. r-counter-result could not be checked live because headless YouTube shows 'Video unavailable'; I checked scoreTaps by running it in node.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "VideoClip classroom mode (fallback without Fullscreen API, e.g. iOS Safari)", "issue": "The 'fixed inset-0' overlay is not full-screen. Its parent Reveal wrapper (ui.jsx) keeps the Tailwind class 'translate-y-0', which sets a non-none transform. That makes the wrapper the containing block for position:fixed. Measured at 390px: figure box x=20, width=350, height=1084 (not 0,0,390,844), and the site header stays on top. With the native Fullscreen API it works (0,0,1920,1080).", "selector": "[data-testid=video-classroom-trump-msg-2024]", "priority": "HIGH"},
+      {"component": "VideoClip classroom mode (fallback)", "issue": "Nothing listens for the Esc key. Esc only works through 'fullscreenchange', so when requestFullscreen is missing or rejected, Esc does nothing (label stays 'Esci dalla modalità aula'). The exit button does work.", "selector": "[data-testid=video-classroom-{id}]", "priority": "MEDIUM"},
+      {"component": "PronCard on mobile 390px", "issue": "The text-2xl mono IPA overflows its grid-cols-2 box and is clipped, e.g. [ˈlændmɑːk] / [ˈlandmɑːk] (also likely 'thankful', 'imagine').", "selector": "[data-testid=pron-old], [data-testid=pron-new]", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Trump/Obama activity, mobile", "issues": ["The r-counter-tap button text wraps onto 3 lines and the Hand icon shrinks to a tiny size (it has no shrink-0). In classroom mode (px-8 text-xl) it becomes a large oval.", "Heading says to focus on \"had\", \"hand\", \"that\", but 'hand' is not a keyword or pron entry in either Queen clip."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Classroom fallback: render the big overlay with a React portal to document.body, or make Reveal drop its transform once it is shown (e.g. use 'transform-none' instead of 'translate-y-0'). Then fixed inset-0 really covers the viewport above the header.",
+    "Add a keydown Escape listener while big===true so Esc also exits when the Fullscreen API is not available.",
+    "PronCard: let the IPA shrink or wrap on small screens (text-lg sm:text-2xl, break-all, or grid-cols-1 on mobile).",
+    "Optional: add shrink-0 to the Hand icon and whitespace-nowrap or a smaller label for r-counter-tap on mobile; fix the 'hand' mention in compareBroadcasts or add 'hand' to the words and pron."
+  ],
+  "critical_code_review_comments": [
+    "RCounter.scoreTaps uses findIndex, so it credits the EARLIEST unmatched keyword in [tap-2s, tap+0.3s], not the closest one as the comment says. Example: a single tap at 172.1 for 'better' (171.84) is credited to 'bigger' (171.24). The total count is fine, but the green/red marking per word can be wrong. Pick the keyword with the smallest |tp - k[0]|, or the latest one before the tap.",
+    "VideoClip: when an element other than the box is in fullscreen, fullscreenchange does not reset 'big' (minor).",
+    "RCounter onTap records the 'time' state, which only updates every 100ms while playing. That is fine, but taps made while paused will be scored against a stale time."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A", "frontend": "85%"},
+  "seed_data_creation": "none",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Log in via POST /api/auth/login, then set localStorage vf_token. Headless YouTube shows 'Video unavailable', so r-counter-result cannot appear. To test the classroom fallback, use add_init_script('Element.prototype.requestFullscreen = undefined') and check that the bounding_box of the figure equals the viewport. In headless, Esc does not exit native fullscreen (environment limitation, not a bug)."
+}
