@@ -1,0 +1,41 @@
+{
+  "summary": "Tested /r/ recap email (rcount-summary) backend + admin UI and the admin-only Podium winner screen. Backend 6/6 pytest passed. Recap numbers with real Zoho SMTP to 4 @example.com students: 1st call {sent:4, failed:0, skipped:1 (admin)}; 2nd call {sent:0, failed:0, skipped:5}; ?resend=true {sent:4, failed:0, skipped:1}. Non-admin/unauth get 403. summary_sent_at shows up in attendees rcount entries. summary_html escapes name and missed words. UI: admin sees 'Premia i vincitori', podium shows 2nd left (x=672) / 1st centre (x=872, tallest) / 3rd right (x=1072) with correct names+scores and confetti; X and Esc both close; no console errors. Student (role lecture) sees 5 leaderboard rows and no podium-open button; '<b>x</b> N.' is rendered as plain text. Admin Iscritti tab: confirm 'Invio il riepilogo /r/ a 2 studenti...' -> toast 'Riepilogo inviato a 2 studenti' -> ✉ in all 4 cells; next click shows the resend confirm 'Tutti hanno già ricevuto... a 4 studenti?'. Found 1 frontend bug: the applause replays every ~4s while the podium is open.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/admin/lectures/{slug}/rcount-summary", "issue": "Sends the emails one after another inside the request, about 1.5s each (4 emails took about 6s). A class of 40+ students will take more than 60s and may hit the ingress/proxy timeout, so the UI would show 'Invio non riuscito' even though the emails went out. Run it as a background task or send several at once with asyncio.gather plus a semaphore."},
+      {"endpoint": "POST /api/admin/lectures/{slug}/rcount-summary", "issue": "Protected with get_crm_user, so lead_manager users can also trigger mass emails to students. Check that this is intended (the spec says the admin clicks it)."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Podium.jsx / Leaderboard.jsx", "issue": "The applause replays every ~4s while the podium is open. Cause: Leaderboard passes an inline onClose={() => setPodium(false)}. The 4s leaderboard poll calls setData, the component re-renders, onClose gets a new identity, and the Podium useEffect([onClose]) runs again and calls playApplause(). Measured: 2 AudioContexts at 1.5s and 4 at 10.5s. Fix: call playApplause in a separate useEffect with [] (keep the onClose ref in useRef), or wrap onClose in useCallback. The podium names can also change mid-ceremony if new scores arrive; consider freezing the rows when the podium opens.", "selector": "[data-testid=podium-screen]", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Admin > Lectures > Iscritti", "issues": ["At 1920px the 'Ascolto /r/' column (score + ✉ marker) is cut off at the right edge of the narrow container, so you have to scroll sideways to see the ✉ marker"]},
+      {"screen": "Leaderboard / Podium", "issues": ["Admin's own test attempt ('Administrator', 0) is shown in the class ranking and would be on the podium if fewer than 3 students played. Consider excluding role=admin rows from the leaderboard."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_lecture_podium_summary_iter57.py", "/app/test_reports/pytest/pytest_iter57.xml"],
+  "action_items": [
+    "Fix the repeated applause: Podium useEffect depends on an unstable onClose. Use useCallback for onClose or a separate mount-only effect for playApplause.",
+    "Move rcount-summary sending to a background task (or send in parallel) to avoid proxy timeouts with real class sizes",
+    "Update /app/backend/tests/test_lecture_rcount_iter56.py::test_attendees_rcount: it asserts me['rcount']['trump-msg-2024'] == {score,caught,real,taps}, but the entry now also has summary_sent_at, so this test will fail (not run, found by reading the code)",
+    "Optional: widen the attendees table container, exclude admin from the leaderboard, check whether lead_manager should be allowed to send recaps"
+  ],
+  "critical_code_review_comments": [
+    "Podium.jsx useEffect([onClose]) re-runs playApplause on every parent re-render (confirmed in the browser)",
+    "In dev, React StrictMode runs the effect twice and the cleanup does not stop the first AudioContext, so two applause tracks overlap (dev only; the cleanup could return () => ctx.close())",
+    "send_summaries loops over every rcount user one at a time and awaits each SMTP send",
+    "Register rate limit (10/hour per IP) was already hit by earlier test runs; I cleared db.lecture_signup_attempts to seed. Future agents may need to do the same."
+  ],
+  "updated_files": ["/app/backend/tests/test_lecture_podium_summary_iter57.py"],
+  "success_rate": {"backend": "100%", "frontend": "90% (one applause bug)"},
+  "seed_data_creation": "Created 4 students test_pod_*@example.com (Anna Primo 100, Bruno Secondo 83, Carla Terzo 65, '<b>x</b> Neri' 38) on trump-msg-2024. All deleted afterwards (users, lecture_rcounts, bookings). Real recap emails were sent to these @example.com addresses: 4+4+2 = 10 emails. The admin's own rcount rows (trump + obama, score 0) were left as they were.",
+  "test_credentials": "admin / VocalFitness2026!; seeded students used password Lecture2026! (deleted)",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run with: KEEP_SEED=1 pytest tests/test_lecture_podium_summary_iter57.py (writes /tmp/iter57_seed.json with tokens for UI tests). Without KEEP_SEED the fixture cleans up. If register returns 429, clear db.lecture_signup_attempts. Admin UI is at /admin/lectures, tab admin-lectures-tab-attendees. To count applause replays, wrap window.AudioContext with an init script and count constructions.",
+  "rca of the issue": "Applause repeat: Leaderboard polls every 4s, setData re-renders it, the inline onClose arrow is recreated, the Podium effect dependency changes, and the cleanup plus re-run call playApplause() again. Mitigation: depend on [] and read onClose from a ref, or memoize onClose."
+}

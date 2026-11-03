@@ -52,7 +52,7 @@ export const AttendeesTab = ({ slug, token }) => {
                 <td className="px-4 py-3">{r.university}</td><td className="px-4 py-3 text-slate-500">{fmt(r.registered_at)}</td>
                 <td className="px-4 py-3">{r.homework ? (r.homework_grade ? `voto ${r.homework_grade}/5` : 'consegnato') : '—'}</td>
                 <td className="px-4 py-3">{r.assessment ? 'richiesta' : '—'}</td>
-                <td className="px-4 py-3 text-xs whitespace-nowrap" data-testid={`admin-attendee-rcount-${r.id}`}>{Object.keys(r.rcount || {}).length ? Object.entries(r.rcount).map(([k, x]) => <div key={k}><b>{x.score}</b>/100 · {x.caught}/{x.real} · {k.split('-')[0].replace(/^./, (c) => c.toUpperCase())}{x.summary_sent_at ? ' · ✉' : ''}</div>) : '—'}</td>
+                <td className="px-4 py-3 text-xs whitespace-nowrap" data-testid={`admin-attendee-rcount-${r.id}`}>{Object.keys(r.rcount || {}).length ? Object.entries(r.rcount).map(([k, x]) => <div key={k}><b>{x.score}</b>/100 · {x.caught}/{x.real} · {k.split('-')[0][0].toUpperCase()}{x.summary_sent_at ? ' ✉' : ''}</div>) : '—'}</td>
               </tr>
             ))}
           </tbody>

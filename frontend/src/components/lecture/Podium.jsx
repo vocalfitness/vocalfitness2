@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Trophy } from 'lucide-react';
 import { playApplause } from './applause';
@@ -19,12 +19,15 @@ const Confetti = () => {
 
 // Projector winner screen: top 3 on a podium, confetti and applause.
 export const Podium = ({ rows, title, t, onClose }) => {
+  const close = useRef(onClose);
+  close.current = onClose;
+  const [top] = useState(rows);
   useEffect(() => {
     playApplause(4.5);
-    const esc = (e) => { if (e.key === 'Escape') onClose(); };
+    const esc = (e) => { if (e.key === 'Escape') close.current(); };
     window.addEventListener('keydown', esc);
     return () => window.removeEventListener('keydown', esc);
-  }, [onClose]);
+  }, []);
   return createPortal(
     <div className="fixed inset-0 z-[300] bg-[#05091a] overflow-hidden flex flex-col items-center justify-center p-6" data-testid="podium-screen">
       <Confetti />
@@ -33,10 +36,10 @@ export const Podium = ({ rows, title, t, onClose }) => {
       <p className="mt-3 text-[11px] uppercase tracking-[0.3em] text-amber-300 font-bold" style={MONO}>{t.podiumEyebrow}</p>
       <h2 className="mt-2 text-4xl sm:text-5xl lg:text-6xl font-extrabold text-white text-center" style={FONT}>{title}</h2>
       <div className="mt-12 flex items-end gap-3 sm:gap-6">
-        {STEPS.map(({ i, h, c, d }) => rows[i] && (
+        {STEPS.map(({ i, h, c, d }) => top[i] && (
           <div key={i} className="flex flex-col items-center w-28 sm:w-44" style={{ animation: `vfRise 0.8s cubic-bezier(.2,.9,.3,1.2) ${d}ms both` }} data-testid={`podium-place-${i + 1}`}>
-            <p className="text-xl sm:text-3xl font-extrabold text-white text-center truncate max-w-full" style={FONT}>{rows[i].name}</p>
-            <p className="mt-1 text-sm sm:text-lg text-emerald-300 font-bold" style={MONO}>{rows[i].score}/100</p>
+            <p className="text-xl sm:text-3xl font-extrabold text-white text-center truncate max-w-full" style={FONT}>{top[i].name}</p>
+            <p className="mt-1 text-sm sm:text-lg text-emerald-300 font-bold" style={MONO}>{top[i].score}/100</p>
             <div className={`mt-3 w-full ${h} rounded-t-2xl bg-gradient-to-b ${c} flex items-start justify-center pt-4`}>
               <span className="text-5xl sm:text-6xl font-extrabold text-slate-950/80" style={FONT}>{i + 1}</span>
             </div>

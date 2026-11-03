@@ -97,7 +97,8 @@ def build_lecture_rcount_router(db, get_current_user, get_crm_user, site: str) -
     @router.get('/lectures/{slug}/rcount/{clip_id}/leaderboard')
     async def leaderboard(slug: str, clip_id: str, user: dict = Depends(get_current_user)):
         r_clip(check(slug, user), clip_id)
-        rows = await db.lecture_rcounts.find({'slug': slug, 'clip_id': clip_id}, {'_id': 0, 'missed': 0}) \
+        admins = await db.users.distinct('id', {'role': 'admin'})
+        rows = await db.lecture_rcounts.find({'slug': slug, 'clip_id': clip_id, 'user_id': {'$nin': admins}}, {'_id': 0, 'missed': 0}) \
             .sort([('score', -1), ('created_at', 1)]).to_list(500)
         mine = next((i + 1 for i, x in enumerate(rows) if x['user_id'] == user['id']), None)
         return {'total': len(rows), 'my_rank': mine,
@@ -110,23 +111,30 @@ def build_lecture_rcount_router(db, get_current_user, get_crm_user, site: str) -
         by_user = {}
         async for r in db.lecture_rcounts.find({'slug': slug}, {'_id': 0}):
             by_user.setdefault(r['user_id'], []).append(r)
-        sent = failed = skipped = 0
-        for uid, rows in by_user.items():
+        sem = asyncio.Semaphore(6)
+        stats = {'sent': 0, 'failed': 0, 'skipped': 0}
+
+        async def one(uid: str, rows: list):
             if not resend and all(r.get('summary_sent_at') for r in rows):
-                skipped += 1
-                continue
+                stats['skipped'] += 1
+                return
             u = await db.users.find_one({'id': uid}, {'_id': 0, 'email': 1, 'username': 1, 'full_name': 1, 'language': 1, 'role': 1})
             to = u and (u.get('email') or u.get('username'))
             if not u or u.get('role') == 'admin' or not to or '@' not in to:
-                skipped += 1
-                continue
-            results = [(clips[r['clip_id']], r) for r in sorted(rows, key=lambda r: list(clips).index(r['clip_id'])) if r['clip_id'] in clips]
+                stats['skipped'] += 1
+                return
+            order = list(clips)
+            results = [(clips[r['clip_id']], r) for r in sorted((r for r in rows if r['clip_id'] in clips), key=lambda r: order.index(r['clip_id']))]
             subj, html = summary_html(d, u.get('full_name') or '', results, u.get('language', 'it'), site)
-            if await asyncio.to_thread(safe_send, to, subj, html):
-                sent += 1
+            async with sem:
+                ok = await asyncio.to_thread(safe_send, to, subj, html)
+            if ok:
+                stats['sent'] += 1
                 await db.lecture_rcounts.update_many({'slug': slug, 'user_id': uid}, {'$set': {'summary_sent_at': datetime.now(timezone.utc).isoformat()}})
             else:
-                failed += 1
-        return {'sent': sent, 'failed': failed, 'skipped': skipped}
+                stats['failed'] += 1
+
+        await asyncio.gather(*(one(uid, rows) for uid, rows in by_user.items()))
+        return stats
 
     return router

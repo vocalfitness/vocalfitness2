@@ -147,7 +147,7 @@ class TestCRM:
         r = requests.get(f"{API}/admin/lectures/{SLUG}/attendees", headers=admin_h)
         assert r.status_code == 200
         me = next(x for x in r.json() if x['id'] == u['id'])
-        assert me['rcount']['trump-msg-2024'] == {'score': 65, 'caught': 10, 'real': 21, 'taps': 10}
+        assert {k: v for k, v in me['rcount']['trump-msg-2024'].items() if k != 'summary_sent_at'} == {'score': 65, 'caught': 10, 'real': 21, 'taps': 10}
         assert me['rcount']['obama-inaugural-2009']['score'] == 0
 
     def test_csv(self, admin_h, student):

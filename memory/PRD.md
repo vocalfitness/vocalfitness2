@@ -2885,3 +2885,8 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - Frontend: `Leaderboard.jsx` (toggle, refresh 4s, grande in modalità aula), salvataggio automatico a fine clip in `RCounter.jsx`.
 - Pronuncia Trump: `cases[trump].pron/pronLabels/pronNote` (New York tradizionale vs General American), solo clip Trump (non Obama).
 - Nota: anche gli admin che provano il contatore compaiono in classifica.
+
+## [2026-06 fork] Podio vincitori + Email riepilogo /r/ (DONE, iter 57 + fix)
+- `Podium.jsx` (portal in fullscreenElement||body): top 3 su podio animato, coriandoli CSS (`vfConfetti`, `vfRise` in index.css), applauso sintetizzato Web Audio (`applause.js`, nessun file). Bottone "Premia i vincitori" solo per role admin dentro la classifica aperta. Righe congelate all'apertura, applauso una sola volta.
+- Classifica esclude gli utenti admin.
+- POST `/api/admin/lectures/{slug}/rcount-summary?resend=` (CRM): email per studente (non admin) con punteggio primo tentativo per clip + parole /r/ mancate (HTML escaped), invio parallelo (semaforo 6), segna `summary_sent_at`. Bottone "Invia riepilogo /r/" nel tab Iscritti con conferma; cella mostra ✉ se inviato.
