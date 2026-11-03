@@ -1,6 +1,22 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import axios from 'axios';
 import { Hand } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 import { MONO } from './ui';
+
+const API = process.env.REACT_APP_BACKEND_URL;
+
+// Sends the taps once per finished attempt; the server keeps only the first attempt.
+const useSubmit = (slug, clipId, finished, taps) => {
+  const { token } = useAuth();
+  const [res, setRes] = useState(null);
+  useEffect(() => {
+    if (!finished || !slug) { setRes(null); return; }
+    axios.post(`${API}/api/lectures/${slug}/rcount`, { clip_id: clipId, taps }, { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => setRes(r.data)).catch(() => {});
+  }, [finished]); // eslint-disable-line
+  return res;
+};
 
 const clean = (w) => w.replace(/[.,;:!?"]/g, '');
 
@@ -15,7 +31,8 @@ export const scoreTaps = (lines, taps) => {
   return { keys, hit };
 };
 
-export const RCounter = ({ lines, taps, onTap, finished, started, onRetry, t, big }) => {
+export const RCounter = ({ lines, taps, onTap, finished, started, onRetry, t, big, slug, clipId }) => {
+  const res = useSubmit(slug, clipId, finished, taps);
   if (finished) {
     const { keys, hit } = scoreTaps(lines, taps);
     return (
@@ -25,6 +42,7 @@ export const RCounter = ({ lines, taps, onTap, finished, started, onRetry, t, bi
         <p className="mt-3 flex flex-wrap gap-1.5">
           {keys.map((k, j) => <span key={`${k[0]}-${j}`} className={`px-2 py-0.5 rounded-md text-sm font-semibold ${hit.has(j) ? 'bg-emerald-400/20 text-emerald-200' : 'bg-rose-500/25 text-rose-200 line-through decoration-rose-300/60'}`} data-testid={hit.has(j) ? 'r-caught' : 'r-missed'}>{clean(k[1])}</span>)}
         </p>
+        {res && <p className="mt-3 text-xs text-amber-200" data-testid="r-counter-saved">{res.counted ? `${t.rSavedFirst} ${res.first.score}/100` : `${t.rOnlyFirst} ${res.first.score}/100`}</p>}
         <button onClick={onRetry} className="mt-3 text-xs font-bold text-amber-300 underline" data-testid="r-counter-retry">{t.rRetry}</button>
       </div>
     );

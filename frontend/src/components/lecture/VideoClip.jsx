@@ -4,12 +4,13 @@ import { MONO } from './ui';
 import { useYouTubeClip } from './useYouTubeClip';
 import { LiveTranscript } from './LiveTranscript';
 import { RCounter } from './RCounter';
+import { Leaderboard } from './Leaderboard';
 
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const pill = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition-colors';
 
 // Click-to-load YouTube clip (no third-party request until the user presses play).
-export const VideoClip = ({ v, dark = true, t, L, playToken = 0, onEnded, onManual, pron, pronNote }) => {
+export const VideoClip = ({ v, dark = true, t, L, playToken = 0, onEnded, onManual, pron, pronNote, pronLabels, slug }) => {
   const [on, setOn] = useState(false);
   const [taps, setTaps] = useState([]);
   const [finished, setFinished] = useState(false);
@@ -61,8 +62,9 @@ export const VideoClip = ({ v, dark = true, t, L, playToken = 0, onEnded, onManu
         <button onClick={toggleBig} className={pill} data-testid={`video-classroom-${v.id}`}>{big ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}{big ? t.exitClassroom : t.classroom}</button>
         <span className="text-[11px] text-blue-100/60" style={MONO}>{fmt(v.start || 0)}{v.end ? ` – ${fmt(v.end)}` : ''}</span>
       </div>
-      {isR && <RCounter lines={v.words} taps={taps} onTap={() => setTaps((p) => [...p, time])} finished={finished} started={on} onRetry={() => fire.current()} t={t} big={big} />}
-      {L && <LiveTranscript lines={v.words} time={time} started={on} focus={v.focus ? L(v.focus) : ''} testid={`transcript-${v.id}`} big={big} pron={pron} pronNote={pronNote} t={t} />}
+      {isR && <RCounter lines={v.words} taps={taps} onTap={() => setTaps((p) => [...p, time])} finished={finished} started={on} onRetry={() => fire.current()} t={t} big={big} slug={slug} clipId={v.id} />}
+      {isR && <Leaderboard slug={slug} clipId={v.id} t={t} big={big} refreshKey={finished} />}
+      {L && <LiveTranscript lines={v.words} time={time} started={on} focus={v.focus ? L(v.focus) : ''} testid={`transcript-${v.id}`} big={big} pron={pron} pronNote={pronNote} pronLabels={pronLabels} t={t} />}
       <figcaption className={`text-xs ${dark ? 'text-blue-100/70' : 'text-slate-500'}`}>
         <span className="font-semibold">{v.title}</span> · {t.source}: {v.channel} ·{' '}
         <a href={`https://www.youtube.com/watch?v=${v.youtube}&t=${v.start || 0}s`} target="_blank" rel="noopener noreferrer" className="underline" data-testid={`video-link-${v.id}`}>YouTube</a>

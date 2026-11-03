@@ -11,7 +11,7 @@ const currentLine = (lines, time) => {
 };
 
 // Synced captions: current line large, target words highlighted as they are spoken; tap a word for its pronunciation.
-export const LiveTranscript = ({ lines, time, started, focus, testid, big, pron, pronNote, t }) => {
+export const LiveTranscript = ({ lines, time, started, focus, testid, big, pron, pronNote, pronLabels, t }) => {
   const [sel, setSel] = useState(null);
   if (!lines?.length) return null;
   const li = started ? currentLine(lines, time) : 0;
@@ -38,7 +38,7 @@ export const LiveTranscript = ({ lines, time, started, focus, testid, big, pron,
           {uniq.map((w) => <span key={w} onClick={tap(w)} className={`px-2 py-0.5 rounded-md bg-amber-300/15 text-amber-200 ${big ? 'text-2xl' : 'text-sm'} font-semibold ${btn}`} data-testid={`keyword-chip-${w}`}>{w}</span>)}
         </p>
       )}
-      {sel && <PronCard word={sel} pron={pron[sel]} note={pronNote} t={t} onClose={() => setSel(null)} />}
+      {sel && <PronCard word={sel} pron={pron[sel]} note={pronNote} labels={pronLabels} t={t} onClose={() => setSel(null)} />}
     </div>
   );
 };

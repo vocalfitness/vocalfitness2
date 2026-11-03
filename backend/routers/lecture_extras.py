@@ -18,6 +18,7 @@ from pydantic import BaseModel, Field
 
 from routers.crm_common import safe_send
 from routers.lectures import DATA, _load
+from routers.lecture_rcount import rcount_by_user
 
 logger = logging.getLogger(__name__)
 ROME = ZoneInfo('Europe/Rome')
@@ -188,21 +189,24 @@ def build_lecture_extras_router(db, get_current_user, get_crm_user, emergent_put
         users = await db.users.find({'role': 'lecture', 'lectures': slug}, {'_id': 0, 'hashed_password': 0}).sort('created_at', -1).to_list(5000)
         hw = {h['user_id']: h async for h in db.lecture_homework.find({'slug': slug}, {'_id': 0, 'audio_path': 0})}
         asm = {a['user_id']: a async for a in db.lecture_assessments.find({'slug': slug}, {'_id': 0})}
+        rc = await rcount_by_user(db, slug)
         return [{'id': u['id'], 'name': u.get('full_name', ''), 'email': u.get('email', ''), 'degree_course': u.get('degree_course', ''),
                  'university': u.get('university', ''), 'registered_at': u.get('created_at', ''),
                  'homework': bool(hw.get(u['id'])), 'homework_grade': (hw.get(u['id']) or {}).get('review', {}).get('grade'),
-                 'assessment': (asm.get(u['id']) or {}).get('status', '')} for u in users]
+                 'assessment': (asm.get(u['id']) or {}).get('status', ''), 'rcount': rc.get(u['id'], {})} for u in users]
 
     @router.get('/admin/lectures/{slug}/attendees.csv')
     async def attendees_csv(slug: str, user: dict = Depends(get_crm_user)):
         rows = await attendees(slug, user)
+        clips = [v for v in _load(slug).get('videos', []) if v.get('kind') == 'r']
         buf = io.StringIO()
         buf.write('\ufeff')
         w = csv.writer(buf, delimiter=';')
-        w.writerow(['Nome', 'Email', 'Corso di laurea', 'Ateneo', 'Data registrazione', 'Compito consegnato', 'Voto compito', 'Valutazione richiesta'])
+        w.writerow(['Nome', 'Email', 'Corso di laurea', 'Ateneo', 'Data registrazione', 'Compito consegnato', 'Voto compito', 'Valutazione richiesta'] + [f"Ascolto /r/ · {v['label']}" for v in clips])
         for r in rows:
             w.writerow([r['name'], r['email'], r['degree_course'], r['university'], r['registered_at'][:16].replace('T', ' '),
-                        'sì' if r['homework'] else 'no', r['homework_grade'] or '', 'sì' if r['assessment'] else 'no'])
+                        'sì' if r['homework'] else 'no', r['homework_grade'] or '', 'sì' if r['assessment'] else 'no']
+                       + [(lambda x: f"{x['score']}/100 ({x['caught']}/{x['real']}, {x['taps']} tocchi)" if x else '')(r['rcount'].get(v['id'])) for v in clips])
         return StreamingResponse(iter([buf.getvalue()]), media_type='text/csv; charset=utf-8',
                                  headers={'Content-Disposition': f'attachment; filename="iscritti-{slug}.csv"'})
 

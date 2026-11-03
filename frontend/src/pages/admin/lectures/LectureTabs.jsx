@@ -25,8 +25,8 @@ export const AttendeesTab = ({ slug, token }) => {
         <button onClick={exportCsv} className="flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold" data-testid="admin-attendees-export"><Download className="w-4 h-4" /> Esporta CSV per il CLA</button>
       </div>
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-        <table className="w-full text-sm min-w-[760px]">
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr>{['Nome', 'Email', 'Corso di laurea', 'Ateneo', 'Registrato', 'Compito', 'Valutazione'].map((h) => <th key={h} className="px-4 py-3">{h}</th>)}</tr></thead>
+        <table className="w-full text-sm min-w-[860px]">
+          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr>{['Nome', 'Email', 'Corso di laurea', 'Ateneo', 'Registrato', 'Compito', 'Valutazione', 'Ascolto /r/'].map((h) => <th key={h} className="px-4 py-3">{h}</th>)}</tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.id} className="border-t border-slate-100" data-testid={`admin-attendee-${r.id}`}>
@@ -34,6 +34,7 @@ export const AttendeesTab = ({ slug, token }) => {
                 <td className="px-4 py-3">{r.university}</td><td className="px-4 py-3 text-slate-500">{fmt(r.registered_at)}</td>
                 <td className="px-4 py-3">{r.homework ? (r.homework_grade ? `voto ${r.homework_grade}/5` : 'consegnato') : '—'}</td>
                 <td className="px-4 py-3">{r.assessment ? 'richiesta' : '—'}</td>
+                <td className="px-4 py-3 text-xs" data-testid={`admin-attendee-rcount-${r.id}`}>{Object.keys(r.rcount || {}).length ? Object.entries(r.rcount).map(([k, x]) => <div key={k}><b>{x.score}</b>/100 · {x.caught}/{x.real} · {k.split('-')[0]}</div>) : '—'}</td>
               </tr>
             ))}
           </tbody>

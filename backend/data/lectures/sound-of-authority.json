@@ -564,6 +564,34 @@
      "en": "Accent places a speaker; prosody brands them.",
      "it": "L'accento colloca chi parla; la prosodia lo rende un brand."
     }
+   },
+   "pron": {
+    "our": ["aʊə", "aʊɚ"],
+    "bigger": ["ˈbɪɡə", "ˈbɪɡɚ"],
+    "better": ["ˈbɛɾə", "ˈbɛɾɚ"],
+    "bolder": ["ˈboʊldə", "ˈboʊldɚ"],
+    "richer": ["ˈɹɪtʃə", "ˈɹɪtʃɚ"],
+    "safer": ["ˈseɪfə", "ˈseɪfɚ"],
+    "stronger": ["ˈstɹɔəŋɡə", "ˈstɹɔŋɡɚ"],
+    "ever": ["ˈɛvə", "ˈɛvɚ"],
+    "before": ["bɪˈfɔə", "bɪˈfɔɹ"],
+    "whether": ["ˈwɛðə", "ˈwɛðɚ"],
+    "more": ["mɔə", "mɔɹ"],
+    "years": ["jɪəz", "jɪɹz"],
+    "failure": ["ˈfeɪljə", "ˈfeɪljɚ"],
+    "or": ["ɔə", "ɔɹ"],
+    "four": ["fɔə", "fɔɹ"],
+    "secure": ["sɪˈkjʊə", "sɪˈkjʊɹ"],
+    "borders": ["ˈbɔədəz", "ˈbɔɹdɚz"],
+    "powerful": ["ˈpaʊəfəl", "ˈpaʊɚfəl"]
+   },
+   "pronLabels": {
+    "en": ["Traditional New York", "General American"],
+    "it": ["New York tradizionale", "General American"]
+   },
+   "pronNote": {
+    "en": "Traditional New York speech drops /r/ after a vowel (a schwa or a long vowel instead); General American pronounces it. Here Trump is largely rhotic, like the post-war prestige norm, while keeping New York vowels such as the raised THOUGHT in \"stronger\".",
+    "it": "Il newyorkese tradizionale lascia cadere la /r/ dopo vocale (al suo posto uno schwa o una vocale lunga); il General American la pronuncia. Qui Trump è in larga parte rotico, come la norma di prestigio del dopoguerra, ma mantiene vocali newyorkesi come la THOUGHT alzata di \"stronger\"."
    }
   },
   {
@@ -731,6 +759,10 @@
    "pronNote": {
     "en": "TRAP: the 1950s [æ] is close and front, near \"head\" to Italian ears; today it is a more open [a]. In happy, the final [ɪ] has become a tense [i].",
     "it": "TRAP: la [æ] degli anni '50 è chiusa e anteriore, vicina a \"head\" per un orecchio italiano; oggi è una [a] più aperta. In happy la [ɪ] finale è diventata una [i] tesa."
+   },
+   "pronLabels": {
+    "en": ["1950s · conservative RP", "Today · SSBE"],
+    "it": ["Anni ’50 · RP conservativo", "Oggi · SSBE"]
    }
   },
   {

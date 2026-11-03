@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 import { MONO } from './ui';
 
 // 1950s RP vs today's SSBE for one tapped word.
-export const PronCard = ({ word, pron, note, t, onClose }) => {
+export const PronCard = ({ word, pron, note, labels, t, onClose }) => {
   if (!word || !pron) return null;
   const [old, now] = pron;
   return (
@@ -14,11 +14,11 @@ export const PronCard = ({ word, pron, note, t, onClose }) => {
       </div>
       <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="rounded-lg bg-amber-50 border border-amber-200 p-3">
-          <p className="text-[10px] uppercase tracking-widest text-amber-700 font-bold" style={MONO}>{t.pronOld}</p>
+          <p className="text-[10px] uppercase tracking-widest text-amber-700 font-bold" style={MONO}>{labels?.[0] || t.pronOld}</p>
           <p className="mt-1 text-xl sm:text-2xl font-bold" style={MONO} data-testid="pron-old">[{old}]</p>
         </div>
         <div className="rounded-lg bg-blue-50 border border-blue-200 p-3">
-          <p className="text-[10px] uppercase tracking-widest text-blue-700 font-bold" style={MONO}>{t.pronNew}</p>
+          <p className="text-[10px] uppercase tracking-widest text-blue-700 font-bold" style={MONO}>{labels?.[1] || t.pronNew}</p>
           <p className="mt-1 text-xl sm:text-2xl font-bold" style={MONO} data-testid="pron-new">[{now}]</p>
         </div>
       </div>
