@@ -1,11 +1,24 @@
 """Lectures (event pages) — content served only to signed-in portal users; admins tune video clip times."""
+import asyncio
 import json
-from datetime import datetime, timezone
+import logging
+import os
+import re
+import smtplib
+import uuid
+from datetime import datetime, timedelta, timezone
+from email.mime.text import MIMEText
 from pathlib import Path
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field, model_validator
+from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+from utils.security import create_access_token, get_password_hash
+
+logger = logging.getLogger(__name__)
+EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$")
+PUBLIC_KEYS = ('slug', 'title', 'subtitle', 'tagline', 'meta', 'speaker', 'promise')
 
 DATA = Path(__file__).resolve().parent.parent / 'data' / 'lectures'
 
@@ -19,6 +32,48 @@ class ClipTimes(BaseModel):
         if self.end is not None and self.end <= self.start:
             raise ValueError('end must be after start')
         return self
+
+
+class LectureSignup(BaseModel):
+    full_name: str = Field(min_length=2, max_length=120)
+    email: str = Field(max_length=200)
+    password: str = Field(min_length=8, max_length=128)
+    degree_course: str = Field(min_length=2, max_length=200)
+    university: str = Field(min_length=2, max_length=200)
+    language: str = 'it'
+
+    @field_validator('full_name', 'degree_course', 'university')
+    @classmethod
+    def _strip(cls, v: str) -> str:
+        if len(v.strip()) < 2:
+            raise ValueError('campo obbligatorio')
+        return v.strip()
+
+    @field_validator('email')
+    @classmethod
+    def _email(cls, v: str) -> str:
+        v = v.strip().lower()
+        if not EMAIL_RE.match(v):
+            raise ValueError('Email non valida')
+        return v
+
+
+def _notify(lead: dict, title: str) -> None:
+    pw = os.environ.get('SMTP_PASSWORD')
+    if not pw:
+        logger.info('SMTP not configured — lecture signup notification skipped')
+        return
+    user = os.environ.get('SMTP_USER')
+    body = (f"Nuova registrazione alla lecture \"{title}\"\n\nNome: {lead['name']}\nEmail: {lead['email']}\n"
+            f"Corso di laurea: {lead['degree_course']}\nAteneo: {lead['university']}\n")
+    msg = MIMEText(body, 'plain', 'utf-8')
+    msg['Subject'] = f"Nuova registrazione Lecture · {lead['name']}"
+    msg['From'] = user
+    msg['To'] = 'admissions@vocalfitness.org'
+    with smtplib.SMTP(os.environ.get('SMTP_SERVER'), int(os.environ.get('SMTP_PORT', '587'))) as srv:
+        srv.starttls()
+        srv.login(user, pw)
+        srv.send_message(msg)
 
 
 def _load(slug: str) -> dict:
@@ -41,16 +96,71 @@ def build_lectures_router(db, get_current_user, get_admin_user) -> APIRouter:
                 v['start'], v['end'] = s['start'], s.get('end')
         return d
 
-    @router.get('/lectures')
-    async def list_lectures(_: dict = Depends(get_current_user)):
+    def summaries():
         out = []
         for p in sorted(DATA.glob('*.json')):
             d = json.loads(p.read_text(encoding='utf-8'))
-            out.append({'slug': d['slug'], 'title': d['title'], 'tagline': d['tagline'], 'date': d['meta']['date'], 'venue': d['meta']['venue']})
+            out.append({'slug': d['slug'], 'title': d['title'], 'tagline': d['tagline'], 'subtitle': d['subtitle'],
+                        'date': d['meta']['date'], 'time': d['meta']['time'], 'venue': d['meta']['venue']})
         return out
 
+    def allowed(user: dict, slug: str) -> bool:
+        return user.get('role') != 'lecture' or slug in (user.get('lectures') or [])
+
+    @router.get('/lectures/public')
+    async def public_lectures():
+        return summaries()
+
+    @router.get('/lectures/public/{slug}')
+    async def public_lecture(slug: str):
+        d = _load(slug)
+        return {k: d[k] for k in PUBLIC_KEYS}
+
+    @router.post('/lectures/{slug}/register', status_code=201)
+    async def register(slug: str, body: LectureSignup, request: Request):
+        d = _load(slug)
+        ip = request.headers.get('x-forwarded-for', request.client.host if request.client else '').split(',')[0].strip()
+        since = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
+        if await db.lecture_signup_attempts.count_documents({'ip': ip, 'at': {'$gte': since}}) >= 10:
+            raise HTTPException(429, 'Troppi tentativi, riprova tra un\'ora')
+        now = datetime.now(timezone.utc).isoformat()
+        await db.lecture_signup_attempts.insert_one({'ip': ip, 'at': now})
+        if await db.users.find_one({'$or': [{'email': body.email}, {'username': body.email}]}, {'_id': 1}):
+            raise HTTPException(409, 'Esiste già un account con questa email: accedi con le tue credenziali')
+        user = {
+            'id': str(uuid.uuid4()), 'username': body.email, 'email': body.email, 'full_name': body.full_name,
+            'hashed_password': get_password_hash(body.password), 'role': 'lecture', 'is_admin': False, 'is_active': True,
+            'degree_course': body.degree_course, 'university': body.university, 'lectures': [slug],
+            'source': f'lecture:{slug}', 'created_at': now,
+        }
+        await db.users.insert_one(dict(user))
+        lead = {
+            'id': str(uuid.uuid4()), 'name': body.full_name, 'email': body.email, 'phone': '', 'sector': 'education',
+            'englishLevel': '', 'age': '', 'preferredDay': '', 'preferredTime': '', 'type': 'lecture', 'language': body.language,
+            'status': 'new', 'created_at': now, 'email_sent': False, 'role': 'Studente', 'nativeLanguage': '', 'motivation': '',
+            'source': f'lecture:{slug}', 'degree_course': body.degree_course, 'university': body.university,
+            'message': f"Registrazione alla lecture \"{d['title']}\" · Corso: {body.degree_course} · Ateneo: {body.university}",
+            'user_id': user['id'],
+        }
+        try:
+            await asyncio.to_thread(_notify, lead, d['title'])
+            lead['email_sent'] = True
+        except Exception as exc:  # noqa: BLE001
+            logger.error('lecture signup notification failed: %s', exc)
+        await db.bookings.insert_one(dict(lead))
+        token = create_access_token(data={'sub': user['username']})
+        return {'access_token': token, 'token_type': 'bearer', 'user': {
+            'id': user['id'], 'username': user['username'], 'email': user['email'], 'full_name': user['full_name'],
+            'role': 'lecture', 'created_at': now}}
+
+    @router.get('/lectures')
+    async def list_lectures(user: dict = Depends(get_current_user)):
+        return [x for x in summaries() if allowed(user, x['slug'])]
+
     @router.get('/lectures/{slug}')
-    async def get_lecture(slug: str, _: dict = Depends(get_current_user)):
+    async def get_lecture(slug: str, user: dict = Depends(get_current_user)):
+        if not allowed(user, slug):
+            raise HTTPException(403, 'Non sei registrato a questa lecture')
         return await with_clip_times(_load(slug))
 
     @router.get('/admin/lectures/{slug}/clips')

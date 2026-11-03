@@ -59,3 +59,8 @@ If admin login stops working in production:
 
 ## Gestore lead (CRM) — test
 - username: `test_leadmanager` / password: `LeadMgr2026!` · role `lead_manager` · accesso solo a `/crm` (lead assegnati a lui + non assegnati). Nessuna email (evita invii reali).
+
+## Lecture-only account (role "lecture", self-registered via /sound-of-authority)
+- Login: TEST_giulia.lecture@example.com (stored lowercase) / Lecture2026!
+- Can open only /sound-of-authority (+ public LMS free card etc.); /api/members/* → 403; /area-clienti redirects to the lecture
+- Register endpoint: POST /api/lectures/{slug}/register {full_name,email,password,degree_course,university}

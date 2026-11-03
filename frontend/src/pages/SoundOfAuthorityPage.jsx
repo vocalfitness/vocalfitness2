@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import { Loader2 } from 'lucide-react';
 import Navbar from '../components/Navbar';
@@ -14,6 +13,7 @@ import { Practice } from '../components/lecture/Practice';
 import { Closing, Thanks } from '../components/lecture/Closing';
 import { References } from '../components/lecture/References';
 import { MONO } from '../components/lecture/ui';
+import { LectureTeaser } from '../components/lecture/LectureTeaser';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 
@@ -48,7 +48,6 @@ const SectionNav = ({ t, language, setLanguage }) => (
 export default function SoundOfAuthorityPage() {
   const { isAuthenticated, loading, token, logout } = useAuth();
   const { language, setLanguage } = useLanguage();
-  const location = useLocation();
   const [d, setD] = useState(null);
   const [err, setErr] = useState('');
 
@@ -60,7 +59,7 @@ export default function SoundOfAuthorityPage() {
     window.scrollTo(0, 0);
   }, [isAuthenticated, token]);
 
-  if (!loading && !isAuthenticated) return <Navigate to={`/login?next=${encodeURIComponent(location.pathname)}`} replace />;
+  if (!loading && !isAuthenticated) return <LectureTeaser slug="sound-of-authority" language={language} portrait={professorMedia.portrait} t={T[language] || T.it} />;
   if (!d) {
     return (
       <div className="min-h-screen bg-[#040919] flex items-center justify-center text-blue-100" data-testid="lecture-loading">

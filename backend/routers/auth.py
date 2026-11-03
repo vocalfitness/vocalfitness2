@@ -115,7 +115,10 @@ def build_auth_router(
     @router.post("/auth/login", response_model=TokenResponse)
     async def login(credentials: UserLogin):
         """Login and get access token."""
-        user = await db.users.find_one({"username": credentials.username}, {"_id": 0})
+        user = await db.users.find_one(
+            {"$or": [{"username": credentials.username}, {"email": credentials.username.strip().lower(), "role": "lecture"}]},
+            {"_id": 0},
+        )
         if not user or not verify_password(
             credentials.password, user.get("hashed_password", ""),
         ):

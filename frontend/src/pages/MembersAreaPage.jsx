@@ -84,6 +84,10 @@ const MembersAreaPage = () => {
       navigate('/crm');
       return;
     }
+    if (!authLoading && user?.role === 'lecture') {
+      navigate('/sound-of-authority', { replace: true });
+      return;
+    }
     if (!authLoading && !user) {
       navigate(location.search ? `/login?next=${encodeURIComponent(location.pathname + location.search)}` : '/login');
     }

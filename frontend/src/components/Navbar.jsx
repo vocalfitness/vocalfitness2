@@ -11,7 +11,9 @@ const Navbar = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [showWizard, setShowWizard] = useState(false);
   const { language, toggleLanguage, isItalian } = useLanguage();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
+  const lectureOnly = user?.role === 'lecture';
+  const membersHref = !isAuthenticated ? '/login' : lectureOnly ? '/sound-of-authority' : '/area-clienti';
   const lectures = useLectures();
 
   useEffect(() => {
@@ -57,7 +59,7 @@ const Navbar = () => {
 
           {/* Desktop Navigation */}
           <div className="hidden md:block">
-            <div className={`ml-10 flex items-center ${isAuthenticated ? "space-x-5" : "space-x-7"}`}>
+            <div className="ml-10 flex items-center space-x-5">
               {navItems.map((item) => (
                 <a
                   key={item.label}
@@ -69,7 +71,7 @@ const Navbar = () => {
                   <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-gradient-to-r from-blue-600 to-blue-700 group-hover:w-full transition-all duration-300"></span>
                 </a>
               ))}
-              {isAuthenticated && <LecturesMenu items={lectures} isItalian={isItalian} />}
+              <LecturesMenu items={lectures} isItalian={isItalian} />
             </div>
           </div>
 
@@ -77,12 +79,12 @@ const Navbar = () => {
           <div className="hidden md:flex items-center gap-4">
             {/* Members Area Link */}
             <a
-              href={isAuthenticated ? "/area-clienti" : "/login"}
+              href={membersHref}
               className="text-slate-700 hover:text-blue-700 flex items-center gap-2 text-sm font-semibold whitespace-nowrap transition-colors duration-200"
               data-testid="navbar-members-link"
             >
               <Lock size={14} />
-              <span>{isAuthenticated ? (isItalian ? 'Area Clienti' : 'Members Area') : (isItalian ? 'Accedi' : 'Login')}</span>
+              <span>{!isAuthenticated ? (isItalian ? 'Accedi' : 'Login') : lectureOnly ? (isItalian ? 'Le mie Lectures' : 'My Lectures') : (isItalian ? 'Area Clienti' : 'Members Area')}</span>
             </a>
 
             {/* Language Toggle */}
@@ -134,7 +136,7 @@ const Navbar = () => {
                   {item.label}
                 </a>
               ))}
-              {isAuthenticated && lectures.map((l) => (
+              {lectures.map((l) => (
                 <a key={l.slug} href={`/${l.slug}`} onClick={() => setIsMobileMenuOpen(false)}
                   className="text-blue-700 hover:bg-blue-50 block px-3 py-2 text-base font-semibold rounded-md" data-testid={`navbar-mobile-lecture-${l.slug}`}>
                   Lectures · {l.title}
@@ -142,12 +144,12 @@ const Navbar = () => {
               ))}
               <div className="pt-4 space-y-3">
                 <a
-                  href={isAuthenticated ? "/area-clienti" : "/login"}
+                  href={membersHref}
                   className="w-full text-slate-700 hover:text-blue-700 flex items-center justify-center gap-2 px-3 py-2 border border-slate-300 rounded-lg font-semibold"
                   onClick={() => setIsMobileMenuOpen(false)}
                 >
                   <Lock size={16} />
-                  <span>{isAuthenticated ? (isItalian ? 'Area Clienti' : 'Members Area') : (isItalian ? 'Accedi' : 'Login')}</span>
+                  <span>{!isAuthenticated ? (isItalian ? 'Accedi' : 'Login') : lectureOnly ? (isItalian ? 'Le mie Lectures' : 'My Lectures') : (isItalian ? 'Area Clienti' : 'Members Area')}</span>
                 </a>
 
                 <Button

@@ -258,6 +258,13 @@ async def seed_admin():
 
 get_current_user, get_admin_user = build_user_deps(db)
 
+
+async def get_member_user(current_user: dict = Depends(get_current_user)) -> dict:
+    """Members-area access: lecture-only accounts are excluded."""
+    if current_user.get("role") == "lecture":
+        raise HTTPException(status_code=403, detail="Accesso riservato ai clienti")
+    return current_user
+
 # ==================== USER MODELS ====================
 class UserCreate(BaseModel):
     username: str
@@ -1285,7 +1292,7 @@ async def reindex_database(admin: dict = Depends(get_admin_user)):
 
 # ==================== MEMBERS AREA ENDPOINTS (Authenticated Users) ====================
 @api_router.get("/members/folders")
-async def get_member_folders(current_user: dict = Depends(get_current_user)):
+async def get_member_folders(current_user: dict = Depends(get_member_user)):
     """Get folders visible to the authenticated member"""
     user_id = current_user["id"]
     is_admin = current_user.get("role") == "admin"
@@ -1328,7 +1335,7 @@ async def get_member_folders(current_user: dict = Depends(get_current_user)):
     return result
 
 @api_router.get("/members/content", response_model=List[ContentResponse])
-async def get_member_content(current_user: dict = Depends(get_current_user), folder_id: str = None):
+async def get_member_content(current_user: dict = Depends(get_member_user), folder_id: str = None):
     """Get available content for authenticated members (filtered by visibility)"""
     user_id = current_user["id"]
     is_admin = current_user.get("role") == "admin"
@@ -1386,7 +1393,7 @@ async def get_member_content(current_user: dict = Depends(get_current_user), fol
     ]
 
 @api_router.get("/members/content/{content_id}", response_model=ContentResponse)
-async def get_single_content(content_id: str, current_user: dict = Depends(get_current_user)):
+async def get_single_content(content_id: str, current_user: dict = Depends(get_member_user)):
     """Get single content item for authenticated members"""
     user_id = current_user["id"]
     is_admin = current_user.get("role") == "admin"
