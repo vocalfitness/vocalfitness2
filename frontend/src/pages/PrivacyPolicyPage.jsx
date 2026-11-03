@@ -66,7 +66,7 @@ export default function PrivacyPolicyPage() {
     <div className="min-h-screen bg-slate-950 text-slate-200" data-testid="privacy-policy-page">
       <div className="max-w-2xl mx-auto px-5 sm:px-8 py-14">
         <Link
-          to="/level-test"
+          to="/scopri-il-tuo-livello"
           data-testid="privacy-back-link"
           className="inline-flex items-center gap-2 text-xs uppercase tracking-widest font-bold text-cyan-300 hover:text-orange-300 transition-colors"
         >

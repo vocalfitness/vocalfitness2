@@ -25,7 +25,7 @@ export default function LevelTestPage() {
   // Copy: defaults + backend override (deep-merged). Editable without redeploy.
   const [content, setContent] = useState(() => getLevelTestContent('it'));
   const S = content.steps;
-  usePageMeta({ title: 'Test di pronuncia inglese — Vocal Fitness®', canonicalPath: '/level-test' });
+  usePageMeta({ title: 'Test di pronuncia inglese — Vocal Fitness®', canonicalPath: '/scopri-il-tuo-livello' });
 
   useEffect(() => {
     let cancelled = false;
