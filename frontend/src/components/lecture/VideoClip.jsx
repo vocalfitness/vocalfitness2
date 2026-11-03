@@ -38,7 +38,7 @@ export const VideoClip = ({ v, dark = true, t, L, playToken = 0, onEnded, onManu
   const toggleBig = () => {
     if (big) { if (document.fullscreenElement) document.exitFullscreen(); setBig(false); return; }
     setBig(true);
-    box.current?.requestFullscreen?.().catch(() => {});
+    document.documentElement.requestFullscreen?.().catch(() => {});
   };
   const isR = v.kind === 'r';
   return (

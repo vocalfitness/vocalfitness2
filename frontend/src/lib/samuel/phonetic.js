@@ -58,13 +58,25 @@ const stepsToResponse = (steps, { transitionMs = 55, lead = 0.08, tail = 0.12, f
 };
 
 // Phones in sequence (no audio): canonical VocalFitness articulation.
-export const phonesToResponse = (phones, { rate = 0.8, gaps = [] } = {}) => {
+export const phonesToResponse = (phones, { rate = 0.8, gaps = [], gapMs = 110 } = {}) => {
   const steps = [];
   phones.forEach((p, i) => {
     toSteps([p], { rate }).forEach((s) => steps.push(s));
-    if (gaps.includes(i)) steps.push({ gap: true, dur: 110 / rate });
+    if (gaps.includes(i)) steps.push({ gap: true, dur: gapMs / rate });
   });
   return stepsToResponse(steps, { transitionMs: 55 / rate });
+};
+
+// IPA string (e.g. "ˈfɔə") → known phone symbols, longest match first.
+const IPA_ALIAS = { 'ɹ': 'r', 'ɾ': 'd', g: 'ɡ', 'ɫ': 'l' };
+export const ipaToPhones = (ipa) => {
+  const s = [...String(ipa).normalize('NFC').replace(/[[\]/ˈˌ.\u0329\u0306]/g, '')].map((c) => IPA_ALIAS[c] || c).join('');
+  const out = [];
+  for (let i = 0; i < s.length;) {
+    const hit = [3, 2, 1].map((n) => s.slice(i, i + n)).find((k) => PHONES[k]);
+    if (hit) { out.push(hit); i += hit.length; } else i += 1;
+  }
+  return out;
 };
 
 // Distribute each word's phones inside its time span (from Whisper word timestamps).

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Mic, Square, Circle, Type, Music2 } from 'lucide-react';
 import { startMic } from '../../lib/samuel/mic';
+import { CompareBox } from './CompareBox';
 
 const TTS_EXAMPLES = [
   'Put the book on the foot of the bed.',
@@ -97,6 +98,7 @@ const TtsBox = ({ lab }) => {
 
 export const InputPanel = ({ lab, steveClips }) => (
   <div className={box} data-testid="samuel-input-panel">
+    <CompareBox lab={lab} />
     <MicBox lab={lab} />
     <ClipsBox lab={lab} clips={steveClips} />
     <TtsBox lab={lab} />

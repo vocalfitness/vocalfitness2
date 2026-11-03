@@ -2906,3 +2906,8 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - PronCard: bottone `pron-open-lab` → evento window `vf-open-tool` {id:'vocal-lab', url:'/lms/vocal-lab?d=us|rp&text=parola'}; ToolsDock lo ascolta, apre il pannello e carica l'iframe con quell'URL (key=url → ricarica per parola nuova).
 - Trump → General American (`labDialect="us"`), Regina → British RP (`"rp"`) passati da Cases.jsx.
 - Vocal Lab: `?text=` precompila "Scrivi un testo" e scorre al campo; nessuna pronuncia automatica (si preme "Pronuncia"). `?d=` usa useDialect (salva anche la preferenza dialetto in localStorage).
+
+## [2026-06 fork] Confronto nel Lab + Pannello in modalità aula (DONE)
+- Lab `?cmp=A|B&cmpl=LabelA|LabelB&text=parola`: `CompareBox.jsx` (sopra il microfono) articola le due trascrizioni IPA in sequenza (pausa 650ms) via `ipaToPhones` (nuovo in lib/samuel/phonetic.js, alias ɹ→r, ɾ→d, g→ɡ) + `phonesToResponse(..., {gapMs})`. Aggiunto fono `a` (SSBE TRAP aperto) in articulations.js. PronCard passa automaticamente cmp/cmpl (NY vs GA per Trump, anni '50 vs oggi per la Regina).
+- Modalità aula: fullscreen ora su document.documentElement (figure resta fixed overlay) → linguetta STRUMENTI / tasto R e pannello visibili sopra la clip.
+- Voce reale nel Lab: RIMANDATA su richiesta utente (YouTube blocca il download dai server: "Sign in to confirm you're not a bot"; ffmpeg assente in prod). Opzione futura: upload audio estratti + ritaglio in browser con i tempi dei sottotitoli.
