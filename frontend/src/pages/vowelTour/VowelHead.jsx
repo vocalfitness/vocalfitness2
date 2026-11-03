@@ -4,8 +4,8 @@ import { SagittalHead } from '../consonantTour/SagittalHead';
 // Tongue body from a vowel position: x = backness (0 front → 100 back), y = openness (0 close → 100 open).
 export const tongueFor = ([x, y]) => {
   const px = Math.round(66 + x * 0.48);
-  const py = Math.round(80 + y * 0.36);
-  return `M58,124 Q58,${py + 18} ${px - 18},${py + 8} Q${px - 8},${py} ${px},${py} Q${px + 14},${py} ${Math.max(px + 20, 120)},${py + 16} Q130,128 128,146`;
+  const py = Math.round(89 + y * 0.28);
+  return `M58,124 Q58,${py + 20} ${Math.max(px - 18, 62)},${py + 10} Q${px - 8},${py} ${px},${py} Q${px + 14},${py} ${Math.max(px + 20, 120)},${py + 16} Q130,128 128,146`;
 };
 
 // Sagittal head posed on a vowel; with `to` it glides from `pos` to `to` (diphthongs), replayed on `replayKey`.

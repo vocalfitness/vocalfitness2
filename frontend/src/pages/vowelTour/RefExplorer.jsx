@@ -23,7 +23,7 @@ export const RefExplorer = ({ mono, diph, ga, pos, onJump }) => {
   const rounded = (ipa) => !!(byIpa(ipa, mono) || byIpa(ipa, ga) || {}).rounded;
   const pts = [
     ...(layer !== 'ga' ? mono.map((v) => ({ key: v.id, ipa: v.ipa, x: pos[v.ipa][0], y: pos[v.ipa][1], rounded: v.rounded, v, kind: 'mono' })) : []),
-    ...(layer !== 'rp' ? ga.map((v) => ({ key: v.id, ipa: v.ipa, x: pos[v.ipa][0], y: pos[v.ipa][1], ga: true, v, kind: 'ga' })) : []),
+    ...(layer !== 'rp' ? ga.map((v) => ({ key: v.id, ipa: v.ipa, x: pos[v.ipa][0], y: pos[v.ipa][1] + (layer === 'both' ? 2.5 : 0), ga: true, v, kind: 'ga' })) : []),
   ];
   const glide = isD ? { from: pos[sel.from], to: pos[sel.to] } : null;
   return (
@@ -76,7 +76,7 @@ export const RefExplorer = ({ mono, diph, ga, pos, onJump }) => {
                   <button key={k} onClick={() => setLayer(k)} data-testid={`trap-layer-${k}`} className={`rounded-full px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest ${layer === k ? 'bg-cyan-500 text-slate-950' : 'border border-cyan-500/25 text-cyan-200'}`}>{l}</button>
                 ))}
               </div>
-              <div className="mx-auto aspect-square w-full max-w-md"><Trapezoid points={pts} sel={sel.id} glide={glide} onPick={(p) => pick(p.v, p.kind)} replayKey={replay} /></div>
+              <div className="mx-auto aspect-square w-full max-w-md"><Trapezoid points={pts} sel={sel.id} glide={glide} onPick={(p) => pick(p.v, p.kind)} replayKey={replay} gaBelow={layer === 'both'} /></div>
               <p className="mt-2 text-center text-[11px] text-slate-500"><span className="text-cyan-300">●</span> non arrotondata · <span className="text-orange-300">●</span> arrotondata · <span className="text-lime-300">●</span> General American</p>
             </div>
           )}

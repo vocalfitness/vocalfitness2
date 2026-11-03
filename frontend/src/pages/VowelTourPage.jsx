@@ -419,7 +419,7 @@ export default function VowelTourPage() {
           {['front', 'central', 'back'].map((col) => (
             <div key={col} className="mb-8">
               <div className="mb-3 text-[11px] font-bold uppercase tracking-[0.3em] text-slate-500">{COL_LABEL[col]}</div>
-              <div className="grid gap-3 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 {MONO.filter((v) => v.col === col).map((v) => <Reveal key={v.id}><VowelCard v={v} open={!!open[v.id]} onToggle={() => toggle(v.id)} /></Reveal>)}
               </div>
             </div>
@@ -450,12 +450,12 @@ export default function VowelTourPage() {
           </Reveal>
 
           <div className="mb-4 text-[11px] font-bold uppercase tracking-[0.3em] text-slate-500">Monottonghi GA</div>
-          <div className="mb-10 grid gap-3 md:grid-cols-2">
+          <div className="mb-10 grid grid-cols-1 gap-3 md:grid-cols-2">
             {GA_MONO.map((v) => <Reveal key={v.id}><VowelCard v={v} open={!!open[v.id]} onToggle={() => toggle(v.id)} /></Reveal>)}
           </div>
 
           <div className="mb-4 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.3em] text-lime-300/80"><Sparkles size={14} /> Vocali rotiche r-colored</div>
-          <div className="mb-6 grid gap-3 md:grid-cols-2">
+          <div className="mb-6 grid grid-cols-1 gap-3 md:grid-cols-2">
             {GA_RCOL.map((v) => <Reveal key={v.id}><VowelCard v={v} open={!!open[v.id]} onToggle={() => toggle(v.id)} /></Reveal>)}
           </div>
           <Reveal className="mb-10 overflow-hidden rounded-2xl border border-lime-400/20 bg-slate-900/50">

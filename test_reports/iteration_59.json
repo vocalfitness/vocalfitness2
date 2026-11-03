@@ -1,0 +1,46 @@
+{
+  "summary": "Frontend-only test of /lezioni/vocali-rp-us new RefExplorer (grid + trapezoid + animated SagittalHead) and dimension sections (height/back/round/length-tension), plus regression of existing vowel page features and consonant page. All interactions work, no console errors. Found and FIXED a mobile horizontal overflow (scrollWidth 638 @390px) on vowel cards. Remaining issues are visual/geometry: trapezoid points outside the quadrilateral, label overlaps in 'Entrambi' layer, close-vowel tongue pose touching the palate, duplicate data-testids.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Trapezoid (Trapezoid.jsx) + POS in VowelTourPage.jsx", "issue": "POS coordinates (0-100) are plotted raw, but the quad is M12,8 L88,8 L74,92 L26,92. So iː [8,8] sits left of the quad, and uː [90,10], ɔː [88,60], ɑː [82,90], ɒ [85,86] (GA i/u/ɔ/ɑ too) sit outside the right or bottom-right edge. This shows in the ref trapezoid, the vdim height/back trapezoids and the tense/lax trapezoid. Fix: map POS into the quad, e.g. y' = 8 + y*0.84 and x' = left(y') + x/100*(right(y') - left(y')), or move the POS values inside.", "selector": "[data-testid=vowel-trapezoid]", "priority": "MEDIUM"},
+      {"component": "Trapezoid labels", "issue": "Layer 'Entrambi' (trap-layer-both): RP/GA pairs at identical or near-identical coordinates overlap, both labels and dots. Cases: iː/i, uː/u, ɔː/ɔ (renders as a stacked glyph), ɑː/ɑ/ɒ cluster, ɜː/ə/ɝ/ɚ cluster. Also, on the RP layer the iː label and selected glow overlap the 'Anteriori' and 'Chiuse' axis labels, and in the small dimension trapezoids the 'e' label touches the 'Semi-chiuse' axis label. ə/ɜː and ɑː/ɒ on the RP-only layer are acceptable.", "selector": "[data-testid=trap-layer-both]", "priority": "LOW"},
+      {"component": "VowelHead tongueFor (VowelHead.jsx)", "issue": "Head plausibility: low vs high, front vs back and lip rounding are directionally correct (ɑː/ɒ low-back, æ low-front, e mid, ɔː back-mid). However, for iː (py=83, px=70) the tongue reaches and crosses the hard-palate line, and its front control point (52,91) runs into the alveolar ridge and teeth. That reads as a palatal stop, not a close vowel. For uː the tongue body also fills the oral cavity up to the hard palate instead of only raising the back. Suggest clamping py >= ~88 (a gap below the palate) and keeping the front point lower for back vowels. Rounded lips in the sagittal view are subtle; the front-view LipsFront works well.", "selector": "[data-testid=ref-vowel-head], [data-testid=vdim-height-head], [data-testid=vdim-round-head]", "priority": "MEDIUM"},
+      {"component": "Testids", "issue": "data-testid 'vowel-trapezoid' appears 4 times, and 'trap-pt-iː' / 'trap-pt-e' are duplicated across the dimension trapezoids, which use the IPA as the key. Suggest scoping them, e.g. vdim-height-trap / vdim-height-pt-0.", "selector": "[data-testid=vowel-trapezoid]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "vowel page mobile 390px", "issues": ["FIXED: vowel cards (vowel-card-*) overflowed to 617px because grid items with a truncate child had no min-w-0. Added grid-cols-1 to the 3 card grids; scrollWidth is now 390."]}
+    ]
+  },
+  "passed_checks": [
+    "No ref-chart-img left; ref-toggle-simple/ref-toggle-trapezoid switch views",
+    "Grid shows 12 grid-vowel-* in 3 rows and 8 grid-diph-*; clicking updates ref-sel-ipa and the tongue/lips/jaw paths of the head",
+    "Diphthong (ɪə): the head glides after about 650ms; ref-replay-glide resets and replays; the trapezoid shows the glide line",
+    "ref-open-card scrolls to and opens #rp-{id} (only for mono, hidden for diph/GA)",
+    "trap-layer-rp/ga/both switch point sets (RP ids i..schwa; GA ids ga-i..ga-letter); clicking trap-pt-ah and trap-pt-ga-i selects them",
+    "vdim-height/back/round buttons change the head and detail text; round shows lips-spread then lips-rounded",
+    "length-chart bars 100/66/48/32% with the vtBar animation; tense-btn-0/1 switch iː→ɪ / uː→ʊ",
+    "vowel-map-chip-* jump, diph-chip-*, quiz options all work",
+    "Consonant page: place-head/manner-head/ga-head render; sagittal-pt clicks change the tongue; no overflow at 390px",
+    "No console errors on either page"
+  ],
+  "test_report_links": [],
+  "action_items": [
+    "Map vowel POS into the trapezoid geometry so every point lies inside the quad (iː, uː, ɔː, ɑː, ɒ and GA equivalents are currently outside)",
+    "Fix the tongueFor pose for close vowels: keep a gap below the palate for iː/uː and don't let the front of the tongue hit the teeth/ridge for uː",
+    "Offset overlapping RP/GA labels in the 'Entrambi' layer (iː/i, uː/u, ɔː/ɔ, ɑː/ɑ/ɒ, ɜː/ə/ɝ/ɚ) and keep the iː label clear of the axis labels",
+    "Make the trapezoid data-testids unique per instance"
+  ],
+  "critical_code_review_comments": [
+    "Trapezoid.jsx uses POS directly while the drawn QUAD is narrower, so the geometry and the data don't match",
+    "DimBlock pts use the IPA as key, so trap-pt testids collide across sections",
+    "VowelHead useEffect deps include pos/to arrays (new references each render from POS lookups are stable, OK)"
+  ],
+  "updated_files": ["/app/frontend/src/pages/VowelTourPage.jsx (added grid-cols-1 to 3 card grids to fix mobile overflow)"],
+  "success_rate": {"backend": "N/A", "frontend": "90%"},
+  "seed_data_creation": "none",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Public pages, no auth. Vowel card anchor is id=rp-{id} with data-testid vowel-card-{id}. The tongue path is selectable via path[fill='rgba(244,114,182,0.35)'] inside the head svg. Check that trapezoid points are inside the quad and that the iː tongue doesn't touch the palate."
+}

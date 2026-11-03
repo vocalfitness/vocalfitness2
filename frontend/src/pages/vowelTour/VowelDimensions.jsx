@@ -36,7 +36,7 @@ const DimBlock = ({ d, mono, pos }) => {
         <div className="min-w-0 rounded-3xl border border-cyan-500/15 bg-slate-900/40 p-5">
           {d.id === 'round'
             ? <div className="mx-auto aspect-[8/5] w-full max-w-[260px]"><LipsFront rounded={!!v.rounded} /></div>
-            : <div className="mx-auto aspect-square w-full max-w-[260px]"><Trapezoid points={pts} sel={o.ipa} onPick={(p) => setI(d.opts.findIndex((x) => x.ipa === p.ipa))} /></div>}
+            : <div className="mx-auto aspect-square w-full max-w-[260px]"><Trapezoid points={pts} sel={o.ipa} onPick={(p) => setI(d.opts.findIndex((x) => x.ipa === p.ipa))} tid={`vdim-${d.id}-trap`} ptPrefix={`vdim-${d.id}-pt`} /></div>}
         </div>
         <div className="min-w-0 rounded-3xl border border-orange-400/25 bg-slate-900/60 p-5" data-testid={`vdim-${d.id}-detail`}>
           <p className="text-5xl font-black text-orange-300">{o.ipa}</p>
@@ -83,7 +83,7 @@ const LengthTension = ({ pos }) => {
         </div>
         <div className="min-w-0 rounded-3xl border border-cyan-500/15 bg-slate-900/40 p-5">
           <div className="mb-3 flex justify-center gap-2">{pairs.map(([x, y], i) => <Pill key={x} on={k === i} onClick={() => setK(i)} testid={`tense-btn-${i}`}>{x} tesa → {y} lassa</Pill>)}</div>
-          <div className="mx-auto aspect-square w-full max-w-[260px]"><Trapezoid points={pts} sel={b} glide={{ from: pos[a], to: pos[b] }} onPick={() => {}} replayKey={k} /></div>
+          <div className="mx-auto aspect-square w-full max-w-[260px]"><Trapezoid points={pts} sel={b} glide={{ from: pos[a], to: pos[b] }} onPick={() => {}} replayKey={k} tid="tense-trap" ptPrefix="tense-pt" /></div>
           <p className="mt-2 text-xs text-slate-400 text-center">Dalla tesa alla lassa la lingua si abbassa e si centralizza, la muscolatura si rilassa.</p>
         </div>
       </div>

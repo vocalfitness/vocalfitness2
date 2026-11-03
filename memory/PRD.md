@@ -2916,3 +2916,8 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - Stesso formato di /lezioni/vocali-rp-us. File: `pages/ConsonantTourPage.jsx` + `pages/consonantTour/` (data.js 24 consonanti RP + 7 fenomeni GA + contrasti + quiz; ui.jsx; ConsonantGrid.jsx tabella IPA; SagittalHead.jsx sezione sagittale SVG animata con luoghi numerati 1–8; MannerDiagram.jsx canale d'aria animato per 7 modi; VoicingDiagram.jsx glottide sorda/sonora + scala di sonoranza; Dimensions.jsx; Sections.jsx GA/contrasti/quiz).
 - Font IPA: Noto Sans (classe `.ipa`) per i diacritici sillabici.
 - Collegamenti: link nella nav + CTA della pagina vocali, tool `consonant-lesson` nelle Risorse/pannello Strumenti della lecture, SITE_PAGES in crm_groups.py. Scroll-to-top al mount delle due lezioni.
+
+## [2026-06 fork] Lezione Vocali: grafiche interattive al posto delle immagini (DONE, iter 59 + fix)
+- Rimosse le 2 immagini (CHART_SIMPLE/TRAPEZOID). Nuovo `pages/vowelTour/`: RefExplorer.jsx (griglia 3×4 + 8 dittonghi / trapezoide IPA con layer RP·GA·Entrambi + testa sagittale animata, glide dei dittonghi, "Apri la scheda"), Trapezoid.jsx (POS mappate dentro il quadrilatero), VowelHead.jsx (tongueFor(pos), mascella, labbra arrotondate; LipsFront vista frontale), VowelDimensions.jsx (Altezza, Arretramento, Arrotondamento, Durata e tensione con barre pre-fortis e glide teso→lasso).
+- SagittalHead (consonantTour) accetta ora tongueD / rounded / jaw opzionali (condiviso con le consonanti).
+- Testing agent ha aggiunto grid-cols-1 alle griglie delle schede vocali (overflow mobile).
