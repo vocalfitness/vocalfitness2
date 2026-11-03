@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LayoutGrid, X, ArrowLeft, Maximize2, ChevronRight } from 'lucide-react';
 import { FONT, MONO } from './ui';
@@ -12,6 +12,7 @@ export const ToolsDock = ({ tools, L, t }) => {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(null);
   const [loaded, setLoaded] = useState([]);
+  const [srcs, setSrcs] = useState({});
 
   useEffect(() => {
     const key = (e) => {
@@ -23,7 +24,20 @@ export const ToolsDock = ({ tools, L, t }) => {
     return () => window.removeEventListener('keydown', key);
   }, []);
 
-  const show = (x) => { setActive(x.id); setLoaded((l) => (l.includes(x.id) ? l : [...l, x.id])); };
+  const show = (x, url) => {
+    if (url) setSrcs((m) => ({ ...m, [x.id]: url }));
+    setActive(x.id); setLoaded((l) => (l.includes(x.id) ? l : [...l, x.id]));
+  };
+  const showRef = useRef(show);
+  showRef.current = show;
+  useEffect(() => {
+    const onOpen = (e) => {
+      const x = internal.find((y) => y.id === e.detail?.id);
+      if (x) { showRef.current(x, e.detail.url); setOpen(true); }
+    };
+    window.addEventListener('vf-open-tool', onOpen);
+    return () => window.removeEventListener('vf-open-tool', onOpen);
+  }, [internal]);
   const cur = internal.find((x) => x.id === active);
   const wide = open && cur;
   return (
@@ -39,7 +53,7 @@ export const ToolsDock = ({ tools, L, t }) => {
           {cur && <button onClick={() => setActive(null)} className="p-2 rounded-full hover:bg-white/10" aria-label="back" data-testid="tools-dock-back"><ArrowLeft className="w-4 h-4" /></button>}
           <p className="flex-1 font-extrabold truncate" style={FONT}>{cur ? cur.name : t.dockTitle}</p>
           {cur && (
-            <Link to={cur.url} onClick={() => sessionStorage.setItem(RETURN_KEY, JSON.stringify({ to: `${window.location.pathname}#resources`, label: t.backToResources }))}
+            <Link to={srcs[cur.id] || cur.url} onClick={() => sessionStorage.setItem(RETURN_KEY, JSON.stringify({ to: `${window.location.pathname}#resources`, label: t.backToResources }))}
               className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-xs font-semibold" data-testid="tools-dock-fullpage">
               <Maximize2 className="w-3.5 h-3.5" />{t.dockFull}
             </Link>
@@ -62,7 +76,7 @@ export const ToolsDock = ({ tools, L, t }) => {
         )}
         <div className={`flex-1 relative bg-white ${cur ? '' : 'hidden'}`}>
           {internal.filter((x) => loaded.includes(x.id)).map((x) => (
-            <iframe key={x.id} src={x.url} title={x.name} allow="microphone; autoplay; fullscreen"
+            <iframe key={srcs[x.id] || x.url} src={srcs[x.id] || x.url} title={x.name} allow="microphone; autoplay; fullscreen"
               className={`absolute inset-0 w-full h-full border-0 ${x.id === active ? '' : 'invisible'}`} data-testid={`tools-dock-frame-${x.id}`} />
           ))}
         </div>

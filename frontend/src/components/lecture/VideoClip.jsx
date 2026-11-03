@@ -10,7 +10,7 @@ const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(
 const pill = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition-colors';
 
 // Click-to-load YouTube clip (no third-party request until the user presses play).
-export const VideoClip = ({ v, dark = true, t, L, playToken = 0, onEnded, onManual, pron, pronNote, pronLabels, slug }) => {
+export const VideoClip = ({ v, dark = true, t, L, playToken = 0, onEnded, onManual, pron, pronNote, pronLabels, labDialect, slug }) => {
   const [on, setOn] = useState(false);
   const [taps, setTaps] = useState([]);
   const [finished, setFinished] = useState(false);
@@ -64,7 +64,7 @@ export const VideoClip = ({ v, dark = true, t, L, playToken = 0, onEnded, onManu
       </div>
       {isR && <RCounter lines={v.words} taps={taps} onTap={() => setTaps((p) => [...p, time])} finished={finished} started={on} onRetry={() => fire.current()} t={t} big={big} slug={slug} clipId={v.id} />}
       {isR && <Leaderboard slug={slug} clipId={v.id} t={t} big={big} refreshKey={finished} title={v.label} />}
-      {L && <LiveTranscript lines={v.words} time={time} started={on} focus={v.focus ? L(v.focus) : ''} testid={`transcript-${v.id}`} big={big} pron={pron} pronNote={pronNote} pronLabels={pronLabels} t={t} />}
+      {L && <LiveTranscript lines={v.words} time={time} started={on} focus={v.focus ? L(v.focus) : ''} testid={`transcript-${v.id}`} big={big} pron={pron} pronNote={pronNote} pronLabels={pronLabels} labDialect={labDialect} t={t} />}
       <figcaption className={`text-xs ${dark ? 'text-blue-100/70' : 'text-slate-500'}`}>
         <span className="font-semibold">{v.title}</span> · {t.source}: {v.channel} ·{' '}
         <a href={`https://www.youtube.com/watch?v=${v.youtube}&t=${v.start || 0}s`} target="_blank" rel="noopener noreferrer" className="underline" data-testid={`video-link-${v.id}`}>YouTube</a>

@@ -78,12 +78,15 @@ const ClipsBox = ({ lab, clips }) => (
 );
 
 const TtsBox = ({ lab }) => {
-  const [text, setText] = useState(() => TTS_EXAMPLES[Math.floor(Math.random() * TTS_EXAMPLES.length)]);
+  const preset = new URLSearchParams(window.location.search).get('text');
+  const [text, setText] = useState(() => (preset || TTS_EXAMPLES[Math.floor(Math.random() * TTS_EXAMPLES.length)]).slice(0, 300));
+  const ref = useRef(null);
+  useEffect(() => { if (preset) setTimeout(() => ref.current?.scrollIntoView({ block: 'center' }), 600); }, [preset]);
   return (
     <div className="space-y-2">
       <p className={head}>Scrivi un testo</p>
       <div className="relative">
-        <textarea value={text} onChange={(e) => setText(e.target.value.slice(0, 300))} rows={2} data-testid="tts-input"
+        <textarea ref={ref} value={text} onChange={(e) => setText(e.target.value.slice(0, 300))} rows={2} data-testid="tts-input"
           className="w-full resize-none rounded-xl bg-slate-950 border border-cyan-500/30 text-white text-sm p-3 pr-24 focus:outline-none focus:border-amber-400" />
         <button onClick={() => text.trim() && lab.fromText(text.trim())} disabled={!text.trim() || !!lab.status} data-testid="tts-say"
           className="absolute right-2 bottom-3 px-3 py-1.5 rounded-lg bg-amber-400 text-slate-950 text-xs font-bold disabled:opacity-40 flex items-center gap-1"><Type className="w-3.5 h-3.5" /> Pronuncia</button>

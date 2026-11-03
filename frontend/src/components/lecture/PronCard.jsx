@@ -1,9 +1,9 @@
 import React from 'react';
-import { X } from 'lucide-react';
+import { X, Activity } from 'lucide-react';
 import { MONO } from './ui';
 
 // 1950s RP vs today's SSBE for one tapped word.
-export const PronCard = ({ word, pron, note, labels, t, onClose }) => {
+export const PronCard = ({ word, pron, note, labels, labDialect, t, onClose }) => {
   if (!word || !pron) return null;
   const [old, now] = pron;
   return (
@@ -23,6 +23,12 @@ export const PronCard = ({ word, pron, note, labels, t, onClose }) => {
         </div>
       </div>
       {note && <p className="mt-3 text-xs text-slate-600 leading-relaxed">{note}</p>}
+      {labDialect && (
+        <button onClick={() => window.dispatchEvent(new CustomEvent('vf-open-tool', { detail: { id: 'vocal-lab', url: `/lms/vocal-lab?d=${labDialect}&text=${encodeURIComponent(word)}` } }))}
+          className="mt-3 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#060d24] hover:bg-blue-700 text-white text-xs font-bold transition-colors" data-testid="pron-open-lab">
+          <Activity className="w-4 h-4 text-cyan-300" />{t.openInLab}
+        </button>
+      )}
     </div>
   );
 };

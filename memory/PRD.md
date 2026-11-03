@@ -2901,3 +2901,8 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 ## [2026-06 fork] Pannello Strumenti nella lecture (DONE)
 - `ToolsDock.jsx` su /sound-of-authority: linguetta fissa a destra "STRUMENTI" + tasto R (Esc chiude). Elenco strumenti interni da `d.tools` (url che iniziano con "/"); click → si apre dentro il pannello (iframe stessa origine, ~92vw), stato conservato tra un'apertura e l'altra; "Apri a pagina intera" con pill di ritorno. Visibile a tutti (studenti inclusi).
 - Modalità embed: se la pagina è in iframe, App.js nasconde AdminTopBar/NotificationCenter/ReturnToLecture e Navbar ritorna null.
+
+## [2026-06 fork] "Apri nel Vocal Tract Lab" dalla parola (DONE)
+- PronCard: bottone `pron-open-lab` → evento window `vf-open-tool` {id:'vocal-lab', url:'/lms/vocal-lab?d=us|rp&text=parola'}; ToolsDock lo ascolta, apre il pannello e carica l'iframe con quell'URL (key=url → ricarica per parola nuova).
+- Trump → General American (`labDialect="us"`), Regina → British RP (`"rp"`) passati da Cases.jsx.
+- Vocal Lab: `?text=` precompila "Scrivi un testo" e scorre al campo; nessuna pronuncia automatica (si preme "Pronuncia"). `?d=` usa useDialect (salva anche la preferenza dialetto in localStorage).
