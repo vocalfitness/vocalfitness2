@@ -1,21 +1,26 @@
-import React, { useState } from 'react';
-import { Play } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Play, RotateCcw } from 'lucide-react';
 import { MONO } from './ui';
+import { useYouTubeClip } from './useYouTubeClip';
+import { LiveTranscript } from './LiveTranscript';
 
-const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 // Click-to-load YouTube clip (no third-party request until the user presses play).
-export const VideoClip = ({ v, dark = true, t }) => {
+export const VideoClip = ({ v, dark = true, t, L, playToken = 0, onEnded }) => {
   const [on, setOn] = useState(false);
+  const { host, time, replay } = useYouTubeClip({ active: on, videoId: v?.youtube, start: v?.start || 0, end: v?.end, onEnded });
+
+  const fire = useRef(null);
+  fire.current = () => { if (!on) setOn(true); else replay(); };
+  useEffect(() => { if (playToken) fire.current(); }, [playToken]);
+
   if (!v) return null;
-  const q = new URLSearchParams({ autoplay: '1', rel: '0', start: String(v.start || 0) });
-  if (v.end) q.set('end', String(v.end));
   return (
     <figure className="space-y-2" data-testid={`video-${v.id}`}>
       <div className="relative aspect-video rounded-2xl overflow-hidden bg-black border border-white/10 shadow-xl">
         {on ? (
-          <iframe src={`https://www.youtube-nocookie.com/embed/${v.youtube}?${q}`} title={v.title} className="absolute inset-0 w-full h-full"
-            allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen data-testid={`video-iframe-${v.id}`} />
+          <div className="absolute inset-0 [&>iframe]:w-full [&>iframe]:h-full" data-testid={`video-iframe-${v.id}`}><div ref={host} /></div>
         ) : (
           <button onClick={() => setOn(true)} className="group absolute inset-0 w-full h-full" data-testid={`video-play-${v.id}`} aria-label={v.title}>
             <img src={`https://i.ytimg.com/vi/${v.youtube}/hqdefault.jpg`} alt="" className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity" />
@@ -27,6 +32,13 @@ export const VideoClip = ({ v, dark = true, t }) => {
           </button>
         )}
       </div>
+      <div className="flex items-center gap-2">
+        <button onClick={() => fire.current()} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition-colors" data-testid={`video-replay-${v.id}`}>
+          <RotateCcw className="w-3.5 h-3.5" />{t.replaySegment}
+        </button>
+        <span className="text-[11px] text-blue-100/60" style={MONO}>{fmt(v.start || 0)}{v.end ? ` – ${fmt(v.end)}` : ''}</span>
+      </div>
+      {L && <LiveTranscript lines={v.words} time={time} started={on} focus={v.focus ? L(v.focus) : ''} testid={`transcript-${v.id}`} />}
       <figcaption className={`text-xs ${dark ? 'text-blue-100/70' : 'text-slate-500'}`}>
         <span className="font-semibold">{v.title}</span> · {t.source}: {v.channel} ·{' '}
         <a href={`https://www.youtube.com/watch?v=${v.youtube}&t=${v.start || 0}s`} target="_blank" rel="noopener noreferrer" className="underline" data-testid={`video-link-${v.id}`}>YouTube</a>
