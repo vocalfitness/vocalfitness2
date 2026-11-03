@@ -2856,3 +2856,11 @@ Samuel × VocalFitness: modello neurale Samuel nel browser + modalità fonetica 
 
 ## Lectures (2026-11)
 Pagina /sound-of-authority (solo utenti registrati), menu Lectures dopo il login. Nuove lecture: aggiungere un file JSON in backend/data/lectures/ (compare nel menu automaticamente; la pagina dedicata va creata per ogni nuovo layout).
+
+## [2026-06 fork] Clip video Sound of Authority — timecode esatti (DONE)
+Scelti dai sottotitoli YouTube (yt-dlp), default nel JSON `backend/data/lectures/sound-of-authority.json` (start/end, il player si ferma da solo):
+- Trump MSG 2024: 2:49–3:34 ("bigger, better, bolder, richer… four more years… four greatest years… history of our country")
+- Obama 2009: 5:41–6:26 ("On this day, we come to proclaim… for far too long… full measure of happiness")
+- Regina 1957: 0:33–1:14 ("Happy Christmas… landmark… family… that is how I imagine you now… personal and direct")
+- Regina 2015: 3:00–3:38 ("happy birthdays… the year that has passed… thankful… has had to confront moments of darkness")
+Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview (erano 0 dai test). In produzione, se un admin aveva salvato 0, va reimpostato dal pannello.
