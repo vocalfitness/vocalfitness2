@@ -309,6 +309,7 @@ export default function VowelTourPage() {
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
           <Link to="/" data-testid="vt-home-link" className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-cyan-300/70 transition-colors hover:text-orange-300"><ArrowLeft size={14} /> Vocal Fitness®</Link>
           <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Lezione · Fonetica articolatoria</span>
+          <Link to="/lezioni/consonanti-rp-us" data-testid="vt-consonants-link" className="hidden text-[10px] font-bold uppercase tracking-widest text-slate-400 hover:text-orange-300 sm:inline">Consonanti RP e US →</Link>
         </div>
       </nav>
 
@@ -555,6 +556,7 @@ export default function VowelTourPage() {
             <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
               <button onClick={() => document.getElementById('rp-i')?.scrollIntoView({ behavior: 'smooth' })} data-testid="vt-back-to-map"
                 className="inline-flex items-center gap-2 rounded-full bg-orange-500 px-8 py-4 text-sm font-bold uppercase tracking-wider text-slate-950 shadow-[0_0_32px_rgba(251,146,60,0.55)] transition-all duration-300 hover:scale-105 hover:bg-orange-400"><Flag size={18} /> Torna ai foni</button>
+              <Link to="/lezioni/consonanti-rp-us" data-testid="vt-consonants-cta" className="inline-flex items-center gap-2 rounded-full border border-cyan-400/40 bg-slate-900/80 px-7 py-4 text-sm font-bold uppercase tracking-wider text-cyan-100 transition-all duration-300 hover:scale-105 hover:border-orange-400">Lezione sulle consonanti <ArrowRight size={18} /></Link>
               <Link to="/scopri-il-tuo-livello" data-testid="vt-level-test-link" className="inline-flex items-center gap-2 rounded-full border border-cyan-400/40 bg-slate-900/80 px-7 py-4 text-sm font-bold uppercase tracking-wider text-cyan-100 transition-all duration-300 hover:scale-105 hover:border-orange-400">Fai il test di pronuncia <ArrowRight size={18} /></Link>
             </div>
           </Reveal>

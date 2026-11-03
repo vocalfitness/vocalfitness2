@@ -25,6 +25,7 @@ STAFF_ROLES = {"admin", "manager", "editor"}
 
 SITE_PAGES = [
     {"id": "vocali-rp-us", "title": "Lezione: Vocali RP e General American", "link": "/lezioni/vocali-rp-us"},
+    {"id": "consonanti-rp-us", "title": "Lezione: Consonanti RP e General American", "link": "/lezioni/consonanti-rp-us"},
     {"id": "phonemes", "title": "Libreria fonemi (LMS)", "link": "/lms/phonemes"},
     {"id": "risorse", "title": "Risorse didattiche", "link": "/risorse"},
     {"id": "level-test", "title": "Level Test — Scopri il tuo livello", "link": "/scopri-il-tuo-livello"},

@@ -22,6 +22,7 @@ import AdminPage from "./pages/AdminPage";
 import SettingsPage from "./pages/SettingsPage";
 import LevelTestPage from "./pages/LevelTestPage";
 import VowelTourPage from "./pages/VowelTourPage";
+import ConsonantTourPage from "./pages/ConsonantTourPage";
 import CrmPage from "./pages/CrmPage";
 import OfferPublicPage from "./pages/OfferPublicPage";
 import PrivacyPolicyPage from "./pages/PrivacyPolicyPage";
@@ -108,6 +109,7 @@ function App() {
               <Route path="/level-test" element={<LevelTestRoute />} />
               <Route path="/scopri-il-tuo-livello" element={<LevelTestPage />} />
               <Route path="/lezioni/vocali-rp-us" element={<VowelTourPage />} />
+              <Route path="/lezioni/consonanti-rp-us" element={<ConsonantTourPage />} />
               <Route path="/crm" element={<CrmPage />} />
               <Route path="/offerta/:token" element={<OfferPublicPage />} />
               <Route path="/privacy" element={<PrivacyPolicyPage />} />

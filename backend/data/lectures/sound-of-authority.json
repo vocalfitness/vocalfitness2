@@ -1405,6 +1405,15 @@
    "url": "/lezioni/vocali-rp-us"
   },
   {
+   "id": "consonant-lesson",
+   "name": "Consonanti RP e US",
+   "desc": {
+    "en": "Place, manner and voicing of RP and US consonants.",
+    "it": "Luogo, modo e sonorità delle consonanti RP e US."
+   },
+   "url": "/lezioni/consonanti-rp-us"
+  },
+  {
    "id": "level-test",
    "name": "Vocal Fitness® Level Test",
    "desc": {
