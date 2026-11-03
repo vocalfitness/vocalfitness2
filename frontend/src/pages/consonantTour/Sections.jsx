@@ -9,8 +9,8 @@ export const GASection = () => {
   return (
     <section className="py-12" id="ct-ga" data-testid="ga-section">
       <Head kicker="General American · Cosa cambia" title="Stesse consonanti, realizzazioni diverse" sub="Il sistema è quasi identico: cambiano gli allofoni. Tocca un fenomeno." />
-      <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr]">
-        <Reveal className="rounded-3xl border border-lime-500/20 bg-slate-900/40 p-5 flex flex-col items-center">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_1.2fr]">
+        <Reveal className="self-start lg:sticky lg:top-24 rounded-3xl border border-lime-500/20 bg-slate-900/40 p-5 flex flex-col items-center">
           <div className="aspect-[17/20] w-full max-w-[260px]"><SagittalHead place={sel.place} manner={sel.manner} voiced={sel.id !== 'glottal' && sel.id !== 'wh'} testid="ga-head" /></div>
           <p className="mt-2 text-5xl font-black text-lime-300 font-mono" data-testid="ga-ipa">[{sel.ipa}]</p>
           <p className="mt-1 font-mono text-sm text-slate-300">{sel.key}</p>
@@ -44,8 +44,8 @@ export const ContrastTable = () => (
           {CONTRASTS.map((r) => (
             <tr key={r[0]} className="border-t border-slate-800/80" data-testid={`contrast-${r[0]}`}>
               <td className="px-5 py-2.5 font-semibold text-white">{r[0]}</td>
-              <td className="px-3 py-2.5 font-mono text-cyan-200">{r[1]}</td>
-              <td className="px-3 py-2.5 font-mono text-lime-200">{r[2]}</td>
+              <td className="ipa px-3 py-2.5 text-cyan-200">{r[1]}</td>
+              <td className="ipa px-3 py-2.5 text-lime-200">{r[2]}</td>
             </tr>
           ))}
         </tbody>
@@ -61,7 +61,7 @@ export const Quiz = () => {
   return (
     <section className="py-12" data-testid="quiz-section">
       <Head kicker="Metti alla prova" title="Quiz: nomina quella consonante" />
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {QUIZ.map((q, qi) => {
           const picked = answers[qi];
           return (

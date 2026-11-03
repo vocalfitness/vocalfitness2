@@ -280,6 +280,7 @@ function VowelCard({ v, open, onToggle }) {
 export default function VowelTourPage() {
   usePageMeta({ title: 'Vocali RP e US: un tour segmentale — Vocal Fitness®', canonicalPath: '/lezioni/vocali-rp-us' });
 
+  useEffect(() => { window.scrollTo(0, 0); }, []);
   const [open, setOpen] = useState({});
   const toggle = (id) => setOpen((o) => ({ ...o, [id]: !o[id] }));
   const jumpTo = useCallback((id) => {

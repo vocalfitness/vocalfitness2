@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, MapPin, Wind, AudioWaveform, Gauge, Waves, SplitSquareHorizontal, Target, GraduationCap, Move, Table2, ScanFace, Sparkles, Flag, BookOpen } from 'lucide-react';
 import { usePageMeta } from '../hooks/usePageMeta';
@@ -20,6 +20,7 @@ const DIMS = [
 
 export default function ConsonantTourPage() {
   usePageMeta({ title: 'Consonanti RP e US: luogo, modo, sonorità — Vocal Fitness®', canonicalPath: '/lezioni/consonanti-rp-us' });
+  useEffect(() => { window.scrollTo(0, 0); }, []);
   const [open, setOpen] = useState({});
   const [view, setView] = useState('grid');
   const toggle = (id) => setOpen((o) => ({ ...o, [id]: !o[id] }));
@@ -69,7 +70,7 @@ export default function ConsonantTourPage() {
           </Reveal>
           <Reveal className="rounded-3xl border border-cyan-500/15 bg-slate-900/40 p-4 sm:p-6">
             {view === 'grid' ? <ConsonantGrid onPick={jumpTo} /> : (
-              <div className="grid gap-6 sm:grid-cols-[1fr_1fr] items-center">
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-[1fr_1fr] items-center">
                 <div className="mx-auto aspect-[17/20] w-full max-w-sm"><SagittalHead labels testid="ref-head" /></div>
                 <ol className="space-y-2 text-sm text-slate-300">
                   {['Labbra · bilabiali', 'Labbro + denti · labiodentali', 'Denti · dentali', 'Cresta alveolare · alveolari', 'Dietro la cresta · postalveolari', 'Palato duro · palatali', 'Velo · velari', 'Glottide · glottidali'].map((x, i) => <li key={x} className="flex gap-3"><span className="font-mono text-orange-300">{i + 1}</span>{x}</li>)}
@@ -85,7 +86,7 @@ export default function ConsonantTourPage() {
 
         <section className="py-12">
           <Head kicker="Il metodo" title="Le dimensioni che classificano una consonante" sub="Di' la classificazione prima della parola chiave." />
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {DIMS.map((o, i) => (
               <Reveal key={o.t} delay={i * 70}>
                 <div className="group h-full rounded-2xl border border-cyan-500/15 bg-slate-900/50 p-6 transition-all duration-300 hover:border-cyan-400/50 hover:bg-slate-900/80">
@@ -114,7 +115,7 @@ export default function ConsonantTourPage() {
           {MANNER_ORDER.map((m) => (
             <div key={m} className="mb-8">
               <div className="mb-3 text-[11px] font-bold uppercase tracking-[0.3em] text-slate-500">{mannerOf(m).label}</div>
-              <div className="grid gap-3 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 {CONS.filter((c) => c.manner === m).map((c) => <Reveal key={c.id}><ConsonantCard c={c} open={!!open[c.id]} onToggle={() => toggle(c.id)} /></Reveal>)}
               </div>
             </div>

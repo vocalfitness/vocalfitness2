@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { placeOf, mannerOf } from './data';
 
-export const STYLES = `.vt-reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.2,1)}.vt-reveal.vt-in{opacity:1;transform:none}
+export const STYLES = `@import url('https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;700;900&display=swap');.ipa{font-family:'Noto Sans','Doulos SIL','Charis SIL','Gentium Plus','DejaVu Sans',sans-serif}
+.vt-reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.2,1)}.vt-reveal.vt-in{opacity:1;transform:none}
 @keyframes ctPulse{0%,100%{opacity:.55;transform:scale(.85)}50%{opacity:1;transform:scale(1.15)}}.ct-pulse{transform-box:fill-box;transform-origin:center;animation:ctPulse 1.4s ease-in-out infinite}
 @keyframes ctBuzz{0%,100%{transform:translateY(-.6px)}50%{transform:translateY(.6px)}}.ct-buzz{animation:ctBuzz .08s linear infinite}
 @keyframes ctFlow{to{stroke-dashoffset:-12}}.ct-flow{animation:ctFlow .6s linear infinite}

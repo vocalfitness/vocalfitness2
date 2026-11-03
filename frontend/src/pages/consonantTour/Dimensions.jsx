@@ -27,7 +27,7 @@ export const PlaceSection = ({ onJump }) => {
   return (
     <section className="py-12" id="ct-place" data-testid="place-section">
       <Head kicker="Dimensione 1 · Dove" title="Luogo di articolazione" sub="Tocca un luogo: la sezione mostra l'articolatore attivo che raggiunge il suo bersaglio." />
-      <div className="grid gap-6 lg:grid-cols-[1fr_1.1fr] items-center">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_1.1fr] items-center">
         <Reveal className="rounded-3xl border border-cyan-500/15 bg-slate-900/40 p-5">
           <div className="mx-auto aspect-[17/20] w-full max-w-sm"><SagittalHead place={p} labels onPick={setP} testid="place-head" /></div>
         </Reveal>
@@ -53,12 +53,12 @@ export const MannerSection = ({ onJump }) => {
     <section className="py-12" id="ct-manner" data-testid="manner-section">
       <Head kicker="Dimensione 2 · Come" title="Modo di articolazione" sub="Quanto si restringe il canale e dove passa l'aria: guarda il flusso per ogni modo." />
       <Reveal className="mb-6 flex flex-wrap justify-center gap-2">{MANNERS.map((x) => <Pill key={x.id} on={m === x.id} onClick={() => setM(x.id)} testid={`manner-btn-${x.id}`}>{x.label}</Pill>)}</Reveal>
-      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr] items-center">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.4fr_1fr] items-center">
         <Reveal className="rounded-3xl border border-cyan-500/15 bg-slate-900/40 p-5">
           <div className="aspect-[2/1] w-full"><MannerDiagram manner={m} /></div>
         </Reveal>
         <Reveal delay={120} className="rounded-3xl border border-cyan-500/15 bg-slate-900/40 p-4 flex items-center gap-4">
-          <div className="aspect-[17/20] w-32 shrink-0"><SagittalHead place={demo?.place || 'alveolar'} manner={m} voiced={demo?.voice} testid="manner-head" /></div>
+          <div className="aspect-[17/20] w-32 shrink-0"><SagittalHead place={demo?.place || 'alveolar'} manner={m} voiced={demo ? demo.voice : true} testid="manner-head" /></div>
           <div className="min-w-0">
             <p className="text-xl font-black text-white">{cur.label}</p>
             <p className="mt-1 text-sm text-slate-300">{cur.desc}</p>
@@ -75,8 +75,8 @@ export const VoicingSection = () => {
   return (
     <section className="py-12" id="ct-voicing" data-testid="voicing-section">
       <Head kicker="Dimensione 3 · Con o senza voce" title="Sonorità e sonoranza" sub="Sonorità: vibrano le pliche vocali? Sonoranza: il suono è rumore (ostruente) o risonanza (sonorante)?" />
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Reveal className="rounded-3xl border border-cyan-500/15 bg-slate-900/40 p-5">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <Reveal className="min-w-0 rounded-3xl border border-cyan-500/15 bg-slate-900/40 p-5">
           <div className="mb-4 flex justify-center gap-2">
             <Pill on={!v} onClick={() => setV(false)} testid="voicing-btn-voiceless">Sorda · /s/</Pill>
             <Pill on={v} onClick={() => setV(true)} testid="voicing-btn-voiced">Sonora · /z/</Pill>
@@ -84,7 +84,7 @@ export const VoicingSection = () => {
           <div className="aspect-[11/6] w-full"><VoicingDiagram voiced={v} /></div>
           <p className="mt-3 text-sm text-slate-300">Metti due dita sulla gola e alterna <b className="text-white">ssss / zzzz</b>: senti la vibrazione solo nella seconda. In inglese le sorde <b className="text-white">fortis</b> /p t k/ sono anche aspirate in sillaba tonica, e accorciano la vocale che le precede (<i>seat</i> vs <i>seed</i>).</p>
         </Reveal>
-        <Reveal delay={120} className="rounded-3xl border border-cyan-500/15 bg-slate-900/40 p-5">
+        <Reveal delay={120} className="min-w-0 rounded-3xl border border-cyan-500/15 bg-slate-900/40 p-5">
           <p className="mb-4 text-[11px] font-bold uppercase tracking-widest text-slate-400">Scala di sonoranza</p>
           <SonorityScale />
           <div className="mt-4 grid grid-cols-4 gap-2 font-mono text-sm" data-testid="voicing-pairs">

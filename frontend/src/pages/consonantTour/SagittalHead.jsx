@@ -17,6 +17,9 @@ export const PLACE_PT = {
   palatal: [90, 76], velar: [116, 80], labiovelar: [116, 80], glottal: [139, 164],
 };
 
+const NUM = { bilabial: 1, labiodental: 2, dental: 3, alveolar: 4, postalveolar: 5, palatal: 6, velar: 7, glottal: 8 };
+const NUM_OFF = { bilabial: [-6, 2], labiodental: [-1, 9], dental: [4, 8], glottal: [0, 10] };
+
 export const SagittalHead = ({ place, manner, voiced, labels = false, onPick, testid = 'sagittal-head' }) => {
   const tongue = TONGUE[TONGUE_FOR[place] || place] || TONGUE.rest;
   const nasal = manner === 'nasal';
@@ -61,6 +64,7 @@ export const SagittalHead = ({ place, manner, voiced, labels = false, onPick, te
       {labels && Object.entries(PLACE_PT).filter(([k]) => k !== 'labiovelar').map(([k, [x, y]]) => (
         <g key={k} onClick={onPick ? () => onPick(k) : undefined} className={onPick ? 'cursor-pointer' : ''} data-testid={`sagittal-pt-${k}`}>
           <circle cx={x} cy={y} r={place === k ? 2.6 : 1.8} fill={place === k ? '#fb923c' : '#22d3ee'} />
+          <text x={x + (NUM_OFF[k]?.[0] ?? 0)} y={y + (NUM_OFF[k]?.[1] ?? -4)} fontSize="5.5" fontWeight="800" textAnchor="middle" fill="#fdba74">{NUM[k]}</text>
         </g>
       ))}
     </svg>

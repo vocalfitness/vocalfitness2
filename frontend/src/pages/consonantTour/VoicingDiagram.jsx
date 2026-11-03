@@ -34,7 +34,8 @@ const SCALE = [
 
 // Sonority scale: obstruents (noise) → sonorants (resonance, always voiced in English).
 export const SonorityScale = () => (
-  <div data-testid="sonority-scale">
+  <div data-testid="sonority-scale" className="overflow-x-auto">
+    <div className="min-w-[420px]">
     <div className="flex items-end gap-1.5 h-44">
       {SCALE.map((s, i) => (
         <div key={s.k} className="flex-1 flex flex-col items-center justify-end h-full" data-testid={`sonority-step-${i}`}>
@@ -50,6 +51,7 @@ export const SonorityScale = () => (
     <div className="mt-3 grid grid-cols-2 gap-2 text-[11px] font-bold uppercase tracking-widest">
       <span className="rounded-lg border border-cyan-500/30 bg-cyan-500/5 px-3 py-2 text-cyan-200">← Ostruenti · rumore · sorde o sonore</span>
       <span className="rounded-lg border border-lime-500/30 bg-lime-500/5 px-3 py-2 text-lime-200 text-right">Sonoranti · risonanza · sempre sonore →</span>
+    </div>
     </div>
   </div>
 );

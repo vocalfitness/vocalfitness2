@@ -1,0 +1,46 @@
+{
+  "summary": "Frontend-only test of new public page /lezioni/consonanti-rp-us (desktop 1920 + mobile 390), cross-links with /lezioni/vocali-rp-us, and admin Resources/Tools-dock integration on /sound-of-authority. Nearly all features work: the reference toggle (IPA grid with 24 buttons / sagittal head), grid-to-card jump and expand, the Place section (all 9 place buttons change the tongue/lip SVG and highlight point, the members lists are correct, sagittal-pt dots select, member-m jumps to and opens its card), the Manner section (all 7 diagrams switch; tap shows the [ɾ] text), the Voicing toggle, the 8-step sonority scale, the 8 voicing pairs, 24 cards with expand all/collapse all, the 7 GA items (ga-ipa updates, description expands), 10 contrast rows, the quiz (score, result message for 6/6 and 0/6, reset, disabled after pick) and all 4 links. Admin: Resources card tool-consonant-lesson-card links to the page. The Tools dock has consonant-lesson and opens an iframe with src=/lezioni/consonanti-rp-us that renders. 0 console errors. FAIL: on mobile the page overflows horizontally (scrollWidth 485 > 390), caused by the Voicing section. Also some content and UX issues, listed below.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "VoicingSection / SonorityScale (Dimensions.jsx, VoicingDiagram.jsx)", "issue": "At 390px the page overflows horizontally: documentElement.scrollWidth=485 vs 390. The sonority-scale min-content width is 427px because the 8 flex-1 columns have unbreakable uppercase labels (OCCLUSIVE, SEMIVOCALI, AFFRICATE...) and the 2 grid children (Reveal) keep the default min-width:auto. Their width is 469px each. Adding min-width:0 only brings it down to 464, so the scale itself must shrink or scroll. Fix: add min-w-0 to the grid children. Then either wrap the scale in overflow-x-auto, or use smaller/abbreviated labels on mobile (e.g. hide tracking, text-[8px], break-words) or a 4x2 layout.", "selector": "[data-testid='voicing-section'], [data-testid='sonority-scale']", "priority": "HIGH"},
+      {"component": "Router navigation (app-wide, affects new links)", "issue": "There is no scroll-to-top on route change. Clicking vt-consonants-link / vt-consonants-cta from the vowel page lands on the consonant page at scrollY=7507 (the bottom CTA), not at the hero. The same happens in reverse. Fix: add a ScrollToTop component (useLocation + window.scrollTo(0,0)) in App.js, or call it in each lesson page's useEffect.", "selector": "[data-testid='vt-consonants-cta'], [data-testid='ct-vowels-cta']", "priority": "MEDIUM"},
+      {"component": "ContrastTable IPA rendering", "issue": "Combining syllabic marks (U+0329 in n̩/l̩/ɫ̩) render as tofu boxes and broken glyph clusters in the font-mono stack (ui-monospace, Menlo, Consolas, Liberation Mono...) in rows 'little' and 'button', on both desktop and mobile in Chromium. Fix: use an IPA-capable font for IPA spans (e.g. load 'Noto Sans Mono' or 'Doulos SIL' / 'Charis SIL' / 'Gentium Plus') or a font-family stack that has U+0329.", "selector": "[data-testid='contrast-little'], [data-testid='contrast-button']", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Reference > Sezione sagittale", "issues": ["The numbered list 1-8 (Labbra...Glottide) does not match the head diagram: the dots have no numbers or labels, so the user cannot map the list to the dots. Add small numbers or labels next to the sagittal-pt dots."]},
+      {"screen": "Manner diagram", "issues": ["Plosive/affricate: air particles keep flowing through the fully closed channel, which contradicts 'chiusura → pressione → esplosione'. Particles should pile up before the closure and only pass on release.", "Lateral: particles go to y=36/64 while the drawn walls are closed at y=50, so they visibly cross the walls (side view and top view are mixed)."]},
+      {"screen": "Manner section, tap", "issues": ["The demo head for the tap passes voiced=undefined, so the larynx does not buzz, but [ɾ] is voiced."]},
+      {"screen": "GA section", "issues": ["The left card (head + IPA) stretches to the height of the 7-item list, leaving a large empty area below the IPA. Consider sticky positioning or vertical centring."]}
+    ]
+  },
+  "phonetic_content_review": [
+    "/ɡ/ 'Errore comune': 'Pronunciarla davanti a /ŋ/ in singer' is wrong. The [ɡ] is wrongly added AFTER /ŋ/, so it should read 'Pronunciarla dopo /ŋ/'.",
+    "/ʒ/ drill 'Asia / Aisha · pleasure / pressure' is not a set of minimal pairs (Aisha /aɪˈiːʃə/, and pleasure/pressure differ in l/r too). Suggest 'Confucian / confusion · mesher / measure' (ʃ/ʒ).",
+    "Contrast 'little' RP '[ˈlɪtl̩] — l chiara + scura' uses plain l̩ for the dark syllabic L, while US uses ɫ̩. For consistency write [ˈlɪtɫ̩].",
+    "Minor nuance: 'Monovibrante (US)' — the tap [ɾ] also occurs in conservative RP for intervocalic /r/ (very, sorry). Optional note.",
+    "Minor: the IPA grid puts the Laterale row before Approssimante. The official IPA chart order is approximant, then lateral approximant.",
+    "Everything else checked is correct: places, manners and voicing of all 24 consonants, the 7 GA phenomena (flap, rhoticity, dark L, glottal T, yod-dropping after t/d/n, /nt/ reduction, /ʍ/), the contrast transcriptions, all 6 quiz answers, the sonority scale and the pre-fortis clipping note."
+  ],
+  "test_report_links": [],
+  "action_items": [
+    "HIGH: fix the mobile horizontal overflow in the Voicing section: add min-w-0 to the grid children, and make the SonorityScale shrink or scroll at 390px.",
+    "MEDIUM: add scroll-to-top on route change so the vowel↔consonant links land at the top of the page.",
+    "MEDIUM: use an IPA-capable font so syllabic diacritics (n̩, l̩, ɫ̩) don't show as tofu in the contrast table.",
+    "Fix the /ɡ/ error text ('dopo /ŋ/'), replace the /ʒ/ drill with real minimal pairs, and write RP little as [ˈlɪtɫ̩].",
+    "Optional: add numbers or labels to the dots on the reference sagittal head; stop plosive particles at the closure; make the tap demo head voiced."
+  ],
+  "critical_code_review_comments": [
+    "SagittalHead defines <radialGradient id='ctGlow'> in every instance (ref-head, place-head, manner-head, ga-head), which creates duplicate DOM ids. It works today because the instances are identical, but it is invalid HTML and can break if one SVG is hidden. Use React useId() for a unique gradient id.",
+    "MannerDiagram: for plosive/affricate, Particles path 'M0,50 L110,50 L220,50' ignores the closure.",
+    "CSS 'transition: d' on SVG paths only animates in Chromium; in Safari/Firefox the tongue/lip shapes jump without animation (functionally fine).",
+    "Files are well split (all under 150 lines) and data-testids are complete, so the page was fully testable."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (frontend only)", "frontend": "~92% (all functional checks pass; mobile overflow bug + content fixes)"},
+  "seed_data_creation": "None. Only logged in as admin (read-only).",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "The consonant page is public at /lezioni/consonanti-rp-us. Admin login: POST /api/auth/login {username, password} -> access_token -> localStorage vf_token. Tools dock: tools-dock-toggle -> tools-dock-item-consonant-lesson -> iframe tools-dock-frame-consonant-lesson. The Resources card is tool-consonant-lesson-card. Things to retest: document scrollWidth at 390px (must be 390), scrollY after the vowel→consonant link (must be 0), tofu glyphs in contrast-little/contrast-button, and the /ɡ/ and /ʒ/ texts in data.js. Element screenshots must use a .jpeg path when quality is set."
+}
