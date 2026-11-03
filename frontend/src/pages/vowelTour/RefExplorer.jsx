@@ -2,9 +2,14 @@ import React, { useState } from 'react';
 import { LayoutGrid, Triangle, RotateCcw } from 'lucide-react';
 import { VowelHead } from './VowelHead';
 import { Trapezoid } from './Trapezoid';
+import { useT, useL } from '../../lib/lessonI18n';
 
 const GRID = [['iː', 'ɪ', 'ʊ', 'uː'], ['e', 'ə', 'ɜː', 'ɔː'], ['æ', 'ʌ', 'ɑː', 'ɒ']];
-const ROWS = ['Chiuse', 'Semi-aperte', 'Aperte'];
+const ROWS = [
+  { it: 'Chiuse', en: 'Close' },
+  { it: 'Semi-aperte', en: 'Mid' },
+  { it: 'Aperte', en: 'Open' }
+];
 const DIPH_ROW = ['ɪə', 'eɪ', 'ʊə', 'ɔɪ', 'əʊ', 'eə', 'aɪ', 'aʊ'];
 
 const Tab = ({ on, onClick, icon: Icon, children, testid }) => (
@@ -13,6 +18,8 @@ const Tab = ({ on, onClick, icon: Icon, children, testid }) => (
 
 // Reference explorer: 3×4 grid or IPA trapezoid, with the sagittal head posed on the selected vowel.
 export const RefExplorer = ({ mono, diph, ga, pos, onJump }) => {
+  const T = useT();
+  const L = useL();
   const [view, setView] = useState('grid');
   const [layer, setLayer] = useState('rp');
   const [sel, setSel] = useState({ ...mono[0], kind: 'mono' });
@@ -29,8 +36,8 @@ export const RefExplorer = ({ mono, diph, ga, pos, onJump }) => {
   return (
     <div>
       <div className="mx-auto mb-6 flex w-fit gap-2 rounded-full border border-cyan-500/20 bg-slate-900/60 p-1">
-        <Tab on={view === 'grid'} onClick={() => setView('grid')} icon={LayoutGrid} testid="ref-toggle-simple">Griglia semplice</Tab>
-        <Tab on={view === 'trap'} onClick={() => setView('trap')} icon={Triangle} testid="ref-toggle-trapezoid">Trapezoide IPA</Tab>
+        <Tab on={view === 'grid'} onClick={() => setView('grid')} icon={LayoutGrid} testid="ref-toggle-simple">{T('Griglia semplice', 'Simple grid')}</Tab>
+        <Tab on={view === 'trap'} onClick={() => setView('trap')} icon={Triangle} testid="ref-toggle-trapezoid">{T('Trapezoide IPA', 'IPA trapezium')}</Tab>
       </div>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.25fr_1fr] items-start">
         <div className="min-w-0 rounded-3xl border border-cyan-500/15 bg-slate-900/40 p-4 sm:p-6" data-testid="ref-view">
@@ -39,7 +46,7 @@ export const RefExplorer = ({ mono, diph, ga, pos, onJump }) => {
               <div className="grid grid-cols-[auto_repeat(4,minmax(0,1fr))] gap-2">
                 {GRID.map((row, ri) => (
                   <React.Fragment key={ri}>
-                    <span className="self-center pr-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">{ROWS[ri]}</span>
+                    <span className="self-center pr-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">{T(ROWS[ri].it, ROWS[ri].en)}</span>
                     {row.map((ipa) => {
                       const v = byIpa(ipa, mono);
                       const on = sel.id === v.id;
@@ -54,7 +61,7 @@ export const RefExplorer = ({ mono, diph, ga, pos, onJump }) => {
                   </React.Fragment>
                 ))}
               </div>
-              <p className="mt-5 mb-2 text-[10px] font-bold uppercase tracking-widest text-slate-500">Dittonghi</p>
+              <p className="mt-5 mb-2 text-[10px] font-bold uppercase tracking-widest text-slate-500">{T('Dittonghi', 'Diphthongs')}</p>
               <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
                 {DIPH_ROW.map((ipa) => {
                   const d = byIpa(ipa, diph);
@@ -72,12 +79,12 @@ export const RefExplorer = ({ mono, diph, ga, pos, onJump }) => {
           ) : (
             <div>
               <div className="mb-3 flex justify-center gap-2">
-                {[['rp', 'RP'], ['ga', 'General American'], ['both', 'Entrambi']].map(([k, l]) => (
+                {[['rp', T('RP', 'RP')], ['ga', 'General American'], ['both', T('Entrambi', 'Both')]].map(([k, l]) => (
                   <button key={k} onClick={() => setLayer(k)} data-testid={`trap-layer-${k}`} className={`rounded-full px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest ${layer === k ? 'bg-cyan-500 text-slate-950' : 'border border-cyan-500/25 text-cyan-200'}`}>{l}</button>
                 ))}
               </div>
               <div className="mx-auto aspect-square w-full max-w-md"><Trapezoid points={pts} sel={sel.id} glide={glide} onPick={(p) => pick(p.v, p.kind)} replayKey={replay} gaBelow={layer === 'both'} /></div>
-              <p className="mt-2 text-center text-[11px] text-slate-500"><span className="text-cyan-300">●</span> non arrotondata · <span className="text-orange-300">●</span> arrotondata · <span className="text-lime-300">●</span> General American</p>
+              <p className="mt-2 text-center text-[11px] text-slate-500"><span className="text-cyan-300">●</span> {T('non arrotondata', 'unrounded')} · <span className="text-orange-300">●</span> {T('arrotondata', 'rounded')} · <span className="text-lime-300">●</span> General American</p>
             </div>
           )}
         </div>
@@ -88,13 +95,13 @@ export const RefExplorer = ({ mono, diph, ga, pos, onJump }) => {
           <div className="mt-2 flex items-center gap-4">
             <span className={`text-4xl font-black ${sel.kind === 'ga' ? 'text-lime-300' : isD ? 'text-amber-200' : sel.rounded ? 'text-orange-300' : 'text-cyan-200'}`} data-testid="ref-sel-ipa">{sel.ipa}</span>
             <div className="min-w-0">
-              <p className="font-bold text-white">{sel.key}</p>
-              <p className="text-xs uppercase tracking-wider text-slate-400">{sel.cls}</p>
+              <p className="font-bold text-white">{L(sel.key)}</p>
+              <p className="text-xs uppercase tracking-wider text-slate-400">{L(sel.cls)}</p>
             </div>
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
-            {isD && <button onClick={() => setReplay((r) => r + 1)} data-testid="ref-replay-glide" className="inline-flex items-center gap-1.5 rounded-full border border-orange-400/40 px-3 py-1.5 text-[11px] font-bold uppercase tracking-widest text-orange-200"><RotateCcw size={12} /> Rivedi il glide</button>}
-            {sel.kind === 'mono' && <button onClick={() => onJump(sel.id)} data-testid="ref-open-card" className="rounded-full border border-cyan-500/30 px-3 py-1.5 text-[11px] font-bold uppercase tracking-widest text-cyan-200 hover:border-orange-400">Apri la scheda →</button>}
+            {isD && <button onClick={() => setReplay((r) => r + 1)} data-testid="ref-replay-glide" className="inline-flex items-center gap-1.5 rounded-full border border-orange-400/40 px-3 py-1.5 text-[11px] font-bold uppercase tracking-widest text-orange-200"><RotateCcw size={12} /> {T('Rivedi il glide', 'Replay glide')}</button>}
+            {sel.kind === 'mono' && <button onClick={() => onJump(sel.id)} data-testid="ref-open-card" className="rounded-full border border-cyan-500/30 px-3 py-1.5 text-[11px] font-bold uppercase tracking-widest text-cyan-200 hover:border-orange-400">{T('Apri la scheda →', 'Open card →')}</button>}
           </div>
         </div>
       </div>

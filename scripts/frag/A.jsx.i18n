@@ -1,0 +1,187 @@
+import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  ArrowLeft, ArrowRight, Target, Layers, Ruler, Circle, GraduationCap,
+  ChevronDown, Check, X, RotateCcw, Sparkles, Move, Flag, Gauge,
+  BookOpen,
+} from 'lucide-react';
+import { usePageMeta } from '../hooks/usePageMeta';
+import { STYLES } from './consonantTour/ui';
+import { RefExplorer } from './vowelTour/RefExplorer';
+import { VowelDimensions } from './vowelTour/VowelDimensions';
+import { useT, useL } from '../lib/lessonI18n';
+
+
+// x = arretramento (0 anteriore → 100 posteriore), y = altezza (0 chiusa → 100 aperta)
+const POS = {
+  'iː': [8, 8], 'ɪ': [24, 22], 'e': [22, 44], 'æ': [26, 82], 'ʌ': [60, 62],
+  'ɑː': [82, 90], 'ɒ': [85, 86], 'ɔː': [88, 60], 'ʊ': [72, 24], 'uː': [90, 10],
+  'ɜː': [50, 46], 'ə': [52, 46], a: [40, 88],
+  // General American
+  i: [8, 8], u: [90, 12], 'ɛ': [22, 58], 'ɑ': [80, 90], 'ɔ': [88, 62],
+  o: [88, 42], 'ɝ': [52, 52], 'ɚ': [56, 54],
+};
+
+const COL_LABEL = { 
+  front: { it: 'Anteriore', en: 'Front' }, 
+  central: { it: 'Centrale', en: 'Central' }, 
+  back: { it: 'Posteriore', en: 'Back' } 
+};
+
+/* ------------------------------- RP data ------------------------------- */
+const MONO = [
+  { id: 'i', ipa: 'iː', key: 'eat', col: 'front', rounded: false, len: { it: 'lunga', en: 'long' }, open3: { it: 'Chiusa', en: 'Close' }, tense: { it: 'Tesa', en: 'Tense' },
+    cls: { it: 'chiusa · anteriore · non arrotondata · lunga · tesa', en: 'close · front · unrounded · long · tense' },
+    art: { it: 'Lingua alta e avanzata, labbra distese, mascella quasi chiusa, muscolatura in tensione.', en: 'Tongue high and forward, lips spread, jaw nearly closed, muscles tense.' },
+    err: { it: 'Accorciarla e rilassarla in /ɪ/.', en: 'Shortening and laxing it to /ɪ/.' }, drill: 'eat / it · seat / sit' },
+  { id: 'ih', ipa: 'ɪ', key: 'big', col: 'front', rounded: false, len: { it: 'breve', en: 'short' }, open3: { it: 'Chiusa', en: 'Close' }, tense: { it: 'Lassa', en: 'Lax' },
+    cls: { it: 'quasi-chiusa · quasi-anteriore · non arrotondata · breve · lassa', en: 'near-close · near-front · unrounded · short · lax' },
+    art: { it: 'Più bassa e rilassata di /iː/: lingua leggermente ritratta, labbra appena distese.', en: 'Lower and more lax than /iː/: tongue slightly retracted, lips barely spread.' },
+    err: { it: 'Tenderla verso /iː/.', en: 'Tensing it towards /iː/.' }, drill: 'big / beg · bit / beat' },
+  { id: 'e', ipa: 'e', key: 'ten', col: 'front', rounded: false, len: { it: 'breve', en: 'short' }, open3: { it: 'Semi-aperta', en: 'Mid' }, tense: { it: 'Lassa', en: 'Lax' },
+    cls: { it: 'semi-aperta · anteriore · non arrotondata · breve · lassa', en: 'mid-open · front · unrounded · short · lax' },
+    art: { it: 'Lingua avanzata e medio-alta, labbra leggermente distese, mascella semi-aperta.', en: 'Tongue forward and mid-high, lips slightly spread, jaw half-open.' },
+    err: { it: 'Collassare verso /ɪ/ o /æ/.', en: 'Collapsing towards /ɪ/ or /æ/.' }, drill: 'pen / pin / pan' },
+  { id: 'ae', ipa: 'æ', key: 'map', col: 'front', rounded: false, len: { it: 'breve', en: 'short' }, open3: { it: 'Aperta', en: 'Open' }, tense: { it: 'Lassa', en: 'Lax' },
+    cls: { it: 'aperta · anteriore · non arrotondata · breve · lassa', en: 'open · front · unrounded · short · lax' },
+    art: { it: 'Lingua bassa e avanzata, mascella aperta, labbra neutre.', en: 'Tongue low and forward, jaw open, lips neutral.' },
+    err: { it: 'Alzarla verso /e/.', en: 'Raising it towards /e/.' }, drill: 'bat / bet · man / men' },
+  { id: 'strut', ipa: 'ʌ', key: 'cup', col: 'central', rounded: false, len: { it: 'breve', en: 'short' }, open3: { it: 'Aperta', en: 'Open' }, tense: { it: 'Lassa', en: 'Lax' },
+    cls: { it: 'aperta · centro-posteriore · non arrotondata · breve · lassa', en: 'open · central-back · unrounded · short · lax' },
+    art: { it: 'Lingua medio-bassa e leggermente arretrata, labbra neutre, mascella semi-aperta.', en: 'Tongue mid-low and slightly retracted, lips neutral, jaw half-open.' },
+    err: { it: 'Arrotondarla verso /ʊ/.', en: 'Rounding it towards /ʊ/.' }, drill: 'cup / cap · luck / lock' },
+  { id: 'ah', ipa: 'ɑː', key: 'father', col: 'back', rounded: false, len: { it: 'lunga', en: 'long' }, open3: { it: 'Aperta', en: 'Open' }, tense: { it: 'Tesa', en: 'Tense' },
+    cls: { it: 'aperta · posteriore · non arrotondata · lunga · tesa', en: 'open · back · unrounded · long · tense' },
+    art: { it: 'Lingua bassa e arretrata, mascella larga, labbra neutre, suono teso e sostenuto.', en: 'Tongue low and back, jaw wide, lips neutral, sound tense and sustained.' },
+    err: { it: 'Accorciarla o aggiungere /r/ rotico.', en: 'Shortening it or adding rhotic /r/.' }, drill: 'cart / cat · calm / come' },
+  { id: 'lot', ipa: 'ɒ', key: 'dog', col: 'back', rounded: true, len: { it: 'breve', en: 'short' }, open3: { it: 'Aperta', en: 'Open' }, tense: { it: 'Lassa', en: 'Lax' },
+    cls: { it: 'aperta · posteriore · arrotondata · breve · lassa', en: 'open · back · rounded · short · lax' },
+    art: { it: 'Lingua bassa e posteriore, mascella aperta, labbra leggermente arrotondate.', en: 'Tongue low and back, jaw open, lips slightly rounded.' },
+    err: { it: 'Non arrotondarla (→ /ɑ/ US).', en: 'Not rounding it (→ US /ɑ/).' }, drill: 'hot / hut · cot / caught' },
+  { id: 'aw', ipa: 'ɔː', key: 'small', col: 'back', rounded: true, len: { it: 'lunga', en: 'long' }, open3: { it: 'Semi-aperta', en: 'Mid' }, tense: { it: 'Tesa', en: 'Tense' },
+    cls: { it: 'semi-aperta · posteriore · arrotondata · lunga · tesa', en: 'mid-open · back · rounded · long · tense' },
+    art: { it: 'Lingua medio-bassa e posteriore, labbra nettamente arrotondate e protruse.', en: 'Tongue mid-low and back, lips clearly rounded and protruded.' },
+    err: { it: 'Dittongarla verso /əʊ/.', en: 'Diphthongising it towards /əʊ/.' }, drill: 'saw / so · talk / took' },
+  { id: 'uh', ipa: 'ʊ', key: 'cook', col: 'back', rounded: true, len: { it: 'breve', en: 'short' }, open3: { it: 'Chiusa', en: 'Close' }, tense: { it: 'Lassa', en: 'Lax' },
+    cls: { it: 'quasi-chiusa · quasi-posteriore · arrotondata · breve · lassa', en: 'near-close · near-back · rounded · short · lax' },
+    art: { it: 'Lingua alta-posteriore ma rilassata, labbra arrotondate morbide.', en: 'Tongue high-back but lax, lips softly rounded.' },
+    err: { it: 'Allungarla e tenderla in /uː/.', en: 'Lengthening and tensing it to /uː/.' }, drill: 'full / fool · look / Luke' },
+  { id: 'u', ipa: 'uː', key: 'school', col: 'back', rounded: true, len: { it: 'lunga', en: 'long' }, open3: { it: 'Chiusa', en: 'Close' }, tense: { it: 'Tesa', en: 'Tense' },
+    cls: { it: 'chiusa · posteriore · arrotondata · lunga · tesa', en: 'close · back · rounded · long · tense' },
+    art: { it: 'Lingua alta e posteriore, labbra strette e arrotondate, tensione marcata.', en: 'Tongue high and back, lips tightly rounded, marked tension.' },
+    err: { it: "L'RP moderno la anteriorizza: la mappa mostra il target classico posteriore.", en: 'Modern RP fronts it: the chart shows the classic back target.' },
+    drill: 'pool / pull · food / foot' },
+  { id: 'er', ipa: 'ɜː', key: 'work', col: 'central', rounded: false, len: { it: 'lunga', en: 'long' }, open3: { it: 'Semi-aperta', en: 'Mid' }, tense: { it: 'Tesa', en: 'Tense' },
+    cls: { it: 'semi-aperta · centrale · non arrotondata · lunga · tesa', en: 'mid-open · central · unrounded · long · tense' },
+    art: { it: 'Lingua centrale e media, labbra neutre, NESSUN colore /r/ in RP.', en: 'Tongue central and mid, lips neutral, NO /r/ colouring in RP.' },
+    err: { it: 'Arrotondare o aggiungere colore rotico (quello è il GA /ɝ/).', en: 'Rounding or adding rhotic colouring (that is GA /ɝ/).' }, drill: 'bird / bud · turn / torn' },
+  { id: 'schwa', ipa: 'ə', key: 'the', col: 'central', rounded: false, len: { it: 'brevissima', en: 'very short' }, open3: { it: 'Semi-aperta', en: 'Mid' }, tense: { it: 'Lassa', en: 'Lax' },
+    cls: { it: 'media · centrale · non arrotondata · brevissima · lassa', en: 'mid · central · unrounded · very short · lax' },
+    art: { it: 'Lingua rilassata al centro, mascella appena aperta: la vocale più frequente, solo in sillabe atone.', en: 'Tongue relaxed centrally, jaw barely open: the most frequent vowel, only in unstressed syllables.' },
+    err: { it: 'Pronunciarla piena invece di ridurla.', en: 'Pronouncing it fully instead of reducing it.' }, drill: 'about · banana · teacher' },
+];
+
+const DIPH = [
+  { id: 'ei', ipa: 'eɪ', key: 'day', type: 'closing', from: 'e', to: 'ɪ', cls: { it: 'scivola da medio-anteriore verso /ɪ/', en: 'glides from mid-front towards /ɪ/' },
+    art: { it: 'Parti close-mid anteriore non arrotondata, sali e chiudi leggermente.', en: 'Start close-mid front unrounded, rise and close slightly.' }, err: { it: 'Un monottongo puro /eː/.', en: 'A pure monophthong /eː/.' }, drill: 'day / dare · late / let' },
+  { id: 'ai', ipa: 'aɪ', key: 'wine', type: 'closing', from: 'a', to: 'ɪ', cls: { it: 'scivola da aperta verso /ɪ/', en: 'glides from open towards /ɪ/' },
+    art: { it: 'Parti aperta centro-anteriore, la mascella si chiude durante il glide, labbra non arrotondate.', en: 'Start open centre-front, jaw closes during the glide, lips unrounded.' }, err: { it: 'Fermarsi a /a/.', en: 'Stopping at /a/.' }, drill: 'time / team · right / rate' },
+  { id: 'oi', ipa: 'ɔɪ', key: 'boy', type: 'closing', from: 'ɔː', to: 'ɪ', cls: { it: 'scivola da posteriore arrotondata verso /ɪ/', en: 'glides from back rounded towards /ɪ/' },
+    art: { it: 'Parti aperto-medio posteriore arrotondata, le labbra si distendono mentre la lingua avanza e sale.', en: 'Start open-mid back rounded, lips spread as tongue advances and rises.' }, err: { it: 'Eliminare il glide.', en: 'Eliminating the glide.' }, drill: 'toy / tie · coin / corn' },
+  { id: 'au', ipa: 'aʊ', key: 'house', type: 'closing', from: 'a', to: 'ʊ', cls: { it: 'scivola da aperta verso /ʊ/', en: 'glides from open towards /ʊ/' },
+    art: { it: 'Parti aperta centro-anteriore, arrotonda le labbra progressivamente verso /ʊ/.', en: 'Start open centre-front, round lips progressively towards /ʊ/.' }, err: { it: 'Una /a/ piatta senza arrotondamento.', en: 'A flat /a/ without rounding.' }, drill: 'now / no · down / done' },
+  { id: 'ou', ipa: 'əʊ', key: 'old', type: 'closing', from: 'ə', to: 'ʊ', cls: { it: 'scivola da mid-centrale verso /ʊ/', en: 'glides from mid-central towards /ʊ/' },
+    art: { it: 'Parti mid centrale non arrotondata; arrotonda le labbra mentre la lingua sale e arretra.', en: 'Start mid central unrounded; round lips as tongue rises and retracts.' }, err: { it: 'Una /oː/ pura stile US, non un glide.', en: 'A pure US-style /oː/, not a glide.' }, drill: 'go / gaw · boat / bought' },
+  { id: 'ia', ipa: 'ɪə', key: 'beer', type: 'centring', from: 'ɪ', to: 'ə', cls: { it: 'glide centripeto da quasi-chiusa anteriore verso schwa', en: 'centring glide from near-close front towards schwa' },
+    art: { it: 'Parti da /ɪ/, rilassa lingua e mascella verso /ə/, labbra verso neutro.', en: 'Start from /ɪ/, relax tongue and jaw towards /ə/, lips towards neutral.' }, err: { it: 'Inserire /r/ o appiattire a /iː/.', en: 'Inserting /r/ or flattening to /iː/.' }, drill: 'here / hair · ear / air' },
+  { id: 'ea', ipa: 'eə', key: 'hair', type: 'centring', from: 'e', to: 'ə', cls: { it: 'glide centripeto da medio-anteriore verso schwa', en: 'centring glide from mid-front towards schwa' },
+    art: { it: 'Parti aperto-medio anteriore, mascella semi-aperta, glide verso /ə/.', en: 'Start open-mid front, jaw half-open, glide towards /ə/.' }, err: { it: 'Un lungo monottongo /ɛː/ o finale rotico.', en: 'A long monophthong /ɛː/ or rhotic ending.' }, drill: 'care / car · there / their' },
+  { id: 'ua', ipa: 'ʊə', key: 'sure', type: 'centring', from: 'ʊ', to: 'ə', cls: { it: 'glide centripeto da quasi-posteriore arrotondata verso schwa', en: 'centring glide from near-back rounded towards schwa' },
+    art: { it: 'Parti da /ʊ/ arrotondata; rilassa le labbra a neutro su /ə/.', en: 'Start from rounded /ʊ/; relax lips to neutral on /ə/.' }, err: { it: 'Molti parlanti RP la sostituiscono con /ɔː/.', en: 'Many RP speakers replace it with /ɔː/.' }, drill: 'tour / tore · poor / pour' },
+];
+
+/* --------------------------- General American --------------------------- */
+const GA_MONO = [
+  { id: 'ga-i', ipa: 'i', key: 'FLEECE', col: 'front', rounded: false, len: { it: 'tesa', en: 'tense' }, open3: { it: 'Chiusa', en: 'Close' }, tense: { it: 'Tesa', en: 'Tense' },
+    cls: { it: 'chiusa · anteriore · non arrotondata · tesa', en: 'close · front · unrounded · tense' },
+    art: { it: 'Lingua alta e avanzata; in GA spesso leggermente dittongata [ij].', en: 'Tongue high and forward; in GA often slightly diphthongised [ij].' }, err: { it: 'Confonderla con /ɪ/.', en: 'Confusing it with /ɪ/.' }, drill: 'feel / fill · seat / sit' },
+  { id: 'ga-ih', ipa: 'ɪ', key: 'KIT', col: 'front', rounded: false, len: { it: 'lassa', en: 'lax' }, open3: { it: 'Chiusa', en: 'Close' }, tense: { it: 'Lassa', en: 'Lax' },
+    cls: { it: 'quasi-chiusa · anteriore · non arrotondata · lassa', en: 'near-close · front · unrounded · lax' },
+    art: { it: 'Rilassata, più bassa e arretrata di /i/.', en: 'Lax, lower and more retracted than /i/.' }, err: { it: 'Tenderla a /i/.', en: 'Tensing it to /i/.' }, drill: 'sit / seat · bit / beat' },
+  { id: 'ga-eh', ipa: 'ɛ', key: 'DRESS', col: 'front', rounded: false, len: { it: 'lassa', en: 'lax' }, open3: { it: 'Semi-aperta', en: 'Mid' }, tense: { it: 'Lassa', en: 'Lax' },
+    cls: { it: 'semi-aperta · anteriore · non arrotondata · lassa', en: 'mid-open · front · unrounded · lax' },
+    art: { it: 'Mascella semi-aperta, lingua medio-bassa avanzata.', en: 'Jaw half-open, tongue mid-low forward.' }, err: { it: 'Alzarla a /ɪ/.', en: 'Raising it to /ɪ/.' }, drill: 'bed / bad · pen / pan' },
+  { id: 'ga-ae', ipa: 'æ', key: 'TRAP', col: 'front', rounded: false, len: { it: 'lassa', en: 'lax' }, open3: { it: 'Aperta', en: 'Open' }, tense: { it: 'Lassa', en: 'Lax' },
+    cls: { it: 'aperta · anteriore · non arrotondata · lassa', en: 'open · front · unrounded · lax' },
+    art: { it: 'Molto aperta e avanzata; in GA spesso tesa/allungata davanti a nasali (æ-tensing).', en: 'Very open and forward; in GA often tensed/lengthened before nasals (æ-tensing).' }, err: { it: 'Chiuderla a /ɛ/.', en: 'Closing it to /ɛ/.' }, drill: 'cat / cot · man / men' },
+  { id: 'ga-ah', ipa: 'ɑ', key: 'LOT · PALM', col: 'back', rounded: false, len: { it: 'tesa', en: 'tense' }, open3: { it: 'Aperta', en: 'Open' }, tense: { it: 'Tesa', en: 'Tense' },
+    cls: { it: 'aperta · posteriore · non arrotondata', en: 'open · back · unrounded' },
+    art: { it: 'Lingua bassa e arretrata; in GA LOT e PALM coincidono.', en: 'Tongue low and back; in GA LOT and PALM merge.' }, err: { it: 'Arrotondarla (RP /ɒ/).', en: 'Rounding it (RP /ɒ/).' }, drill: 'cot / caught · hot / hut' },
+  { id: 'ga-aw', ipa: 'ɔ', key: 'THOUGHT', col: 'back', rounded: true, len: { it: 'tesa', en: 'tense' }, open3: { it: 'Semi-aperta', en: 'Mid' }, tense: { it: 'Tesa', en: 'Tense' },
+    cls: { it: 'semi-aperta · posteriore · arrotondata', en: 'mid-open · back · rounded' },
+    art: { it: 'Posteriore arrotondata; per molti parlanti GA si fonde con /ɑ/ (cot–caught merger).', en: 'Back rounded; for many GA speakers merges with /ɑ/ (cot–caught merger).' }, err: { it: '—', en: '—' }, drill: 'caught / cot · dawn / don' },
+  { id: 'ga-uh', ipa: 'ʊ', key: 'FOOT', col: 'back', rounded: true, len: { it: 'lassa', en: 'lax' }, open3: { it: 'Chiusa', en: 'Close' }, tense: { it: 'Lassa', en: 'Lax' },
+    cls: { it: 'quasi-chiusa · posteriore · arrotondata · lassa', en: 'near-close · back · rounded · lax' },
+    art: { it: 'Alta-posteriore rilassata, labbra morbide.', en: 'High-back lax, lips soft.' }, err: { it: 'Allungarla a /u/.', en: 'Lengthening it to /u/.' }, drill: 'full / fool · pull / pool' },
+  { id: 'ga-u', ipa: 'u', key: 'GOOSE', col: 'back', rounded: true, len: { it: 'tesa', en: 'tense' }, open3: { it: 'Chiusa', en: 'Close' }, tense: { it: 'Tesa', en: 'Tense' },
+    cls: { it: 'chiusa · posteriore · arrotondata · tesa', en: 'close · back · rounded · tense' },
+    art: { it: 'Alta posteriore; GA spesso anteriorizza e dittonga [uw].', en: 'High back; GA often fronts and diphthongises [uw].' }, err: { it: 'Accorciarla a /ʊ/.', en: 'Shortening it to /ʊ/.' }, drill: 'pool / pull · Luke / look' },
+  { id: 'ga-strut', ipa: 'ʌ', key: 'STRUT', col: 'central', rounded: false, len: { it: 'lassa', en: 'lax' }, open3: { it: 'Semi-aperta', en: 'Mid' }, tense: { it: 'Lassa', en: 'Lax' },
+    cls: { it: 'semi-aperta · centrale · non arrotondata · lassa', en: 'mid-open · central · unrounded · lax' },
+    art: { it: 'Centrale medio-bassa, rilassata.', en: 'Central mid-low, lax.' }, err: { it: 'Arrotondarla.', en: 'Rounding it.' }, drill: 'cup / cop · luck / lock' },
+  { id: 'ga-schwa', ipa: 'ə', key: 'COMMA (atona)', col: 'central', rounded: false, len: { it: 'lassa', en: 'lax' }, open3: { it: 'Semi-aperta', en: 'Mid' }, tense: { it: 'Lassa', en: 'Lax' },
+    cls: { it: 'media · centrale · non arrotondata · atona', en: 'mid · central · unrounded · unstressed' },
+    art: { it: 'Schwa in sillabe non accentate: la vocale più frequente.', en: 'Schwa in unstressed syllables: the most frequent vowel.' }, err: { it: 'Pronunciarla piena.', en: 'Pronouncing it fully.' }, drill: 'about · sofa · support' },
+];
+
+const GA_RCOL = [
+  { id: 'ga-nurse', ipa: 'ɝ', key: 'NURSE (tonica)', col: 'central', rounded: false, len: { it: 'tesa', en: 'tense' }, open3: { it: 'Semi-aperta', en: 'Mid' }, tense: { it: 'Tesa', en: 'Tense' }, rcol: true,
+    cls: { it: 'vocale rotica · tonica · mid-centrale r-colorata', en: 'rhotic vowel · stressed · mid-central r-coloured' },
+    art: { it: 'Schwa r-colorato ACCENTATO: lingua centrale con retroflessione o bunching simultaneo — il colore /r/ è dentro la vocale, non una /r/ separata.', en: 'STRESSED r-coloured schwa: central tongue with simultaneous retroflexion or bunching — the /r/ colour is within the vowel, not a separate /r/.' },
+    err: { it: 'Separare vocale + /r/ alla maniera RP /ɜː/ + r.', en: 'Separating vowel + /r/ in RP fashion /ɜː/ + r.' }, drill: 'nurse · bird · work · her' },
+  { id: 'ga-letter', ipa: 'ɚ', key: 'lettER (atona)', col: 'central', rounded: false, len: { it: 'lassa', en: 'lax' }, open3: { it: 'Semi-aperta', en: 'Mid' }, tense: { it: 'Lassa', en: 'Lax' }, rcol: true,
+    cls: { it: 'vocale rotica · atona · schwa r-colorato', en: 'rhotic vowel · unstressed · r-coloured schwa' },
+    art: { it: 'Versione NON accentata di /ɝ/: schwa r-colorato breve, tipico delle sillabe finali.', en: 'UNSTRESSED version of /ɝ/: short r-coloured schwa, typical of final syllables.' },
+    err: { it: 'Ridurla a schwa puro /ə/ senza colore rotico.', en: 'Reducing it to pure schwa /ə/ without rhotic colouring.' }, drill: 'butter · teacher · standard · doctor' },
+];
+
+const GA_DIPH = [
+  { id: 'ga-ei', ipa: 'eɪ', key: 'FACE', type: 'closing', from: 'e', to: 'ɪ', cls: { it: 'glide chiudente anteriore', en: 'closing front glide' },
+    art: { it: 'Parti close-mid anteriore, sali verso /ɪ/.', en: 'Start close-mid front, rise towards /ɪ/.' }, err: { it: 'Monottongo /eː/.', en: 'Monophthong /eː/.' }, drill: 'face / fess · day / debt' },
+  { id: 'ga-ou', ipa: 'oʊ', key: 'GOAT', type: 'closing', from: 'o', to: 'ʊ', cls: { it: 'onset posteriore arrotondato → /ʊ/', en: 'back rounded onset → /ʊ/' },
+    art: { it: "Onset più posteriore e chiuso dell'RP /əʊ/; labbra arrotondate fin dall'inizio.", en: "Onset more back and close than RP /əʊ/; lips rounded from the start." }, err: { it: "Usare l'onset centrale RP /əʊ/.", en: 'Using RP central onset /əʊ/.' }, drill: 'go / gaw · boat / bought' },
+  { id: 'ga-ai', ipa: 'aɪ', key: 'PRICE', type: 'closing', from: 'a', to: 'ɪ', cls: { it: 'apertura centrale → /ɪ/', en: 'central opening → /ɪ/' },
+    art: { it: 'Parti aperta centro-anteriore, chiudi verso /ɪ/.', en: 'Start open centre-front, close towards /ɪ/.' }, err: { it: 'Fermarsi a /a/.', en: 'Stopping at /a/.' }, drill: 'price / press · time / Tim' },
+  { id: 'ga-au', ipa: 'aʊ', key: 'MOUTH', type: 'closing', from: 'a', to: 'ʊ', cls: { it: 'apertura → arrotondamento /ʊ/', en: 'opening → /ʊ/ rounding' },
+    art: { it: 'Parti aperta, arrotonda progressivamente verso /ʊ/.', en: 'Start open, round progressively towards /ʊ/.' }, err: { it: '/a/ piatta.', en: 'Flat /a/.' }, drill: 'now / know · loud / lewd' },
+  { id: 'ga-oi', ipa: 'ɔɪ', key: 'CHOICE', type: 'closing', from: 'ɔ', to: 'ɪ', cls: { it: 'posteriore arrotondata → /ɪ/', en: 'back rounded → /ɪ/' },
+    art: { it: 'Parti aperto-medio posteriore arrotondata, avanza e sali a /ɪ/.', en: 'Start open-mid back rounded, advance and rise to /ɪ/.' }, err: { it: 'Eliminare il glide.', en: 'Eliminating the glide.' }, drill: 'boy / bay · coin / cane' },
+];
+
+const RHOTIC = [
+  ['/ɑr/', 'START', 'car · hard · park'],
+  ['/ɔr/', 'NORTH · FORCE', 'for · more · door'],
+  ['/ɪr/', 'NEAR', 'here · beer · clear'],
+  ['/ɛr/', 'SQUARE', 'hair · care · there'],
+  ['/ʊr/', 'CURE', 'tour · pure · sure'],
+];
+
+const CONTRASTS = [
+  ['lot', '/ɒ/', '/ɑ/'],
+  ['go', '/əʊ/', { it: '/oʊ/ — onset più chiuso', en: '/oʊ/ — closer onset' }],
+  ['bath', '/ɑː/', '/æ/'],
+  ['work', '/ɜː/', { it: '/ɝ/ — vocale rotica', en: '/ɝ/ — rhotic vowel' }],
+  ['letter', '/ə/', { it: '/ɚ/ — schwa rotico', en: '/ɚ/ — rhotic schwa' }],
+  ['beer · hair · sure', { it: 'dittonghi centripeti', en: 'centring diphthongs' }, { it: 'finali rotiche con /r/', en: 'rhotic endings with /r/' }],
+];
+
+const QUIZ = [
+  { q: { it: 'RP · Chiusa, posteriore, arrotondata, lunga, tesa?', en: 'RP · Close, back, rounded, long, tense?' }, a: 'uː', opts: ['iː', 'uː', 'ɔː', 'ɑː'] },
+  { q: { it: 'RP · Aperta, anteriore, non arrotondata, lassa?', en: 'RP · Open, front, unrounded, lax?' }, a: 'æ', opts: ['æ', 'e', 'ʌ', 'ɒ'] },
+  { q: { it: 'RP · Media, centrale, non arrotondata, atona?', en: 'RP · Mid, central, unrounded, unstressed?' }, a: 'ə', opts: ['ɜː', 'ʌ', 'ə', 'ɪ'] },
+  { q: { it: 'Tensione: quale coppia è tesa / lassa?', en: 'Tension: which pair is tense / lax?' }, a: 'iː–ɪ', opts: ['iː–ɪ', 'ɪ–iː', 'e–æ', 'ʌ–ɒ'] },
+  { q: { it: 'GA · Vocale rotica TONICA di "nurse"?', en: 'GA · STRESSED rhotic vowel of "nurse"?' }, a: 'ɝ', opts: ['ɝ', 'ɚ', 'ɜː', 'ɔː'] },
+  { q: { it: 'GA · Il dittongo di "goat"?', en: 'GA · The diphthong of "goat"?' }, a: 'oʊ', opts: ['əʊ', 'oʊ', 'ɔː', 'uː'] },
+];
+
+/* ------------------------------ helpers ------------------------------ */

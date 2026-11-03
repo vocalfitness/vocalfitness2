@@ -1,4 +1,5 @@
 import React from 'react';
+import { useT } from '../../lib/lessonI18n';
 
 // Schematic mid-sagittal section (face to the left). Tongue, lips and velum move with place/manner.
 const TONGUE = {
@@ -21,6 +22,7 @@ const NUM = { bilabial: 1, labiodental: 2, dental: 3, alveolar: 4, postalveolar:
 const NUM_OFF = { bilabial: [-6, 2], labiodental: [-1, 9], dental: [4, 8], glottal: [0, 10] };
 
 export const SagittalHead = ({ place, manner, voiced, labels = false, onPick, testid = 'sagittal-head', tongueD, rounded, jaw }) => {
+  const T = useT();
   const tongue = tongueD || TONGUE[TONGUE_FOR[place] || place] || TONGUE.rest;
   const j = jaw == null ? 0 : jaw * 9;
   const nasal = manner === 'nasal';
@@ -31,7 +33,7 @@ export const SagittalHead = ({ place, manner, voiced, labels = false, onPick, te
   const velum = nasal ? 'M96,76 Q110,78 114,88 Q117,98 113,106' : 'M96,76 Q112,74 124,82 Q133,90 136,94';
   const pt = place && PLACE_PT[place];
   return (
-    <svg viewBox="0 0 170 200" className="w-full h-full" data-testid={testid} role="img" aria-label="Sezione sagittale del tratto vocale">
+    <svg viewBox="0 0 170 200" className="w-full h-full" data-testid={testid} role="img" aria-label={T('Sezione sagittale del tratto vocale', 'Sagittal section of the vocal tract')}>
       <defs>
         <radialGradient id="ctGlow"><stop offset="0%" stopColor="#fb923c" stopOpacity="0.95" /><stop offset="100%" stopColor="#fb923c" stopOpacity="0" /></radialGradient>
       </defs>

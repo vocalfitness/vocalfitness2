@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { placeOf, mannerOf } from './data';
+import { useT, useL } from '../../lib/lessonI18n';
 
 export const STYLES = `@import url('https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;700;900&display=swap');.ipa{font-family:'Noto Sans','Doulos SIL','Charis SIL','Gentium Plus','DejaVu Sans',sans-serif}
 .vt-reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.2,1)}.vt-reveal.vt-in{opacity:1;transform:none}
@@ -48,6 +49,8 @@ export const toneOf = (c) => (c.sonorant ? 'lime' : c.voice ? 'orange' : 'cyan')
 export const chipCls = { lime: 'bg-lime-500/15 text-lime-300', orange: 'bg-orange-500/15 text-orange-300', cyan: 'bg-cyan-500/15 text-cyan-200' };
 
 export const ConsonantCard = ({ c, open, onToggle }) => {
+  const T = useT();
+  const L = useL();
   const tone = toneOf(c);
   return (
     <div id={`ct-${c.id}`} data-testid={`consonant-card-${c.id}`}
@@ -56,7 +59,7 @@ export const ConsonantCard = ({ c, open, onToggle }) => {
         <span className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-xl text-2xl font-black ${chipCls[tone]}`}>{c.ipa}</span>
         <span className="min-w-0 flex-1">
           <span className="block text-base font-bold text-white">{c.key}</span>
-          <span className="block truncate text-xs uppercase tracking-wider text-slate-400">{placeOf(c.place).label} · {mannerOf(c.manner).label} · {c.voice ? 'sonora' : 'sorda'}</span>
+          <span className="block truncate text-xs uppercase tracking-wider text-slate-400">{L(placeOf(c.place).label)} · {L(mannerOf(c.manner).label)} · {c.voice ? T('sonora', 'voiced') : T('sorda', 'voiceless')}</span>
         </span>
         <ChevronDown size={18} className={`shrink-0 text-slate-400 transition-transform duration-300 ${open ? 'rotate-180 text-orange-300' : ''}`} />
       </button>
@@ -64,21 +67,21 @@ export const ConsonantCard = ({ c, open, onToggle }) => {
         <div className="overflow-hidden">
           <div className="space-y-4 px-5 pb-5 pt-1">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <Badge label="Luogo" value={placeOf(c.place).label} />
-              <Badge label="Modo" value={mannerOf(c.manner).label} />
-              <Badge label="Sonorità" value={c.voice ? 'Sonora' : 'Sorda'} tone={c.voice ? 'orange' : 'cyan'} />
-              <Badge label="Classe" value={c.sonorant ? 'Sonorante' : c.fortis ? 'Ostruente · fortis' : 'Ostruente · lenis'} tone={c.sonorant ? 'lime' : 'cyan'} />
+              <Badge label={T('Luogo', 'Place')} value={L(placeOf(c.place).label)} />
+              <Badge label={T('Modo', 'Manner')} value={L(mannerOf(c.manner).label)} />
+              <Badge label={T('Sonorità', 'Voicing')} value={c.voice ? T('Sonora', 'Voiced') : T('Sorda', 'Voiceless')} tone={c.voice ? 'orange' : 'cyan'} />
+              <Badge label={T('Classe', 'Class')} value={c.sonorant ? T('Sonorante', 'Sonorant') : c.fortis ? T('Ostruente · fortis', 'Obstruent · fortis') : T('Ostruente · lenis', 'Obstruent · lenis')} tone={c.sonorant ? 'lime' : 'cyan'} />
             </div>
             <div>
-              <div className="text-[10px] font-bold uppercase tracking-widest text-cyan-300/70">Articolazione</div>
-              <p className="mt-1 text-sm leading-relaxed text-slate-200">{c.art}</p>
+              <div className="text-[10px] font-bold uppercase tracking-widest text-cyan-300/70">{T('Articolazione', 'Articulation')}</div>
+              <p className="mt-1 text-sm leading-relaxed text-slate-200">{L(c.art)}</p>
             </div>
             <div>
-              <div className="text-[10px] font-bold uppercase tracking-widest text-orange-300/80">Errore comune</div>
-              <p className="mt-1 text-sm leading-relaxed text-slate-300">{c.err}</p>
+              <div className="text-[10px] font-bold uppercase tracking-widest text-orange-300/80">{T('Errore comune', 'Common error')}</div>
+              <p className="mt-1 text-sm leading-relaxed text-slate-300">{L(c.err)}</p>
             </div>
             <div className="rounded-xl border border-cyan-500/20 bg-slate-950/50 px-4 py-3">
-              <div className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Drill · coppie minime</div>
+              <div className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{T('Drill · coppie minime', 'Drill · minimal pairs')}</div>
               <p className="mt-1 font-mono text-base text-cyan-100">{c.drill}</p>
             </div>
           </div>

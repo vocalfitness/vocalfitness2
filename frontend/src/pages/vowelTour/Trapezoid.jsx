@@ -1,4 +1,5 @@
 import React from 'react';
+import { useT, useL } from '../../lib/lessonI18n';
 
 const QUAD = 'M12,8 L88,8 L74,92 L26,92 Z';
 // POS (0-100 square) → inside the trapezoid.
@@ -7,6 +8,7 @@ const OFF = { 'ə': [0, 8], 'ɚ': [0, 8], 'ɒ': [5.5, 1.5], 'ɑː': [-5.5, 1.5],
 
 // Interactive IPA trapezoid: RP (cyan/orange) and GA (lime) points, selected glow and diphthong glide.
 export const Trapezoid = ({ points: raw, sel, glide: g, onPick, replayKey, tid = 'vowel-trapezoid', ptPrefix = 'trap-pt', gaBelow }) => {
+  const T = useT();
   const points = raw.map((p) => { const [x, y] = M([p.x, p.y]); return { ...p, x, y }; });
   const glide = g && { from: M(g.from), to: M(g.to) };
   const rpIpa = new Set(points.filter((p) => !p.ga).map((p) => p.ipa));
@@ -15,8 +17,8 @@ export const Trapezoid = ({ points: raw, sel, glide: g, onPick, replayKey, tid =
     <path d={QUAD} fill="rgba(34,211,238,0.04)" stroke="rgba(34,211,238,0.3)" strokeWidth="0.6" />
     {[8, 36, 64, 92].map((y) => <line key={y} x1={12 + (y - 8) * (14 / 84)} y1={y} x2={88 - (y - 8) * (14 / 84)} y2={y} stroke="rgba(148,163,184,0.12)" strokeWidth="0.3" />)}
     <line x1="50" y1="8" x2="50" y2="92" stroke="rgba(148,163,184,0.12)" strokeWidth="0.3" />
-    {['Chiuse', 'Semi-chiuse', 'Semi-aperte', 'Aperte'].map((t, i) => <text key={t} textAnchor="end" x={11 + i * 28 * (14 / 84)} y={9 + i * 28} fontSize="2.8" fill="#64748b">{t}</text>)}
-    {['Anteriori', 'Centrali', 'Posteriori'].map((t, i) => <text key={t} x={18 + i * 32} y="-2" fontSize="2.8" fill="#64748b" textAnchor="middle">{t}</text>)}
+    {[T('Chiuse', 'Close'), T('Semi-chiuse', 'Close-mid'), T('Semi-aperte', 'Open-mid'), T('Aperte', 'Open')].map((t, i) => <text key={i} textAnchor="end" x={11 + i * 28 * (14 / 84)} y={9 + i * 28} fontSize="2.8" fill="#64748b">{t}</text>)}
+    {[T('Anteriori', 'Front'), T('Centrali', 'Central'), T('Posteriori', 'Back')].map((t, i) => <text key={i} x={18 + i * 32} y="-2" fontSize="2.8" fill="#64748b" textAnchor="middle">{t}</text>)}
     {glide && (
       <g key={replayKey}>
         <line x1={glide.from[0]} y1={glide.from[1]} x2={glide.to[0]} y2={glide.to[1]} stroke="rgba(251,146,60,0.6)" strokeWidth="0.9" strokeDasharray="2 2" />

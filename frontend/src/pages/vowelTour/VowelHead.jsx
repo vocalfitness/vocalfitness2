@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { SagittalHead } from '../consonantTour/SagittalHead';
+import { useT } from '../../lib/lessonI18n';
 
 // Tongue body from a vowel position: x = backness (0 front → 100 back), y = openness (0 close → 100 open).
 export const tongueFor = ([x, y]) => {
@@ -23,9 +24,12 @@ export const VowelHead = ({ pos, to, rounded, toRounded, replayKey = 0, voiced =
 };
 
 // Lips seen from the front: spread vs rounded.
-export const LipsFront = ({ rounded }) => (
-  <svg viewBox="0 0 80 50" className="w-full h-full" data-testid={`lips-${rounded ? 'rounded' : 'spread'}`} role="img" aria-label={rounded ? 'labbra arrotondate' : 'labbra distese'}>
-    <ellipse cx="40" cy="25" rx={rounded ? 13 : 30} ry={rounded ? 12 : 7} fill="#7f1d1d" stroke="#fda4af" strokeWidth="5" style={{ transition: 'rx .5s ease, ry .5s ease' }} />
-    <ellipse cx="40" cy="25" rx={rounded ? 6 : 24} ry={rounded ? 6 : 2.5} fill="#0f172a" style={{ transition: 'rx .5s ease, ry .5s ease' }} />
-  </svg>
-);
+export const LipsFront = ({ rounded }) => {
+  const T = useT();
+  return (
+    <svg viewBox="0 0 80 50" className="w-full h-full" data-testid={`lips-${rounded ? 'rounded' : 'spread'}`} role="img" aria-label={rounded ? T('labbra arrotondate', 'rounded lips') : T('labbra distese', 'spread lips')}>
+      <ellipse cx="40" cy="25" rx={rounded ? 13 : 30} ry={rounded ? 12 : 7} fill="#7f1d1d" stroke="#fda4af" strokeWidth="5" style={{ transition: 'rx .5s ease, ry .5s ease' }} />
+      <ellipse cx="40" cy="25" rx={rounded ? 6 : 24} ry={rounded ? 6 : 2.5} fill="#0f172a" style={{ transition: 'rx .5s ease, ry .5s ease' }} />
+    </svg>
+  );
+};
