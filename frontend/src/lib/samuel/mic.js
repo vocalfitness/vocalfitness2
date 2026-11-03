@@ -7,10 +7,32 @@ const resample = async (data, sr, to = 44100) => {
   return (await off.startRendering()).getChannelData(0).slice();
 };
 
-export const startMic = async ({ vad = true, onLevel, onUtterance, onSpeech, maxSec = 10 }) => {
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+// The mic stream stays warm between uses (instant Record/Stop) and is released after a short idle time.
+const IDLE_MS = 20000, DEV_KEY = 'vf_mic_device';
+let held = null, idleT = 0;
+export const getMicDevice = () => localStorage.getItem(DEV_KEY) || '';
+export const releaseMic = () => {
+  clearTimeout(idleT);
+  if (!held) return;
+  held.stream.getTracks().forEach((t) => t.stop()); held.ctx.close().catch(() => {}); held = null;
+};
+export const setMicDevice = (id) => { localStorage.setItem(DEV_KEY, id); releaseMic(); };
+export const listMics = async () => (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput' && d.deviceId);
+export const activeMicLabel = () => held?.stream.getAudioTracks()[0]?.label || '';
+
+const acquire = async () => {
+  clearTimeout(idleT);
+  if (held && held.stream.active) { if (held.ctx.state !== 'running') await held.ctx.resume(); return held; }
+  releaseMic();
+  const id = getMicDevice();
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { ...(id ? { deviceId: { ideal: id } } : {}), echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
   const ctx = new AudioContext();
-  const src = ctx.createMediaStreamSource(stream);
+  held = { stream, ctx, src: ctx.createMediaStreamSource(stream) };
+  return held;
+};
+
+export const startMic = async ({ vad = true, onLevel, onUtterance, onSpeech, maxSec = 10 }) => {
+  const { ctx, src } = await acquire();
   const proc = ctx.createScriptProcessor(2048, 1, 1);
   const sr = ctx.sampleRate, pre = Math.round(0.25 * sr);
   let ring = [], ringLen = 0, chunks = [], len = 0, speaking = false, quiet = 0, loud = 0, paused = false;
@@ -38,10 +60,21 @@ export const startMic = async ({ vad = true, onLevel, onUtterance, onSpeech, max
     if (quiet > 0.7 * sr || len > maxSec * sr) { onSpeech?.(false); flush(); }
   };
   src.connect(proc); proc.connect(ctx.destination);
+  let stopped = false;
   return {
     pause: (p) => { paused = p; if (p) { chunks = []; len = 0; speaking = false; } },
-    finish: async () => { if (!vad) await flush(); },
-    stop: () => { proc.disconnect(); src.disconnect(); stream.getTracks().forEach((t) => t.stop()); ctx.close(); },
+    // Grab the recorded audio and detach immediately; resampling happens after.
+    take: () => {
+      const out = new Float32Array(len); let o = 0; chunks.forEach((c) => { out.set(c, o); o += c.length; });
+      chunks = []; len = 0; paused = true;
+      return out.length > 0.25 * sr ? resample(out, sr) : Promise.resolve(null);
+    },
+    stop: () => {
+      if (stopped) return; stopped = true;
+      proc.onaudioprocess = null; proc.disconnect();
+      try { src.disconnect(proc); } catch { /* already detached */ }
+      idleT = setTimeout(releaseMic, IDLE_MS);
+    },
   };
 };
 

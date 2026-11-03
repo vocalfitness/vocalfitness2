@@ -1,6 +1,6 @@
 // Offline acoustic analysis of a clip: spectrogram columns + F1/F2 per control frame, and DTW comparison.
 import { formantsOf } from '../vocalTract/voiceTracker';
-import { SAMPLE_RATE } from './model';
+import { SAMPLE_RATE } from './samuelCore';
 
 const SPF = 512;
 

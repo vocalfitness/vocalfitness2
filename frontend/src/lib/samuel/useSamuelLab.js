@@ -3,7 +3,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { createEngine } from './engine';
 import { imitate, decodeTo44k, loadModel } from './model';
-import { analyzeClip } from './analysis';
 import { alignPhones, alignedToResponse, phonesToResponse } from './phonetic';
 import { wavBlob } from './mic';
 
@@ -83,8 +82,8 @@ export function useSamuelLab({ dialect }) {
       let clip = { id, kind, label, text, created: new Date(), url: url || null };
       if (wav) {
         setStatus('Samuel sta ascoltando…');
-        const samuel = await imitate(wav);
-        clip = { ...clip, wav, samuel, analysis: analyzeClip(wav), url: url || URL.createObjectURL(wavBlob(wav)) };
+        const { samuel, analysis } = await imitate(wav);
+        clip = { ...clip, wav, samuel, analysis, url: url || URL.createObjectURL(wavBlob(wav)) };
       } else clip = { ...clip, vf };
       setClips((cs) => [...cs.slice(-29), clip]);
       setCurrentId(id); setFrac(0); setStatus('');

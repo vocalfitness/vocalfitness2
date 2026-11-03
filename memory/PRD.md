@@ -2931,3 +2931,4 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - Crackling audio: worklet Pink Trombone ottimizzato (niente allocazioni per campione), AudioContext latencyHint playback, limiter anti-clipping prima dell'uscita.
 - Nav lezione: link "Valutazione gratuita" quando l'offerta è attiva; "Compito" solo se iscritto; padding mobile HomeworkPanel.
 - Email lezioni: escape HTML già presente (verificato).
+- Lab Samuel: inferenza ONNX + analisi spettrale spostate in Web Worker (samuel.worker.js / samuelCore.js); microfono riusato (warm 20s) con selettore dispositivo + avviso cuffie Bluetooth; pulsanti Registra/Stop immediati.

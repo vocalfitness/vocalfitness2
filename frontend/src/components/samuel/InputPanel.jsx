@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Mic, Square, Circle, Type, Music2 } from 'lucide-react';
-import { startMic } from '../../lib/samuel/mic';
+import { startMic, releaseMic, listMics, getMicDevice, setMicDevice, activeMicLabel } from '../../lib/samuel/mic';
 import { CompareBox } from './CompareBox';
 
 const TTS_EXAMPLES = [
@@ -14,50 +14,83 @@ const TTS_EXAMPLES = [
 const box = 'rounded-2xl border border-cyan-500/20 bg-slate-900/60 p-4 space-y-3';
 const head = 'text-[10px] uppercase tracking-[0.2em] text-cyan-400/80 font-bold';
 
+const BT = /airpods|bluetooth|headset|hands-?free|buds|beats|bose|sony wh|jabra/i;
+
+const MicPicker = ({ mics, device, onPick, label }) => {
+  const bt = BT.test(label);
+  return (
+    <div className="space-y-1.5">
+      {mics.length > 1 && (
+        <select value={device} onChange={(e) => onPick(e.target.value)} data-testid="mic-device-select"
+          className="w-full rounded-lg bg-slate-950 border border-cyan-500/30 text-cyan-100 text-xs px-2 py-1.5 focus:outline-none focus:border-amber-400">
+          <option value="">Microfono predefinito</option>
+          {mics.map((m, i) => <option key={m.deviceId} value={m.deviceId}>{m.label || `Microfono ${i + 1}`}</option>)}
+        </select>
+      )}
+      {bt && (
+        <p className="text-[11px] leading-snug text-amber-300 bg-amber-400/10 border border-amber-400/30 rounded-lg px-2.5 py-1.5" data-testid="mic-bt-warning">
+          Stai usando il microfono delle cuffie Bluetooth: mentre è acceso le cuffie passano in modalità “telefonata” e l’audio gracchia. Scegli il microfono del computer qui sopra e continua ad ascoltare in cuffia.
+        </p>
+      )}
+    </div>
+  );
+};
+
 const MicBox = ({ lab }) => {
   const [live, setLive] = useState(false);
   const [rec, setRec] = useState(false);
+  const [opening, setOpening] = useState(false);
   const [level, setLevel] = useState(0);
   const [speech, setSpeech] = useState(false);
+  const [mics, setMics] = useState([]);
+  const [device, setDevice] = useState(getMicDevice);
+  const [label, setLabel] = useState('');
   const micRef = useRef(null);
   const busy = useRef(false);
-  useEffect(() => () => micRef.current?.stop(), []);
+  const refreshMics = () => { listMics().then(setMics).catch(() => {}); setLabel(activeMicLabel()); };
+  useEffect(() => {
+    refreshMics();
+    navigator.mediaDevices?.addEventListener?.('devicechange', refreshMics);
+    return () => { navigator.mediaDevices?.removeEventListener?.('devicechange', refreshMics); micRef.current?.stop(); releaseMic(); };
+  }, []);
   useEffect(() => { micRef.current?.pause(!!lab.playing || !!lab.status); }, [lab.playing, lab.status]);
 
-  const stop = () => { micRef.current?.stop(); micRef.current = null; setLive(false); setRec(false); setLevel(0); };
+  const stop = () => { micRef.current?.stop(); micRef.current = null; setLive(false); setRec(false); setLevel(0); setSpeech(false); };
   const onUtt = async (wav) => {
     if (busy.current) return;
     busy.current = true;
     await lab.addClip({ wav, kind: 'mic', label: 'Microfono' });
     busy.current = false;
   };
-  const toggleLive = async () => {
-    if (live) return stop();
-    try {
-      lab.eng.resume();
-      micRef.current = await startMic({ vad: true, onLevel: setLevel, onSpeech: setSpeech, onUtterance: onUtt });
-      setLive(true);
-    } catch { lab.setError('Microfono non disponibile: controlla i permessi del browser'); }
+  const open = async (opts, set) => {
+    set(true); setOpening(true); lab.eng.resume();
+    try { micRef.current = await startMic({ onLevel: setLevel, ...opts }); refreshMics(); }
+    catch { set(false); lab.setError('Microfono non disponibile: controlla i permessi del browser'); }
+    finally { setOpening(false); }
   };
-  const toggleRec = async () => {
-    if (rec) { const m = micRef.current; setRec(false); await m.finish(); m.stop(); micRef.current = null; setLevel(0); return; }
-    try { lab.eng.resume(); micRef.current = await startMic({ vad: false, onLevel: setLevel, onUtterance: onUtt }); setRec(true); }
-    catch { lab.setError('Microfono non disponibile: controlla i permessi del browser'); }
+  const toggleLive = () => (live ? stop() : open({ vad: true, onSpeech: setSpeech, onUtterance: onUtt }, setLive));
+  const toggleRec = () => {
+    if (!rec) return open({ vad: false }, setRec);
+    const m = micRef.current; if (!m) return stop();
+    const wavP = m.take(); stop();
+    wavP.then((wav) => wav && onUtt(wav));
   };
+  const pick = (id) => { stop(); setMicDevice(id); setDevice(id); setLabel(''); };
   return (
     <div className="space-y-2">
       <p className={head}>Microfono</p>
       <div className="flex gap-2">
-        <button onClick={toggleLive} disabled={rec} data-testid="mic-live-toggle" className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold transition-colors disabled:opacity-40 ${live ? 'bg-rose-500 text-white' : 'bg-cyan-500 text-slate-950 hover:bg-cyan-400'}`}>
-          {live ? <Square className="w-4 h-4" /> : <Mic className="w-4 h-4" />} {live ? 'Spegni' : 'Parla, Samuel ripete'}
+        <button onClick={toggleLive} disabled={rec || opening} data-testid="mic-live-toggle" className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold transition-colors disabled:opacity-40 ${live ? 'bg-rose-500 text-white' : 'bg-cyan-500 text-slate-950 hover:bg-cyan-400'}`}>
+          {live ? <Square className="w-4 h-4" /> : <Mic className="w-4 h-4" />} {live ? (opening ? 'Apro il microfono…' : 'Spegni') : 'Parla, Samuel ripete'}
         </button>
-        <button onClick={toggleRec} disabled={live} data-testid="mic-record-toggle" className={`px-4 flex items-center gap-2 rounded-xl text-sm font-bold disabled:opacity-40 ${rec ? 'bg-rose-500 text-white' : 'bg-slate-800 text-cyan-100'}`}>
-          <Circle className={`w-3.5 h-3.5 ${rec ? 'fill-white' : 'fill-rose-500 text-rose-500'}`} /> {rec ? 'Stop' : 'Registra'}
+        <button onClick={toggleRec} disabled={live || opening} data-testid="mic-record-toggle" className={`px-4 flex items-center gap-2 rounded-xl text-sm font-bold disabled:opacity-40 ${rec ? 'bg-rose-500 text-white' : 'bg-slate-800 text-cyan-100'}`}>
+          <Circle className={`w-3.5 h-3.5 ${rec ? 'fill-white animate-pulse' : 'fill-rose-500 text-rose-500'}`} /> {rec ? 'Stop' : 'Registra'}
         </button>
       </div>
       <div className="h-1.5 rounded-full bg-slate-800 overflow-hidden" data-testid="mic-level">
         <div className={`h-full transition-[width] duration-75 ${speech ? 'bg-amber-400' : 'bg-cyan-400'}`} style={{ width: `${Math.min(100, level * 900)}%` }} />
       </div>
+      <MicPicker mics={mics} device={device} onPick={pick} label={label} />
       <p className="text-[10px] text-slate-500">L’audio resta nel tuo browser: viene inviato solo per la trascrizione IPA.</p>
     </div>
   );
