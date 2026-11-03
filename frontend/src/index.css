@@ -93,3 +93,8 @@ code {
 pink-trombone #buttonsUI {
   display: none !important;
 }
+
+@keyframes vfEq { from { transform: scaleY(0.35); } to { transform: scaleY(1); } }
+@keyframes vfPulse { 0% { transform: scale(0.9); opacity: 0.9; } 100% { transform: scale(1.15); opacity: 0; } }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }

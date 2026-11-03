@@ -87,3 +87,9 @@ export const jsonLdDescription = {
   en: `Professor of English Articulatory Phonetics at Università eCampus, scientific collaborator at the LFSAG Phonetics Laboratory of the University of Turin. Certified coach in biomechanics and body conditioning (University of Tampa, Florida, USA). Founder of the Vocal Fitness method.`,
   it: `Professore universitario di Fonetica Articolatoria Inglese all'Università eCampus, collaboratore scientifico presso il Laboratorio di Fonetica LFSAG dell'Università di Torino. Certified coach in biomeccanica e condizionamento corporeo (Università di Tampa, Florida, USA). Fondatore del metodo Vocal Fitness.`,
 };
+
+// ---- Media (portrait + teaching video used across pages) ----
+export const professorMedia = {
+  portrait: 'https://customer-assets.emergentagent.com/job_b88ed235-bbf3-4b4c-aad3-890dc884bc01/artifacts/rnb654p3_35.2-invideo-nanobanana_2.png',
+  video: 'https://customer-assets.emergentagent.com/job_b88ed235-bbf3-4b4c-aad3-890dc884bc01/artifacts/2og0t2il_45.2-invideo-seedance_2_0.mp4',
+};

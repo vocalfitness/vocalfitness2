@@ -6,7 +6,8 @@ import {
   Loader2, Home, User, FolderOpen, ChevronRight,
   Play, Download, ExternalLink, Settings, KeyRound,
   Folder, ArrowLeft, X, Volume2, Bell, Send, ClipboardList,
-  Check, MessageCircle
+  Check, MessageCircle,
+  GraduationCap,
 } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { useAuth } from '../context/AuthContext';
@@ -401,6 +402,10 @@ const MembersAreaPage = () => {
               </Button>
             )}
             
+            <Button onClick={() => navigate('/sound-of-authority')} variant="outline" className="border-blue-400/50 text-blue-300 hover:bg-blue-500/20" data-testid="members-lectures-button">
+              <GraduationCap className="w-4 h-4 sm:mr-2" /> <span className="hidden sm:inline">Lectures</span>
+            </Button>
+
             <Button onClick={openMessages} variant="outline" className="border-emerald-400/50 text-emerald-400 hover:bg-emerald-500/20 relative" data-testid="messages-button">
               <MessageCircle className="w-4 h-4" />
               {unreadCount > 0 && (

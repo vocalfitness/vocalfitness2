@@ -1915,6 +1915,7 @@ from routers.chat_alice import build_chat_alice_router
 from routers.auth import build_auth_router
 from routers.canonical_phonemes import build_canonical_phonemes_router
 from routers.vocal_lab import build_vocal_lab_router
+from routers.lectures import build_lectures_router
 from routers.phoneme_recordings import build_phoneme_recordings_router
 from routers.phoneme_formants import build_phoneme_formants_router, ensure_formant_references
 from routers.level_test import build_level_test_router
@@ -1938,6 +1939,7 @@ api_router.include_router(build_chat_alice_router(db))
 api_router.include_router(build_auth_router(db, get_current_user, get_admin_user, UserResponse, NewsletterResponse))
 api_router.include_router(build_canonical_phonemes_router(db))
 api_router.include_router(build_vocal_lab_router(db))
+api_router.include_router(build_lectures_router(get_current_user))
 
 app.include_router(api_router)
 

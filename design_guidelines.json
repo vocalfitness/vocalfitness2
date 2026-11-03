@@ -1,0 +1,202 @@
+{
+  "project_name": "VocalFitness - The Sound of Authority Event Page",
+  "app_type": "event_landing_page_authenticated",
+  "route_path": "/sound-of-authority",
+  "file_type": "javascript_react",
+  "file_extension": ".jsx",
+  "brand_identity": {
+    "name": "VocalFitness",
+    "event_title": "The Sound of Authority",
+    "event_subtitle_en": "Accent, prosody and vocal branding in public and corporate communication",
+    "event_subtitle_it": "Come la voce costruisce autorevolezza nella comunicazione pubblica e d'impresa",
+    "speaker": "Professor Steve Dapper",
+    "date_time": "4 Nov 2026, 15:00–16:30",
+    "venue": "Aula 7 TM Padiglione Morselli, Varese",
+    "organization": "CLA Insubria × LM STEC, DiSUIT",
+    "credits": "0.5 punti evento per studenti SCOM / STEC",
+    "seats_status": "Posti limitati (Limited Seats)"
+  },
+  "typography": {
+    "font_family_heading": "Plus Jakarta Sans, sans-serif",
+    "font_family_body": "Inter, sans-serif",
+    "font_family_mono": "JetBrains Mono, monospace",
+    "heading_h1": "text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-none text-slate-900 dark:text-white",
+    "heading_h2": "text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white",
+    "heading_h3": "text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100",
+    "heading_h4": "text-lg sm:text-xl font-semibold text-slate-800 dark:text-slate-200",
+    "body_lead": "text-lg sm:text-xl text-slate-600 dark:text-slate-300 leading-relaxed font-medium",
+    "body_text": "text-base text-slate-600 dark:text-slate-300 leading-relaxed",
+    "caption_label": "text-xs uppercase tracking-widest font-bold text-blue-600 dark:text-blue-400 font-mono"
+  },
+  "colors": {
+    "primary": {
+      "blue_600": "#2563eb",
+      "blue_700": "#1d4ed8",
+      "blue_500": "#3b82f6",
+      "blue_900": "#1e3a8a",
+      "gradient_hero_cta": "bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white shadow-lg shadow-blue-500/25",
+      "gradient_logo": "bg-gradient-to-r from-blue-700 via-blue-600 to-blue-500"
+    },
+    "accents": {
+      "cyan_500": "#06b6d4",
+      "indigo_600": "#4f46e5",
+      "amber_500": "#f59e0b",
+      "emerald_500": "#10b981",
+      "rose_500": "#f43f5e"
+    },
+    "neutrals": {
+      "bg_light": "bg-slate-50",
+      "card_light": "bg-white border-slate-200/80 shadow-sm",
+      "bg_dark": "bg-slate-950",
+      "card_dark": "bg-slate-900/90 border-slate-800 shadow-xl"
+    },
+    "surface_overlays": {
+      "header_glass_light": "bg-white/90 backdrop-blur-md border-b border-slate-200/80",
+      "header_glass_dark": "bg-slate-950/90 backdrop-blur-md border-b border-slate-800",
+      "modal_overlay": "bg-slate-950/60 backdrop-blur-sm",
+      "hero_gradient_scrim": "bg-gradient-to-b from-slate-950/40 via-slate-900/20 to-transparent"
+    }
+  },
+  "layout_and_sections": [
+    {
+      "id": "navbar_integration",
+      "name": "Navigation Bar & Lectures Menu Item",
+      "components": "Navbar.jsx integration",
+      "key_elements": "Add 'Lectures' menu item pointing to /sound-of-authority, visible ONLY for authenticated users. Include bilingual language selector button (IT / EN toggle) in header/navbar with active state highlight."
+    },
+    {
+      "id": "hero_section",
+      "name": "Hero Section - Full Impact Header",
+      "key_elements": "Event badge 'CLA Insubria × LM STEC, DiSUIT', main H1 'The Sound of Authority', H2 subtitle in bilingual IT/EN, Italian summary 'Come la voce costruisce autorevolezza nella comunicazione pubblica e d'impresa', date block (4 Nov 2026 15:00-16:30), location badge 'Aula 7 TM Padiglione Morselli Varese', CFD credit badge '0.5 punti evento SCOM/STEC', badge 'Posti limitati (Limited Seats)', quick anchor links to Agenda, Case Studies & Resources."
+    },
+    {
+      "id": "promise_section",
+      "name": "The Core Promise",
+      "key_elements": "Highlight card with quote icon: 'Hear, name and reproduce the features that make a public voice sound authoritative, with your own voice'. Audio waveform graphic decoration."
+    },
+    {
+      "id": "stat_block_mcaleer",
+      "name": "Why Voice: One Word Is Enough (McAleer 2014 Stat Block)",
+      "key_elements": "Big callout stat: '500 ms' - timeframe for personality & authority judgement from a single word 'Hello' (McAleer et al., 2014 PLOS ONE). 604 listener ratings data visualization grid (Dominance, Trustworthiness, Warmth, Competence)."
+    },
+    {
+      "id": "framework_3layers",
+      "name": "The Acoustic Framework (3 Layers)",
+      "key_elements": "Interactive 3-tab or 3-card architecture: 1. Segments (Vowel formant ratios, consonant precision), 2. Prosody (Pitch range, tempo, pauses, intonation contours), 3. Voice Quality (Creaky voice, breathiness, resonance, vocal fry). Eckert Indexical Field diagram showing stance, persona, and socio-economic indexicality."
+    },
+    {
+      "id": "agenda_timeline",
+      "name": "Agenda Timeline (15:00–16:27)",
+      "key_elements": "Vertical structured timeline with 7 key timeblocks: 15:00 Intro & McAleer experiment, 15:10 Vocal Fitness 3-layer model, 15:25 Case 1 Donald Trump, 15:40 Case 2 Queen Elizabeth II, 15:55 Case 3 Pitch & Boardroom, 16:10 Vocal Fitness Toolkit & Exercises, 16:25 Q&A & Wrap-up."
+    },
+    {
+      "id": "toolkit_section",
+      "name": "Phonetic & Prosodic Toolkit",
+      "key_elements": "1. 7 Key IPA Symbols table for authoritative accents (/æ/, /ɑː/, /ɔː/, /ɜː/, /ə/, /iː/, /uː/). 2. Lexical Sets comparison matrix (GA General American, Conservative RP, SSBE Standard Southern British English). 3. 4 Prosodic Cues breakdown (Pitch declination, speech rate 140-160 wpm, silent pause placement, vocal tract elongation)."
+    },
+    {
+      "id": "case_1_trump",
+      "name": "Case Study 1: Donald Trump - Rhetorical Cadence & Rhoticity",
+      "key_elements": "Features breakdown table (hyper-articulated plosives, low pitch onset, repetitive cadence). Labov's NYC Department Store Rhoticity Study (Saks Fifth Ave vs Macy's vs Klein). Interactive comparison activity: Trump speech pattern vs Barack Obama cadence with audio waveform clips/controls."
+    },
+    {
+      "id": "case_2_queen",
+      "name": "Case Study 2: Queen Elizabeth II - Accent Shift Over 6 Decades",
+      "key_elements": "Nature 2000 Study (Harrington et al.) analysis. Comparative table: Conservative RP (1950s) vs SSBE (2010s) vowel shift (/æ/ lowering toward [a]). Interactive timeline 1952→2019 showing lowering of F1/F2 formants. Lesson quote card on vocal adaptability."
+    },
+    {
+      "id": "case_3_pitch",
+      "name": "Case Study 3: Pitch & The Boardroom - Authority vs Authenticity",
+      "key_elements": "3 Evidence Columns: Biological dominance vs Acoustic perception vs Corporate leadership studies. The 'Theranos Caveat' (Elizabeth Holmes forced vocal pitch lowering analysis). 3 Executive Prosodic Moves (The Downward Inflection, The Power Pause, The Resonant Anchor)."
+    },
+    {
+      "id": "vocal_fitness_section",
+      "name": "Vocal Fitness Integration",
+      "key_elements": "Big numbers comparison: '7 Italian Vowels vs 20 English Vowels' visual chart. VocalFitness Phonetic Lab live demo widget/teaser link. Interactive Level Test snippet for LAW / BIRD / TRAP lexical sets with audio preview."
+    },
+    {
+      "id": "ear_training_activity",
+      "name": "Interactive Ear-Training Activity",
+      "key_elements": "Self-assessment audio quiz widget. Listen to 3 vocal clips and identify authoritative prosodic markers (pitch drop, creak, pause duration)."
+    },
+    {
+      "id": "lab_4_exercises",
+      "name": "Vocal Lab: 4 Exercises for Students",
+      "key_elements": "4 actionable cards: 1. Diaphragmatic Anchoring, 2. Pitch Range Lower Boundary Drop, 3. Articulatory Precision Drills, 4. Strategic Pause Placement."
+    },
+    {
+      "id": "takehome_assignment",
+      "name": "Take-Home Assignment (5 Steps)",
+      "key_elements": "5-step actionable workflow card sequence: Step 1 Record 30s executive statement, Step 2 Measure pitch in Praat, Step 3 Count pause durations, Step 4 Adjust vowel formants, Step 5 Re-record and evaluate."
+    },
+    {
+      "id": "takeaways_3",
+      "name": "3 Key Takeaways",
+      "key_elements": "1. Voice is trainable muscle memory, 2. Prosody conveys 80% of authority before word content is processed, 3. Strategic vocal flexibility beats rigid accent imitation."
+    },
+    {
+      "id": "speaker_bio",
+      "name": "Speaker Bio - Professor Steve Dapper",
+      "key_elements": "Professional headshot portrait of Prof. Steve Dapper, credentials, experience in socio-phonetics and vocal branding, embedded introductory video player."
+    },
+    {
+      "id": "resources_bibliography",
+      "name": "Resources, Tools & 21 Academic References",
+      "key_elements": "Filterable/searchable bibliography tabs (Academic Papers vs Media & Case Studies). 21 full cited references with DOI links, PDF downloads, external citations. Software tools showcase: Praat, Parselmouth, Pink Trombone, VocalFitness Phonetic Lab, Level Test, Vowel Lesson link (/lezioni/vocali-rp-us), FOOT card. Links to vocalfitness.org & Instagram @dappersclass."
+    },
+    {
+      "id": "thanks_closing",
+      "name": "Acknowledgments & Closing Remarks",
+      "key_elements": "Official thanks to CLA Insubria, DiSUIT, LM STEC faculty, event organizers, and student participants. Date reminder (4 Nov 2026)."
+    }
+  ],
+  "motion_and_animations": {
+    "scroll_behavior": "smooth",
+    "framer_motion_defaults": {
+      "initial": { "opacity": 0, "y": 20 },
+      "animate": { "opacity": 1, "y": 0 },
+      "transition": { "duration": 0.4, "ease": "easeOut" }
+    },
+    "css_classes": {
+      "slide_up": "vf-slide-up",
+      "hover_lift": "hover:-translate-y-1 transition-transform duration-300 ease-in-out",
+      "pulse_badge": "animate-pulse"
+    }
+  },
+  "testing_attributes": {
+    "convention": "kebab-case data-testid for all interactive elements and major data containers",
+    "key_test_ids": [
+      "navbar-lectures-link",
+      "language-selector-button",
+      "hero-title",
+      "hero-event-date-badge",
+      "hero-seats-status",
+      "mcaleer-stat-card",
+      "framework-tabs",
+      "agenda-timeline-container",
+      "ipa-symbols-table",
+      "lexical-sets-table",
+      "trump-case-card",
+      "queen-case-card",
+      "pitch-boardroom-card",
+      "vocal-fitness-vowel-count-chart",
+      "level-test-preview",
+      "ear-training-quiz",
+      "speaker-bio-card",
+      "speaker-video-embed",
+      "bibliography-search-input",
+      "bibliography-category-filter",
+      "bibliography-reference-item",
+      "tool-praat-card",
+      "tool-pink-trombone-card",
+      "tool-vocal-lab-card"
+    ]
+  },
+  "instructions_to_main_agent": {
+    "file_type_rule": "Use standard JavaScript (.js / .jsx) components under /frontend/src/pages/ and /frontend/src/components/",
+    "auth_rule": "Ensure /sound-of-authority is protected or accessible after login inside MembersArea / Navigation router, with 'Lectures' menu item highlighted",
+    "styling_rule": "Do NOT use transparent backgrounds for dropdowns or floating headers. Use solid or heavily blurred slate backgrounds with proper border contrast.",
+    "bilingual_support": "Maintain a full IT/EN state toggle (LanguageContext or local state) so users can seamlessly switch between Italian and English presentation modes.",
+    "data_testid_rule": "Ensure every card, tab, button, input filter, and key section has explicit data-testid attributes attached."
+  }
+}

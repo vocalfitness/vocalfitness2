@@ -1,0 +1,93 @@
+import React, { useEffect, useState } from 'react';
+import { Navigate, useLocation } from 'react-router-dom';
+import axios from 'axios';
+import { Loader2 } from 'lucide-react';
+import Navbar from '../components/Navbar';
+import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
+import { academicCredentials, methodDevelopment, appliedPractice, professorMedia } from '../data/professorBio';
+import { Hero } from '../components/lecture/Hero';
+import { PromiseSection as PromiseBlock, Why, LayersBlock } from '../components/lecture/Intro';
+import { Agenda, Toolkit } from '../components/lecture/Agenda';
+import { CaseTrump, CaseQueen, CaseBoardroom } from '../components/lecture/Cases';
+import { Practice } from '../components/lecture/Practice';
+import { Closing, Thanks } from '../components/lecture/Closing';
+import { References } from '../components/lecture/References';
+import { MONO } from '../components/lecture/ui';
+
+const API = process.env.REACT_APP_BACKEND_URL;
+
+const T = {
+  it: { date: 'Data', time: 'Orario', venue: 'Luogo', credits: 'Punti evento', promise: 'La promessa', contents: 'Contenuto del seminario', today: 'Oggi',
+    toolkitTitle: 'Il kit per ascoltare una voce', case: 'Caso', fourThings: 'Quattro cose da ascoltare', relative: 'frequenza relativa, non percentuali', reading: 'La lettura comunicativa',
+    activity: 'Attività', whyChanged: 'Perché è cambiato: da accento di classe a standard, e poi oltre', lessonFor: 'Lezione per chi comunica', openLab: 'Apri il Phonetic Lab', inside: 'Dentro ogni scheda',
+    speaker: 'Il relatore', questions: 'Domande', thankYou: 'Grazie', furtherReading: 'Approfondimenti', resourcesTitle: 'Risorse e fonti', resourcesSub: 'Tutti i riferimenti bibliografici, gli strumenti e i link citati nel seminario.',
+    search: 'Cerca autore, titolo, rivista…', all: 'Tutti', gSeminar: 'Seminario', gMethod: 'Metodo e piattaforma', gBackground: 'Fonetica di base', noResults: 'Nessun riferimento trovato.', tools: 'Strumenti e materiali',
+    nav: [['promise', 'Promessa'], ['agenda', 'Programma'], ['toolkit', 'Toolkit'], ['case-trump', 'Caso 1'], ['case-queen', 'Caso 2'], ['case-boardroom', 'Caso 3'], ['lab', 'Lab'], ['exercises', 'Esercizi'], ['speaker', 'Relatore'], ['resources', 'Risorse']] },
+  en: { date: 'Date', time: 'Time', venue: 'Venue', credits: 'Event points', promise: 'The promise', contents: 'Seminar content', today: 'Today',
+    toolkitTitle: 'The toolkit for listening to a voice', case: 'Case', fourThings: 'Four things to listen for', relative: 'relative frequency, not percentages', reading: 'The communicative reading',
+    activity: 'Activity', whyChanged: 'Why it changed: how a class accent became a standard, then moved', lessonFor: 'Lesson for communicators', openLab: 'Open the Phonetic Lab', inside: 'Inside each card',
+    speaker: 'The speaker', questions: 'Questions', thankYou: 'Thank you', furtherReading: 'Further reading', resourcesTitle: 'Resources and sources', resourcesSub: 'Every bibliographic reference, tool and link cited in the seminar.',
+    search: 'Search author, title, journal…', all: 'All', gSeminar: 'Seminar', gMethod: 'Method & platform', gBackground: 'Phonetics background', noResults: 'No references found.', tools: 'Tools and materials',
+    nav: [['promise', 'Promise'], ['agenda', 'Programme'], ['toolkit', 'Toolkit'], ['case-trump', 'Case 1'], ['case-queen', 'Case 2'], ['case-boardroom', 'Case 3'], ['lab', 'Lab'], ['exercises', 'Exercises'], ['speaker', 'Speaker'], ['resources', 'Resources']] },
+};
+
+const SectionNav = ({ t, language, setLanguage }) => (
+  <div className="sticky top-16 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200" data-testid="lecture-section-nav">
+    <div className="max-w-7xl mx-auto px-5 sm:px-8 flex items-center gap-2 py-2">
+      <div className="flex-1 flex gap-1 overflow-x-auto no-scrollbar">
+        {t.nav.map(([id, l]) => <a key={id} href={`#${id}`} className="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold text-slate-600 hover:bg-blue-50 hover:text-blue-700 transition-colors" data-testid={`lecture-nav-${id}`}>{l}</a>)}
+      </div>
+      <div className="flex rounded-full bg-slate-100 p-0.5 shrink-0" data-testid="language-selector-button">
+        {['it', 'en'].map((l) => <button key={l} onClick={() => setLanguage(l)} data-testid={`lecture-lang-${l}`} className={`px-3 py-1 rounded-full text-xs font-bold uppercase transition-colors ${language === l ? 'bg-blue-600 text-white' : 'text-slate-600'}`} style={MONO}>{l}</button>)}
+      </div>
+    </div>
+  </div>
+);
+
+export default function SoundOfAuthorityPage() {
+  const { isAuthenticated, loading, token } = useAuth();
+  const { language, setLanguage } = useLanguage();
+  const location = useLocation();
+  const [d, setD] = useState(null);
+  const [err, setErr] = useState('');
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    axios.get(`${API}/api/lectures/sound-of-authority`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => setD(r.data)).catch(() => setErr(language === 'it' ? 'Contenuto non disponibile.' : 'Content not available.'));
+  }, [isAuthenticated, token]);
+
+  if (!loading && !isAuthenticated) return <Navigate to={`/login?next=${encodeURIComponent(location.pathname)}`} replace />;
+  if (!d) {
+    return (
+      <div className="min-h-screen bg-[#040919] flex items-center justify-center text-blue-100" data-testid="lecture-loading">
+        {err ? <p data-testid="lecture-error">{err}</p> : <Loader2 className="w-8 h-8 animate-spin" />}
+      </div>
+    );
+  }
+  const L = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o[language] ?? o.en : o);
+  const t = T[language] || T.it;
+  const [trump, queen, board] = d.cases;
+  const bio = [academicCredentials, methodDevelopment, appliedPractice].map((b) => b[language] || b.en);
+
+  return (
+    <div className="bg-white" data-testid="sound-of-authority-page">
+      <Navbar />
+      <Hero d={d} L={L} t={t} portrait={professorMedia.portrait} />
+      <SectionNav t={t} language={language} setLanguage={setLanguage} />
+      <PromiseBlock d={d} L={L} t={t} />
+      <Why d={d} L={L} />
+      <LayersBlock d={d} L={L} />
+      <Agenda d={d} L={L} t={t} />
+      <Toolkit d={d} L={L} t={t} />
+      <CaseTrump c={trump} L={L} t={t} />
+      <CaseQueen c={queen} L={L} t={t} />
+      <CaseBoardroom c={board} L={L} t={t} />
+      <Practice d={d} L={L} t={t} />
+      <Closing d={d} L={L} t={t} bio={bio} video={professorMedia.video} />
+      <References d={d} L={L} t={t} />
+      <Thanks d={d} L={L} t={t} />
+    </div>
+  );
+}
