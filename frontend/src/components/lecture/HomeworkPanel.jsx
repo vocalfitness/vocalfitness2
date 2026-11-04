@@ -1,13 +1,13 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import axios from 'axios';
 import { Mic, Square, Upload, Send, Loader2, Star, CheckCircle2 } from 'lucide-react';
 import { Section, Eyebrow, H2, FONT } from './ui';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 const T = {
-  it: { eyebrow: 'Consegna il compito', title: 'Il tuo minuto, analizzato', analysis: 'La tua analisi (circa 200 parole): tratti segmentali, prosodici, identità e pubblico', video: 'Link al video che hai analizzato (YouTube, sito ufficiale…)',
+  it: { eyebrow: 'Consegna il compito', title: 'Il tuo minuto, analizzato', analysis: 'La tua analisi (circa 100 parole): tratti segmentali, prosodici, identità e pubblico', video: 'Link al video che hai analizzato (YouTube, sito ufficiale…)',
     rec: 'Registra la tua lettura', stop: 'Ferma', upload: 'Oppure carica un file audio', send: 'Consegna', resend: 'Aggiorna la consegna', words: 'parole', saved: 'Consegnato il', needAudio: 'Registra o carica la tua lettura', grade: 'Voto', feedback: 'Il commento di Steve', yours: 'La tua registrazione', err: 'Consegna non riuscita' },
-  en: { eyebrow: 'Hand in your assignment', title: 'Your minute, analysed', analysis: 'Your analysis (about 200 words): segmental and prosodic features, identity and audience', video: 'Link to the video you analysed (YouTube, official site…)',
+  en: { eyebrow: 'Hand in your assignment', title: 'Your minute, analysed', analysis: 'Your analysis (about 100 words): segmental and prosodic features, identity and audience', video: 'Link to the video you analysed (YouTube, official site…)',
     rec: 'Record your reading', stop: 'Stop', upload: 'Or upload an audio file', send: 'Hand in', resend: 'Update submission', words: 'words', saved: 'Handed in on', needAudio: 'Record or upload your reading', grade: 'Grade', feedback: "Steve's feedback", yours: 'Your recording', err: 'Submission failed' },
 };
 const msg = (d, fb) => (typeof d === 'string' ? d : Array.isArray(d) ? d.map((e) => e?.msg).join(' · ') : fb);
@@ -35,7 +35,11 @@ export const HomeworkPanel = ({ slug, token, lang, status, onChange }) => {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const r = new MediaRecorder(stream); chunks.current = [];
       r.ondataavailable = (e) => e.data.size && chunks.current.push(e.data);
-      r.onstop = () => { stream.getTracks().forEach((x) => x.stop()); setBlob(new File([new Blob(chunks.current, { type: 'audio/webm' })], 'lettura.webm', { type: 'audio/webm' })); };
+      r.onstop = () => {
+        stream.getTracks().forEach((x) => x.stop());
+        const type = (r.mimeType || 'audio/webm').split(';')[0];
+        setBlob(new File(chunks.current, `lettura.${type.includes('mp4') ? 'm4a' : 'webm'}`, { type }));
+      };
       r.start(); setRec(r);
     } catch { setErr(lang === 'en' ? 'Microphone not available' : 'Microfono non disponibile'); }
   };
@@ -47,6 +51,9 @@ export const HomeworkPanel = ({ slug, token, lang, status, onChange }) => {
     try { await axios.post(`${API}/api/lectures/${slug}/homework`, fd, auth); setBlob(null); onChange(); }
     catch (e) { setErr(msg(e.response?.data?.detail, t.err)); } finally { setBusy(false); }
   };
+  // One URL per recording: a new URL on every render would reset the player.
+  const blobUrl = useMemo(() => (blob ? URL.createObjectURL(blob) : ''), [blob]);
+  useEffect(() => () => blobUrl && URL.revokeObjectURL(blobUrl), [blobUrl]);
   const words = analysis.trim() ? analysis.trim().split(/\s+/).length : 0;
   const reviewed = !!hw?.review;
 
@@ -63,7 +70,7 @@ export const HomeworkPanel = ({ slug, token, lang, status, onChange }) => {
       <div className="mt-8 grid lg:grid-cols-[1.4fr_1fr] gap-6" data-testid="homework-panel">
         <div className="space-y-3">
           <textarea value={analysis} onChange={(e) => setAnalysis(e.target.value)} disabled={reviewed} rows={9} placeholder={t.analysis} className="w-full rounded-2xl border border-slate-300 p-4 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" data-testid="homework-analysis" />
-          <p className={`text-xs ${words >= 150 && words <= 260 ? 'text-emerald-600' : 'text-slate-500'}`} data-testid="homework-words">{words} {t.words}</p>
+          <p className={`text-xs ${words >= 80 && words <= 130 ? 'text-emerald-600' : 'text-slate-500'}`} data-testid="homework-words">{words} {t.words}</p>
           <input value={video} onChange={(e) => setVideo(e.target.value)} disabled={reviewed} placeholder={t.video} className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm" data-testid="homework-video" />
         </div>
         <div className="rounded-3xl bg-white border border-slate-200 p-6 space-y-4">
@@ -77,7 +84,7 @@ export const HomeworkPanel = ({ slug, token, lang, status, onChange }) => {
               </label>
             </>
           )}
-          {blob && <audio controls src={URL.createObjectURL(blob)} className="w-full" data-testid="homework-new-audio" />}
+          {blob && <audio controls src={blobUrl} className="w-full" data-testid="homework-new-audio" />}
           {!blob && mine && <div><p className="text-xs text-slate-500 mb-1">{t.yours}</p><audio controls src={mine} className="w-full" data-testid="homework-saved-audio" /></div>}
           {hw?.submitted_at && <p className="text-xs text-emerald-700 font-semibold" data-testid="homework-saved">{t.saved} {new Date(hw.submitted_at).toLocaleString(lang === 'en' ? 'en-GB' : 'it-IT')}</p>}
           {err && <p className="text-sm text-rose-600" data-testid="homework-error">{err}</p>}

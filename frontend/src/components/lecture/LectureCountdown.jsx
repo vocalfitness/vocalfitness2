@@ -2,15 +2,23 @@ import React, { useEffect, useState } from 'react';
 import { CalendarClock, CheckCircle2, ArrowRight } from 'lucide-react';
 import { FONT, MONO } from './ui';
 
+// Flips once at `at` (no per-second re-render of the page).
 export const useUnlocked = (at) => {
-  const [now, setNow] = useState(Date.now());
-  const open = now >= at;
+  const [open, setOpen] = useState(() => Date.now() >= at);
   useEffect(() => {
     if (open) return undefined;
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, [open]);
-  return [open, Math.max(0, at - now)];
+    let id;
+    const tick = () => { if (Date.now() >= at) setOpen(true); else id = setTimeout(tick, Math.min(at - Date.now(), 60000)); };
+    tick();
+    return () => clearTimeout(id);
+  }, [open, at]);
+  return open;
+};
+
+const useLeft = (at) => {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, []);
+  return Math.max(0, at - now);
 };
 
 const TXT = {
@@ -20,8 +28,9 @@ const TXT = {
 
 const split = (ms) => { const s = Math.floor(ms / 1000); return [Math.floor(s / 86400), Math.floor((s % 86400) / 3600), Math.floor((s % 3600) / 60), s % 60]; };
 
-export const LectureCountdown = ({ left, language, signedIn, onSignup }) => {
+export const LectureCountdown = ({ at, language, signedIn, onSignup }) => {
   const t = TXT[language] || TXT.it;
+  const left = useLeft(at);
   return (
     <section className="min-h-[calc(100vh-4rem)] bg-[#040919] text-white flex items-center relative overflow-hidden" data-testid="lecture-countdown">
       <div className="absolute -top-40 -left-40 w-[36rem] h-[36rem] rounded-full bg-blue-600/20 blur-3xl pointer-events-none" />

@@ -55,7 +55,7 @@ const SectionNav = ({ t, language, setLanguage, me }) => (
 
 export default function SoundOfAuthorityPage() {
   const { isAuthenticated, loading, token, logout, isAdmin } = useAuth();
-  const [unlocked, left] = useUnlocked(UNLOCK_AT);
+  const unlocked = useUnlocked(UNLOCK_AT);
   const [showSignup, setShowSignup] = useState(false);
   const { language, setLanguage } = useLanguage();
   const [d, setD] = useState(null);
@@ -80,10 +80,10 @@ export default function SoundOfAuthorityPage() {
   }, [d]);
 
   if (!loading && !isAuthenticated) {
-    if (!unlocked && !showSignup) return <><Navbar /><LectureCountdown left={left} language={language} onSignup={() => setShowSignup(true)} /></>;
+    if (!unlocked && !showSignup) return <><Navbar /><LectureCountdown at={UNLOCK_AT} language={language} onSignup={() => setShowSignup(true)} /></>;
     return <>{!unlocked && <CountdownBack language={language} onClick={() => setShowSignup(false)} />}<LectureTeaser slug="sound-of-authority" language={language} portrait={professorMedia.portrait} t={T[language] || T.it} /></>;
   }
-  if (!unlocked && !loading && !isAdmin()) return <><Navbar /><LectureCountdown left={left} language={language} signedIn /></>;
+  if (!unlocked && !loading && !isAdmin()) return <><Navbar /><LectureCountdown at={UNLOCK_AT} language={language} signedIn /></>;
   if (!d) {
     return (
       <div className="min-h-screen bg-[#040919] flex items-center justify-center text-blue-100" data-testid="lecture-loading">

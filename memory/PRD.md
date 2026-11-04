@@ -2937,3 +2937,4 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - "Segui la mia voce" usa microfono condiviso/selezionato; ToolsDock mette in pausa audio+mic degli iframe in background (evento vf-audio).
 - Countdown /sound-of-authority: contenuto nascosto (solo frontend) fino a 2026-11-04 14:30 CET (13:30Z), admin bypass, pulsante iscrizione; sblocco automatico. File: components/lecture/LectureCountdown.jsx.
 - Sezione "Chi parla" (WhoIsSpeaking.jsx) dopo la copertina della lecture; dati in backend/data/lectures/sound-of-authority.json -> whois (photos sostituibili).
+- Fix homework playback: blob URL memoizzato (prima ricreato a ogni render; la pagina si ri-renderizzava ogni secondo per il countdown). useUnlocked ora scatta solo allo sblocco; tick solo dentro LectureCountdown. Compito ridotto a ~100 parole (verde 80-130).
