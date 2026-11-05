@@ -24,8 +24,8 @@ export const LMS_CONTENT = {
           desc: 'Ogni vocale, dittongo e consonante: sezione sagittale, punti di articolazione, esempi audio.',
         },
         {
-          title: 'La mia voce, non una sintesi',
-          desc: 'Ogni parola e ogni frase registrate da me, in britannico e americano.',
+          title: 'Due accenti, due voci native',
+          desc: "L'americano con la voce del Prof. Dapper, ricreata con l'IA dalla sua stessa voce; il britannico RP con una voce madrelingua inglese. Ogni accento suona come si parla davvero.",
         },
         {
           title: 'Laboratorio Pink Trombone',
