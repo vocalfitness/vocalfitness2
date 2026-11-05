@@ -22,6 +22,3 @@ export const authHeaders = () => {
   const t = localStorage.getItem('vf_token');
   return t ? { Authorization: `Bearer ${t}` } : {};
 };
-
-/** Roles allowed into the Lab (lecture accounts keep it until the 48h rule lands). */
-export const LAB_ROLES = new Set(['client', 'collaborator', 'editor', 'manager', 'admin', 'lecture']);

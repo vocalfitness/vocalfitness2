@@ -152,7 +152,7 @@ export const useAdminState = () => {
   };
 
   // Get client users (not admins)
-  const clientUsers = users.filter(u => u.role === 'client');
+  const clientUsers = users.filter(u => ['individual', 'group'].includes(u.role));
   const messageableUsers = users.filter(u => !STAFF_ROLES.includes(u.role));
 
   const fetchGroups = async () => {

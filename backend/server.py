@@ -149,6 +149,14 @@ async def startup_event():
     except Exception as e:
         logging.warning(f"Admin seeding at startup failed (non-fatal): {e}")
     try:
+        # Role model v2: legacy "client" accounts become lasting "individual" (idempotent).
+        res = await db.users.update_many({"role": "client"}, {"$set": {"role": "individual"}})
+        if res.modified_count:
+            logging.info(f"Role migration: {res.modified_count} client → individual")
+    except Exception as e:
+        logging.warning(f"Role migration failed (non-fatal): {e}")
+
+    try:
         from routers.admin_leads import migrate_lead_stages as _mls
         await _mls(db)
     except Exception as e:
@@ -257,12 +265,12 @@ async def seed_admin():
 
 
 get_current_user, get_admin_user = build_user_deps(db)
-from utils.access import build_media_guard  # noqa: E402
+from utils.access import MEMBER_AREA_ROLES, RESOURCE_ROLES, build_media_guard  # noqa: E402
 
 
 async def get_member_user(current_user: dict = Depends(get_current_user)) -> dict:
-    """Members-area access: lecture-only accounts are excluded."""
-    if current_user.get("role") == "lecture":
+    """Members-area access: only lesson clients (individual/group) and staff."""
+    if current_user.get("role") not in MEMBER_AREA_ROLES:
         raise HTTPException(status_code=403, detail="Accesso riservato ai clienti")
     return current_user
 
@@ -272,7 +280,8 @@ class UserCreate(BaseModel):
     password: str
     email: str = ""
     full_name: str = ""
-    role: str = "client"
+    role: str = "individual"
+    access_expires_at: str = ""
     # Personal
     phone: str = ""
     whatsapp: str = ""
@@ -359,7 +368,8 @@ class UserUpdate(BaseModel):
     notes: Optional[str] = None
     purchase_history: Optional[str] = None
     password: Optional[str] = None
-    role: Optional[str] = None  # lead, client, collaborator, editor, manager, admin
+    role: Optional[str] = None  # lead, subscriber, group, individual, collaborator, editor, manager, admin
+    access_expires_at: Optional[str] = None
 
 class UserLogin(BaseModel):
     username: str
@@ -371,7 +381,8 @@ class UserResponse(BaseModel):
     username: str
     email: str = ""
     full_name: str = ""
-    role: str = "client"
+    role: str = "individual"
+    access_expires_at: str = ""
     phone: str = ""
     whatsapp: str = ""
     date_of_birth: str = ""
@@ -809,6 +820,7 @@ async def create_user(user_data: UserCreate, admin: dict = Depends(get_admin_use
         "email": user_data.email,
         "full_name": user_data.full_name,
         "role": user_data.role,
+        "access_expires_at": user_data.access_expires_at,
         "phone": user_data.phone,
         "whatsapp": user_data.whatsapp,
         "date_of_birth": user_data.date_of_birth,

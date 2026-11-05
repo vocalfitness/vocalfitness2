@@ -280,10 +280,18 @@ export const PHONEME_CATALOGUE = [
 ];
 
 /** Roles that count as "premium" — i.e. allowed to consume the full LMS. */
-export const PREMIUM_ROLES = new Set(['client', 'collaborator', 'editor', 'manager', 'admin']);
+export const STAFF_ROLES = new Set(['collaborator', 'editor', 'manager', 'admin']);
+export const RESOURCE_ROLES = new Set(['subscriber', 'group', 'individual']);
+
+const todayRome = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
+/** Expiry is a calendar day: access closes the day after (mirrors backend utils/access.py). */
+export const accessExpired = (user) => Boolean(user?.access_expires_at) && todayRome() > user.access_expires_at.slice(0, 10);
 
 /** @param {object|null} user — auth context user */
-export const hasPremiumAccess = (user) => Boolean(user && PREMIUM_ROLES.has(user.role));
+export const hasPremiumAccess = (user) => Boolean(user) && (STAFF_ROLES.has(user.role) || (RESOURCE_ROLES.has(user.role) && !accessExpired(user)));
+
+/** Lab: premium users + lecture accounts (48h rule arrives with Block C). */
+export const hasLabAccess = (user) => hasPremiumAccess(user) || user?.role === 'lecture';
 
 /** Lookup helper. Returns null if the id is unknown. */
 export const getCatalogueEntry = (id) => PHONEME_CATALOGUE.find((e) => e.id === id) || null;

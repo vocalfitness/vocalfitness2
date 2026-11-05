@@ -33,7 +33,9 @@ export const UserMultiPicker = ({ users, selected, onChange, testIdPrefix = 'ump
         </div>
         <select value={role} onChange={(e) => setRole(e.target.value)} className="bg-slate-900 border border-slate-700 rounded-lg text-white text-sm px-2" data-testid={`${testIdPrefix}-role-filter`}>
           <option value="all">Tutti</option>
-          <option value="client">Clienti</option>
+          <option value="individual">Individual</option>
+          <option value="group">Group</option>
+          <option value="subscriber">Subscriber</option>
           <option value="lead">Lead</option>
           <option value="collaborator">Collaboratori</option>
         </select>
@@ -61,7 +63,7 @@ export const UserMultiPicker = ({ users, selected, onChange, testIdPrefix = 'ump
               <span className="block text-xs text-slate-500 truncate">{u.email || u.username}{u.company_name ? ` · ${u.company_name}` : ''}</span>
             </span>
             <span className={`text-[10px] px-1.5 py-0.5 rounded uppercase ${u.role === 'lead' ? 'bg-yellow-500/20 text-yellow-300' : 'bg-blue-500/20 text-blue-300'}`}>
-              {u.role === 'lead' ? 'Lead' : u.role === 'collaborator' ? 'Collab.' : 'Cliente'}
+              {u.role === 'lead' ? 'Lead' : u.role === 'collaborator' ? 'Collab.' : (u.role || '').replace('_', ' ')}
             </span>
           </button>
         ))}

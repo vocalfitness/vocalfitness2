@@ -64,3 +64,8 @@ If admin login stops working in production:
 - Login: TEST_giulia.lecture@example.com (stored lowercase) / Lecture2026!
 - Can open only /sound-of-authority (+ public LMS free card etc.); /api/members/* → 403; /area-clienti redirects to the lecture
 - Register endpoint: POST /api/lectures/{slug}/register {full_name,email,password,degree_course,university}
+
+## Role model v2 (2026-11-05)
+- Roles: lead (no resources) · subscriber (library+Lab, expiry) · group (library+Lab+client area, expiry) · individual (library+Lab+client area) · lecture · staff (collaborator/editor/manager/admin).
+- `mario.rossi` / `VocalTest2026!` is now role `individual` (migrated from client). Admin login: `admin` / `VocalFitness2026!`.
+- Role/expiry matrix check: `python3 /app/backend/tests/check_block_b.py` (creates & deletes zz_b_* temp users).

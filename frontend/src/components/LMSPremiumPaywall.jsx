@@ -53,6 +53,7 @@ const DEFAULT_TIERS = [
 const LMSPremiumPaywall = ({
   cardId = '',
   cardLabel = '',
+  labelPrefix = 'Scheda',
   variant = 'modal',
   onClose,
   showLoginLink = true,
@@ -227,7 +228,7 @@ const LMSPremiumPaywall = ({
                 </p>
                 {cardLabel && (
                   <p className="text-sm text-slate-300">
-                    Scheda <span className="font-bold text-white">{cardLabel}</span>
+                    {labelPrefix} <span className="font-bold text-white">{cardLabel}</span>
                   </p>
                 )}
               </div>

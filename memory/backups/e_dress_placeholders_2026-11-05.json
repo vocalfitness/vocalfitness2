@@ -1,0 +1,34 @@
+{
+ "card": "e-dress",
+ "commonWords.3": {
+  "w": "get",
+  "ipa": "/ɡɛt/",
+  "audioAmE": "https://example.com/TEST_word-3-AmE.mp3",
+  "audioRP": "https://example.com/TEST_word-3-RP.mp3",
+  "zipf": 6.28
+ },
+ "mnemonic": {
+  "phrase": "[Ten|/tɛn/] [friends|/fɹɛndz/] [met|/mɛt/] to [get|/ɡɛt/] [fresh|/fɹɛʃ/] [bread|/bɹɛd/] and [dress|/dɹɛs/] [well|/wɛl/] [together|/təɡɛðɚ/].",
+  "highlights": [
+   "Ten",
+   "friends",
+   "met",
+   "get",
+   "fresh",
+   "bread",
+   "dress",
+   "well"
+  ],
+  "note": "Keep your jaw moderately open and lips unrounded. The vowel is short and relaxed, not tense.",
+  "audio": "https://example.com/TEST_mnemonic.mp3",
+  "grounded_on": [
+   "lexical_set",
+   "height",
+   "backness",
+   "rounding",
+   "tenseness",
+   "duration"
+  ],
+  "confidence": 1.0
+ }
+}

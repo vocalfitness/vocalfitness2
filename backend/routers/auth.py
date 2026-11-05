@@ -104,7 +104,8 @@ def build_auth_router(
             username=user["username"],
             email=user.get("email", ""),
             full_name=user.get("full_name", ""),
-            role=user.get("role", "client"),
+            role=user.get("role", "individual"),
+            access_expires_at=user.get("access_expires_at") or "",
             created_at=(
                 datetime.fromisoformat(user["created_at"])
                 if isinstance(user["created_at"], str)

@@ -5,7 +5,7 @@ import useDialect from '../hooks/useDialect';
 import { SamuelLab } from '../components/samuel/SamuelLab';
 import LMSPremiumPaywall from '../components/LMSPremiumPaywall';
 import { useAuth } from '../context/AuthContext';
-import { LAB_ROLES } from '../lib/backend';
+import { hasLabAccess } from '../data/phonemeCatalogue';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 export const abs = (u) => (u && !u.startsWith('http') ? `${BACKEND_URL}${u}` : u);
@@ -30,7 +30,7 @@ export default function VocalLabPage() {
   const { user, loading } = useAuth();
   const words = (card?.examples || []).map((e) => (typeof e === 'string' ? e : e?.text)).filter(Boolean);
   if (loading) return <div className="min-h-screen bg-[#030712]" data-testid="vocal-lab-loading" />;
-  if (!LAB_ROLES.has(user?.role)) return <LMSPremiumPaywall variant="fullscreen" cardId="vocal-lab" cardLabel="VocalFitness Lab" />;
+  if (!hasLabAccess(user)) return <LMSPremiumPaywall variant="fullscreen" cardId="vocal-lab" cardLabel="VocalFitness" labelPrefix="Laboratorio" />;
   return (
     <div className="min-h-screen bg-[#030712] text-white" data-testid="vocal-lab-page">
       <div className="max-w-7xl mx-auto px-4 md:px-8 py-10 space-y-8">

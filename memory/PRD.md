@@ -2974,3 +2974,10 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - Frontend: VocalLabPage gated (paywall), samuel API calls send Bearer, logout clears cookie.
 - Check script: `backend/tests/check_block_a.py`.
 - Known limit: audio hosted on external customer-assets URLs cannot be protected.
+### Block A follow-up — 3 example.com TEST placeholders removed from e-dress (backup memory/backups/e_dress_placeholders_2026-11-05.json). 35 customer-assets wavs are on free card u-foot (user's own uploads), left in place by user choice.
+### Block B — Structured roles (DONE, awaiting user verification)
+- Roles: lead / subscriber / group / individual (+ lecture, staff). `access_expires_at` (YYYY-MM-DD, Europe/Rome; closes the day after) on users; editable in admin user modal.
+- Startup migration client → individual (idempotent, runs on prod deploy too).
+- Client area (`get_member_user`): individual, group, staff, lead_manager only; subscriber redirected to library (contact admissions@).
+- Expired subscriber/group: library+Lab+audio closed, client area stays (group).
+- MES untouched (already outside VF menus/resources). Lab paywall label → "Laboratorio VocalFitness".

@@ -562,19 +562,29 @@ export const AdminEditorModal = ({
               {/* ── RUOLO UTENTE ── */}
               <div className="bg-cyan-500/5 rounded-lg p-4 border border-cyan-500/20">
                 <label className="block text-xs font-semibold text-cyan-400 uppercase tracking-wider flex items-center gap-1.5 mb-3"><Briefcase className="w-3.5 h-3.5" /> {language === 'it' ? 'Ruolo Sistema' : 'System Role'}</label>
-                <select value={formData.role || 'client'} onChange={e => setFormData({ ...formData, role: e.target.value })} className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white text-sm" data-testid="user-role-select">
-                  <option value="lead">📝 Lead</option>
-                  <option value="client">👤 {language === 'it' ? 'Cliente' : 'Client'}</option>
+                <select value={formData.role || 'individual'} onChange={e => setFormData({ ...formData, role: e.target.value })} className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white text-sm" data-testid="user-role-select">
+                  <option value="lead">📝 Lead — nessuna risorsa</option>
+                  <option value="subscriber">💳 Subscriber — libreria + Lab (abbonamento)</option>
+                  <option value="group">👥 Group — libreria + Lab a tempo + area clienti</option>
+                  <option value="individual">👤 Individual — libreria + Lab + area clienti</option>
+                  {formData.role === 'lecture' && <option value="lecture">🎓 Lecture</option>}
                   <option value="collaborator">🤝 {language === 'it' ? 'Collaboratore' : 'Collaborator'}</option>
                   <option value="lead_manager">📇 {language === 'it' ? 'Gestore lead (solo CRM)' : 'Lead manager (CRM only)'}</option>
                   <option value="editor">✏️ Editor</option>
                   <option value="manager">📊 Manager</option>
                   <option value="admin">🔐 Admin</option>
                 </select>
+                {['subscriber', 'group', 'individual'].includes(formData.role || 'individual') && (
+                  <div className="mt-3">
+                    <label className="block text-xs text-slate-400 mb-1">Scadenza accesso a libreria e Lab (vuoto = nessuna scadenza)</label>
+                    <input type="date" value={(formData.access_expires_at || '').slice(0, 10)} onChange={e => setFormData({ ...formData, access_expires_at: e.target.value })} className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white text-sm" data-testid="user-access-expires-input" />
+                    <p className="text-[11px] text-slate-500 mt-1">Dal giorno dopo questa data libreria e Lab si chiudono da soli; il resto dell'account resta.</p>
+                  </div>
+                )}
                 <p className="text-xs text-slate-500 mt-2">
                   {language === 'it'
-                    ? '• Lead/Cliente: accesso area clienti • Collaboratore/Editor: accesso limitato admin • Manager/Admin: accesso completo'
-                    : '• Lead/Client: client area access • Collaborator/Editor: limited admin • Manager/Admin: full access'}
+                    ? '• Lead: nessuna risorsa • Subscriber: libreria + Lab, contatto admissions@ • Group/Individual: libreria + Lab + area clienti • Collaboratore/Editor: accesso limitato admin • Manager/Admin: accesso completo'
+                    : '• Lead: no resources • Subscriber: library + Lab • Group/Individual: library + Lab + client area • Collaborator/Editor: limited admin • Manager/Admin: full access'}
                 </p>
               </div>
             </>

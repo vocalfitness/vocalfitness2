@@ -1,7 +1,8 @@
 """Who may consume which Vocal Fitness resources + premium media guard."""
 import re
 import time
-from datetime import timedelta
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 from typing import Optional
 
 import jwt
@@ -9,8 +10,10 @@ from fastapi import HTTPException, Request, Response
 
 from utils.security import ALGORITHM, SECRET_KEY, create_access_token
 
-PREMIUM_ROLES = {"client", "collaborator", "editor", "manager", "admin"}
-LAB_ROLES = PREMIUM_ROLES | {"lecture"}
+STAFF_ROLES = {"collaborator", "editor", "manager", "admin"}
+RESOURCE_ROLES = {"subscriber", "group", "individual"}
+PREMIUM_ROLES = STAFF_ROLES | RESOURCE_ROLES
+MEMBER_AREA_ROLES = STAFF_ROLES | {"group", "individual", "lead_manager"}
 FREE_CARD_IDS = {"u-foot"}
 CARD_PREVIEW_KEYS = ("id", "ipa", "displayIpa", "category", "subcategory", "examples", "dialects", "published", "order")
 
@@ -21,12 +24,21 @@ _PUBLIC_PREFIXES = ("leveltest/",)
 _AUDIO_EXT = (".mp3", ".wav", ".webm", ".m4a", ".ogg", ".aac", ".flac")
 
 
+def access_expired(user: dict) -> bool:
+    """Expiry is a calendar day (Europe/Rome): access closes the day after."""
+    exp = (user.get("access_expires_at") or "")[:10]
+    return bool(exp) and datetime.now(ZoneInfo("Europe/Rome")).date().isoformat() > exp
+
+
 def has_premium(user: Optional[dict]) -> bool:
-    return bool(user and user.get("role") in PREMIUM_ROLES)
+    if not user:
+        return False
+    role = user.get("role")
+    return role in STAFF_ROLES or (role in RESOURCE_ROLES and not access_expired(user))
 
 
 def has_lab(user: Optional[dict]) -> bool:
-    return bool(user and user.get("role") in LAB_ROLES)
+    return has_premium(user) or bool(user and user.get("role") == "lecture")
 
 
 def card_preview(doc: dict) -> dict:
@@ -59,12 +71,12 @@ def build_media_guard(db):
         state["at"] = time.time()
         return state["paths"]
 
-    async def role_of(username: str) -> Optional[str]:
+    async def premium_of(username: str) -> bool:
         hit = roles.get(username)
         if hit and time.time() - hit[1] < 60:
             return hit[0]
-        u = await db.users.find_one({"username": username}, {"_id": 0, "role": 1})
-        roles[username] = ((u or {}).get("role"), time.time())
+        u = await db.users.find_one({"username": username}, {"_id": 0, "role": 1, "access_expires_at": 1})
+        roles[username] = (has_premium(u), time.time())
         return roles[username][0]
 
     async def guard(request: Request, file_path: str) -> bool:
@@ -78,7 +90,7 @@ def build_media_guard(db):
             username = payload["sub"]
         except Exception:  # noqa: BLE001
             raise HTTPException(status_code=401, detail="Contenuto riservato agli abbonati")
-        if await role_of(username) not in PREMIUM_ROLES:
+        if not await premium_of(username):
             raise HTTPException(status_code=403, detail="Contenuto riservato agli abbonati")
         return True
 

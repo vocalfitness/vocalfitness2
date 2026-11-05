@@ -121,7 +121,7 @@ def build_popups_router(
         popups = await db.popup_messages.find(
             {}, {"_id": 0, "id": 1, "title": 1, "target_users": 1},
         ).to_list(500)
-        total_clients = await db.users.count_documents({"role": "client"})
+        total_clients = await db.users.count_documents({"role": {"$in": ["subscriber", "group", "individual"]}})
         stats = {}
         for p in popups:
             pid = p["id"]

@@ -3,6 +3,7 @@ import axios from 'axios';
 import { Plus, Send, Edit, Trash2, Search, UserPlus } from 'lucide-react';
 import { GROUP_COLORS } from './GroupEditorDialog';
 import { Button } from '../../components/ui/button';
+import { RoleBadge } from './roleLabels';
 
 /**
  * AdminUsersTab — user list with role/type badges + inline actions.
@@ -56,7 +57,7 @@ export const AdminUsersTab = ({
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-lg font-semibold text-white">{language === 'it' ? 'Gestione Utenti' : 'User Management'}</h2>
         <Button
-          onClick={() => { setFormData({ role: 'client' }); setShowModal('create-user'); }}
+          onClick={() => { setFormData({ role: 'individual' }); setShowModal('create-user'); }}
           className="bg-green-600 hover:bg-green-700"
           data-testid="add-user-button"
         >
@@ -109,21 +110,7 @@ export const AdminUsersTab = ({
                 <td className="px-4 py-3 text-slate-300">{u.full_name || '-'}</td>
                 <td className="px-4 py-3 text-slate-400">{u.email || '-'}</td>
                 <td className="px-4 py-3">
-                  <span className={`px-2 py-1 rounded text-xs font-medium ${
-                    u.role === 'admin' ? 'bg-red-500/20 text-red-300' :
-                    u.role === 'manager' ? 'bg-orange-500/20 text-orange-300' :
-                    u.role === 'editor' ? 'bg-purple-500/20 text-purple-300' :
-                    u.role === 'collaborator' ? 'bg-cyan-500/20 text-cyan-300' :
-                    u.role === 'lead' ? 'bg-yellow-500/20 text-yellow-300' :
-                    'bg-blue-500/20 text-blue-300'
-                  }`}>
-                    {u.role === 'admin' ? '🔐 Admin' :
-                     u.role === 'manager' ? '📊 Manager' :
-                     u.role === 'editor' ? '✏️ Editor' :
-                     u.role === 'collaborator' ? (language === 'it' ? '🤝 Collaboratore' : '🤝 Collaborator') :
-                     u.role === 'lead' ? '📝 Lead' :
-                     (language === 'it' ? '👤 Cliente' : '👤 Client')}
-                  </span>
+                  <RoleBadge user={u} />
                 </td>
                 <td className="px-4 py-3">
                   <span className="text-xs text-slate-400">
