@@ -2981,3 +2981,9 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - Client area (`get_member_user`): individual, group, staff, lead_manager only; subscriber redirected to library (contact admissions@).
 - Expired subscriber/group: library+Lab+audio closed, client area stays (group).
 - MES untouched (already outside VF menus/resources). Lab paywall label → "Laboratorio VocalFitness".
+### Block C1 — Central resource registry (DONE, awaiting user verification)
+- `utils/resource_registry.py` (collection `resource_registry`, seeded idempotently, deny-by-default, admin always allowed, expiry applies to subscriber/group/individual). `utils/access.py` can()/can_card(); media guard follows the owning card's rule.
+- API: GET /api/resources/access (map for current user), GET /api/resources/{id}/bundle (gated JS), admin CRUD /api/admin/resource-registry (NB: /admin/resources is the CRM groups linker — different thing).
+- Lessons moved out of the public bundle: sources in `frontend/protected/lessons/`, built with `yarn build:protected` (esbuild) into `backend/protected_bundles/*.js`; frontend `ProtectedBundle` loads them via shared React/router/LanguageContext. **Re-run `yarn build:protected` after editing a lesson.**
+- Temporary: vocal-lab + both lessons include role `lecture` until C4 (48h rule). Lecture entry registered; its rule is applied in C3.
+- Admin tab "Risorse" (AdminResourcesTab.jsx).

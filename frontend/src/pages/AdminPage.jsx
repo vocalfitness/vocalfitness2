@@ -28,6 +28,7 @@ import { AdminLevelTestCopyTab } from './admin/AdminLevelTestCopyTab';
 import { AdminLmsCopyTab } from './admin/AdminLmsCopyTab';
 import { AdminAsrHealthBadge, AdminLabBudget } from './admin/AdminAsrHealthBadge';
 import { AdminPricingTab } from './admin/AdminPricingTab';
+import { AdminResourcesTab } from './admin/AdminResourcesTab';
 import { AdminEditorModal } from './admin/AdminEditorModal';
 import { AdminGroupsTab } from './admin/AdminGroupsTab';
 import { BroadcastModal } from './admin/BroadcastModal';
@@ -146,6 +147,9 @@ const AdminPage = () => {
           </Button>
           <Button onClick={() => setActiveTab('leveltest-copy')} className={activeTab === 'leveltest-copy' ? 'bg-gradient-to-r from-cyan-500 to-blue-500' : 'bg-slate-700 hover:bg-slate-600'} data-testid="tab-leveltest-copy">
             <FileJson className="w-4 h-4 mr-2" /> Copy Test
+          </Button>
+          <Button onClick={() => setActiveTab('resources')} className={activeTab === 'resources' ? 'bg-gradient-to-r from-cyan-500 to-emerald-500' : 'bg-slate-700 hover:bg-slate-600'} data-testid="tab-resources">
+            <Tag className="w-4 h-4 mr-2" /> Risorse
           </Button>
           <Button onClick={() => setActiveTab('pricing')} className={activeTab === 'pricing' ? 'bg-gradient-to-r from-orange-500 to-amber-500' : 'bg-slate-700 hover:bg-slate-600'} data-testid="tab-pricing">
             <Tag className="w-4 h-4 mr-2" /> Prezzi
@@ -286,6 +290,10 @@ const AdminPage = () => {
             token={token}
             showToast={showToast}
           />
+        )}
+
+        {activeTab === 'resources' && (
+          <AdminResourcesTab backendUrl={backendUrl} token={token} showToast={showToast} />
         )}
 
         {activeTab === 'pricing' && (

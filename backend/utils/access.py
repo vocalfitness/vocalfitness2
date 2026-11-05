@@ -1,20 +1,16 @@
-"""Who may consume which Vocal Fitness resources + premium media guard."""
+"""Access helpers backed by the central resource registry + premium media guard."""
 import re
 import time
-from datetime import datetime, timedelta
-from zoneinfo import ZoneInfo
+from datetime import timedelta
 from typing import Optional
 
 import jwt
 from fastapi import HTTPException, Request, Response
 
+from utils.access_rules import MEMBER_AREA_ROLES, RESOURCE_ROLES, STAFF_ROLES  # noqa: F401
+from utils import resource_registry as rr
 from utils.security import ALGORITHM, SECRET_KEY, create_access_token
 
-STAFF_ROLES = {"collaborator", "editor", "manager", "admin"}
-RESOURCE_ROLES = {"subscriber", "group", "individual"}
-PREMIUM_ROLES = STAFF_ROLES | RESOURCE_ROLES
-MEMBER_AREA_ROLES = STAFF_ROLES | {"group", "individual", "lead_manager"}
-FREE_CARD_IDS = {"u-foot"}
 CARD_PREVIEW_KEYS = ("id", "ipa", "displayIpa", "category", "subcategory", "examples", "dialects", "published", "order")
 
 MEDIA_COOKIE = "vf_media"
@@ -24,21 +20,12 @@ _PUBLIC_PREFIXES = ("leveltest/",)
 _AUDIO_EXT = (".mp3", ".wav", ".webm", ".m4a", ".ogg", ".aac", ".flac")
 
 
-def access_expired(user: dict) -> bool:
-    """Expiry is a calendar day (Europe/Rome): access closes the day after."""
-    exp = (user.get("access_expires_at") or "")[:10]
-    return bool(exp) and datetime.now(ZoneInfo("Europe/Rome")).date().isoformat() > exp
+async def can(resource_id: str, user: Optional[dict]) -> bool:
+    return await rr.registry.can(resource_id, user)
 
 
-def has_premium(user: Optional[dict]) -> bool:
-    if not user:
-        return False
-    role = user.get("role")
-    return role in STAFF_ROLES or (role in RESOURCE_ROLES and not access_expired(user))
-
-
-def has_lab(user: Optional[dict]) -> bool:
-    return has_premium(user) or bool(user and user.get("role") == "lecture")
+async def can_card(card_id: str, user: Optional[dict]) -> bool:
+    return await rr.registry.can(await rr.registry.card_resource(card_id), user)
 
 
 def card_preview(doc: dict) -> dict:
@@ -56,32 +43,39 @@ def clear_media_cookie(response: Response) -> None:
 
 
 def build_media_guard(db):
-    """Async guard for /api/uploads: premium-card audio needs a premium session cookie."""
-    state = {"at": 0.0, "paths": set()}
-    roles: dict = {}
+    """Async guard for /api/uploads: audio of non-public cards follows the card's registry rule."""
+    state = {"at": 0.0, "paths": {}}
+    users: dict = {}
 
-    async def protected_paths() -> set:
+    async def protected_paths() -> dict:
         if time.time() - state["at"] < 120:
             return state["paths"]
-        premium, free = set(), set()
+        owners: dict = {}
+        public = set()
         async for d in db.phoneme_cards.find({}, {"_id": 0}):
-            found = set(_UPLOAD_RE.findall(str(d)))
-            (free if d.get("id") in FREE_CARD_IDS else premium).update(found)
-        state["paths"] = {p for p in premium - free if not p.startswith(_PUBLIC_PREFIXES) and p.lower().endswith(_AUDIO_EXT)}
+            rid = await rr.registry.card_resource(d.get("id", ""))
+            found = {p for p in _UPLOAD_RE.findall(str(d)) if p.lower().endswith(_AUDIO_EXT) and not p.startswith(_PUBLIC_PREFIXES)}
+            if rr.registry.allowed((await rr.registry.all()).get(rid), None):
+                public |= found
+            else:
+                for p in found:
+                    owners.setdefault(p, rid)
+        state["paths"] = {p: rid for p, rid in owners.items() if p not in public}
         state["at"] = time.time()
         return state["paths"]
 
-    async def premium_of(username: str) -> bool:
-        hit = roles.get(username)
+    async def user_of(username: str) -> Optional[dict]:
+        hit = users.get(username)
         if hit and time.time() - hit[1] < 60:
             return hit[0]
         u = await db.users.find_one({"username": username}, {"_id": 0, "role": 1, "access_expires_at": 1})
-        roles[username] = (has_premium(u), time.time())
-        return roles[username][0]
+        users[username] = (u, time.time())
+        return u
 
     async def guard(request: Request, file_path: str) -> bool:
         """Returns True when the file is premium (caller must not let shared caches keep it)."""
-        if file_path not in await protected_paths():
+        rid = (await protected_paths()).get(file_path)
+        if not rid:
             return False
         token = request.cookies.get(MEDIA_COOKIE)
         try:
@@ -90,7 +84,7 @@ def build_media_guard(db):
             username = payload["sub"]
         except Exception:  # noqa: BLE001
             raise HTTPException(status_code=401, detail="Contenuto riservato agli abbonati")
-        if not await premium_of(username):
+        if not await can(rid, await user_of(username)):
             raise HTTPException(status_code=403, detail="Contenuto riservato agli abbonati")
         return True
 

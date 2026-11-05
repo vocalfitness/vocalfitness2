@@ -34,7 +34,7 @@ import uuid
 from fastapi import APIRouter, Body, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from utils.access import FREE_CARD_IDS, card_preview, has_premium
+from utils.access import can_card, card_preview
 
 # --------------------------------------------------------------------------- #
 # Pydantic models
@@ -2811,7 +2811,7 @@ def build_phoneme_cards_router(db, get_admin_user, get_optional_admin_user=None,
         doc = await coll.find_one(query, {"_id": 0})
         if not doc:
             raise HTTPException(status_code=404, detail="Fonema non trovato o non pubblicato")
-        if card_id not in FREE_CARD_IDS and not has_premium(user):
+        if not await can_card(card_id, user):
             return PhonemeCardResponse(**card_preview(doc))
         await _inject_computed_chart(db, doc)
         return _to_response(doc)

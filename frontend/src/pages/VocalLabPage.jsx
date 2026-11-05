@@ -4,8 +4,7 @@ import { ArrowLeft } from 'lucide-react';
 import useDialect from '../hooks/useDialect';
 import { SamuelLab } from '../components/samuel/SamuelLab';
 import LMSPremiumPaywall from '../components/LMSPremiumPaywall';
-import { useAuth } from '../context/AuthContext';
-import { hasLabAccess } from '../data/phonemeCatalogue';
+import { useResourceAccess } from '../lib/useResourceAccess';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 export const abs = (u) => (u && !u.startsWith('http') ? `${BACKEND_URL}${u}` : u);
@@ -27,10 +26,10 @@ export default function VocalLabPage() {
   useEffect(() => {
     fetch(`${BACKEND_URL}/api/phonemes/u-foot`).then((r) => (r.ok ? r.json() : null)).then(setCard).catch(() => setCard(null));
   }, []);
-  const { user, loading } = useAuth();
+  const access = useResourceAccess();
   const words = (card?.examples || []).map((e) => (typeof e === 'string' ? e : e?.text)).filter(Boolean);
-  if (loading) return <div className="min-h-screen bg-[#030712]" data-testid="vocal-lab-loading" />;
-  if (!hasLabAccess(user)) return <LMSPremiumPaywall variant="fullscreen" cardId="vocal-lab" cardLabel="VocalFitness" labelPrefix="Laboratorio" />;
+  if (!access) return <div className="min-h-screen bg-[#030712]" data-testid="vocal-lab-loading" />;
+  if (!access['vocal-lab']) return <LMSPremiumPaywall variant="fullscreen" cardId="vocal-lab" cardLabel="VocalFitness" labelPrefix="Laboratorio" />;
   return (
     <div className="min-h-screen bg-[#030712] text-white" data-testid="vocal-lab-page">
       <div className="max-w-7xl mx-auto px-4 md:px-8 py-10 space-y-8">

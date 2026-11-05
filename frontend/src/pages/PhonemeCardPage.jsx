@@ -18,7 +18,7 @@ import StudentRecordingStudio from '../components/StudentRecordingStudio';
 import PhonemeAuralQuiz from '../components/PhonemeAuralQuiz';
 import PhonemeVideoLesson from '../components/PhonemeVideoLesson';
 import useDialect from '../hooks/useDialect';
-import { canAccessCard, hasPremiumAccess } from '../data/phonemeCatalogue';
+import { useResourceAccess, cardOpen } from '../lib/useResourceAccess';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { pickLang } from '../lib/pickLang';
@@ -421,8 +421,9 @@ const PhonemeCardPage = () => {
     return () => { cancelled = true; };
   }, [id, isAdmin, token]);
 
-  const accessGranted = canAccessCard(id, user);
-  const isPremiumUser = hasPremiumAccess(user);
+  const access = useResourceAccess();
+  const accessGranted = !access || cardOpen(access, id);
+  const isPremiumUser = Boolean(access?.library);
   const navigate = useNavigate();
 
   const { dialect, setDialect } = useDialect();
@@ -594,7 +595,7 @@ const PhonemeCardPage = () => {
 
   // Premium paywall guard — block render until auth state is resolved so the
   // gate is not flashed for a logged-in user during initial token validation.
-  if (!authLoading && !accessGranted) {
+  if (!authLoading && access && !accessGranted) {
     return (
       <LMSPremiumPaywall
         variant="fullscreen"

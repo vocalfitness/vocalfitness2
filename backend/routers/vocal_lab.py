@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field, field_validator
 from zoneinfo import ZoneInfo
 
 from asr import whisper, with_openai_key
-from utils.access import has_lab
+from utils.access import can
 
 PHONES = ['p', 'b', 't', 'd', 'k', 'ɡ', 'm', 'n', 'ŋ', 'f', 'v', 'θ', 'ð', 's', 'z', 'ʃ', 'ʒ', 'h', 'tʃ', 'dʒ', 'l', 'r', 'j', 'w',
           'iː', 'i', 'ɪ', 'e', 'ɛ', 'æ', 'ʌ', 'ɒ', 'ɑ', 'ɑː', 'ɔ', 'ɔː', 'ʊ', 'u', 'uː', 'ə', 'ɜː', 'ɝ', 'ɚ',
@@ -76,7 +76,7 @@ def build_vocal_lab_router(db, get_admin_user, get_current_user) -> APIRouter:
     router = APIRouter(prefix='/vocal-lab')
 
     async def lab_user(user: dict = Depends(get_current_user)) -> dict:
-        if not has_lab(user):
+        if not await can("vocal-lab", user):
             raise HTTPException(403, 'Il Laboratorio è riservato agli abbonati')
         return user
 

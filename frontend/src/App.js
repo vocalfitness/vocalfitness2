@@ -21,8 +21,7 @@ import MembersAreaPage from "./pages/MembersAreaPage";
 import AdminPage from "./pages/AdminPage";
 import SettingsPage from "./pages/SettingsPage";
 import LevelTestPage from "./pages/LevelTestPage";
-import VowelTourPage from "./pages/VowelTourPage";
-import ConsonantTourPage from "./pages/ConsonantTourPage";
+import { ProtectedBundle } from "./components/ProtectedBundle";
 import CrmPage from "./pages/CrmPage";
 import OfferPublicPage from "./pages/OfferPublicPage";
 import PrivacyPolicyPage from "./pages/PrivacyPolicyPage";
@@ -108,8 +107,8 @@ function App() {
               <Route path="/impostazioni" element={<SettingsPage />} />
               <Route path="/level-test" element={<LevelTestRoute />} />
               <Route path="/scopri-il-tuo-livello" element={<LevelTestPage />} />
-              <Route path="/lezioni/vocali-rp-us" element={<VowelTourPage />} />
-              <Route path="/lezioni/consonanti-rp-us" element={<ConsonantTourPage />} />
+              <Route path="/lezioni/vocali-rp-us" element={<ProtectedBundle id="lesson-vowels" label="Vocali RP e US" />} />
+              <Route path="/lezioni/consonanti-rp-us" element={<ProtectedBundle id="lesson-consonants" label="Consonanti RP e US" />} />
               <Route path="/crm" element={<CrmPage />} />
               <Route path="/offerta/:token" element={<OfferPublicPage />} />
               <Route path="/privacy" element={<PrivacyPolicyPage />} />

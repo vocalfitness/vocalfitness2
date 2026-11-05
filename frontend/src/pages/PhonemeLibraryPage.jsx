@@ -8,13 +8,12 @@ import {
 import { PHONEMES } from '../data/phonemes';
 import {
   PHONEME_CATALOGUE as CATALOGUE,
-  hasPremiumAccess,
   getIpaForDialect,
   getInventoryTotals,
 } from '../data/phonemeCatalogue';
 import useDialect from '../hooks/useDialect';
 import { usePageMeta } from '../hooks/usePageMeta';
-import { useAuth } from '../context/AuthContext';
+import { useResourceAccess, cardOpen } from '../lib/useResourceAccess';
 import { BACKEND_URL } from '../lib/backend';
 import LMSPremiumPaywall from '../components/LMSPremiumPaywall';
 
@@ -303,7 +302,6 @@ const PhonemeLibraryPage = () => {
   const backendHome = useBackendHome();
   usePageMeta({ title: 'Libreria fonetica inglese: tutti i suoni RP e US — Vocal Fitness®', canonicalPath: '/lms/phonemes' });
   const { dialect, setDialect } = useDialect();
-  const { user } = useAuth();
   const [groupFilter, setGroupFilter] = useState('all');
   const [paywallEntry, setPaywallEntry] = useState(null);
   // Dialect-mismatch educational dialog (see handleDialectMismatch below)
@@ -314,7 +312,8 @@ const PhonemeLibraryPage = () => {
   const [dbPhonemes, setDbPhonemes] = useState({});   // {id: cardObj}
   const [dbLoaded, setDbLoaded] = useState(false);
 
-  const isPremium = hasPremiumAccess(user);
+  const access = useResourceAccess();
+  const isPremium = Boolean(access?.library);
 
   useEffect(() => { window.scrollTo(0, 0); }, []);
 
@@ -579,7 +578,7 @@ const PhonemeLibraryPage = () => {
             // (from /api/phonemes) is the single source for what's openable.
             const isFree = entry.access !== 'premium';
             const publishedInDb = !!dbPhonemes[entry.id];
-            const openable = !dialectMismatch && (isFree || (publishedInDb && isPremium));
+            const openable = !dialectMismatch && cardOpen(access, entry.id) && (isFree || publishedInDb);
             const locked = !openable && !dialectMismatch;
             const phoneme = dbPhonemes[entry.id] || PHONEMES[entry.id] || null;
 

@@ -30,7 +30,7 @@ async def main():
             "username": f"zz_b_{name}", "id": f"zz-b-{name}", "role": role, "access_expires_at": exp,
             "email": f"zz_b_{name}@test.local", "created_at": "2026-01-01T00:00:00+00:00"}}, upsert=True)
     users = {"anon": None, **{n: f"zz_b_{n}" for n in TEMP}, "lecture": "test_giulia.lecture@example.com", "admin": "admin"}
-    print(f"{'ruolo':20} scheda  lab  audio  area-clienti")
+    print(f"{'ruolo':20} scheda  lab  audio  area-clienti  vocali  consonanti")
     async with httpx.AsyncClient(timeout=60) as c:
         for name, uname in users.items():
             h = {"Authorization": f"Bearer {create_access_token({'sub': uname})}"} if uname else {}
@@ -43,7 +43,9 @@ async def main():
                     cookies = {"vf_media": me.cookies.get("vf_media")}
             audio = (await c.get(f"{API}/uploads/{PREM_FILE}", cookies=cookies)).status_code
             area = (await c.get(f"{API}/members/folders", headers=h)).status_code
-            print(f"{name:20} {'LOCK' if card.get('locked') else 'FULL':6}  {lab}  {audio}    {area}")
+            lv = (await c.get(f"{API}/resources/lesson-vowels/bundle", headers=h)).status_code
+            lc = (await c.get(f"{API}/resources/lesson-consonants/bundle", headers=h)).status_code
+            print(f"{name:20} {'LOCK' if card.get('locked') else 'FULL':6}  {lab}  {audio}    {area}          {lv}     {lc}")
     await db.users.delete_many({"username": {"$regex": "^zz_b_"}})
 
 

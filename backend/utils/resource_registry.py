@@ -1,0 +1,70 @@
+"""Central resource registry: every gated resource declares its access rule here (deny by default)."""
+import time
+from typing import Dict, List, Optional
+
+from utils.access_rules import RESOURCE_ROLES, STAFF_ROLES, access_expired
+
+PREMIUM_DEFAULT = sorted(RESOURCE_ROLES | STAFF_ROLES)
+ACCESS_TYPES = ("public", "premium", "timed")
+
+DEFAULT_RESOURCES: List[dict] = [
+    {"id": "library", "label": "Libreria fonetica", "kind": "library", "path": "/lms/phonemes", "access": "premium", "roles": PREMIUM_DEFAULT},
+    {"id": "vocal-lab", "label": "Vocal Lab", "kind": "tool", "path": "/lms/vocal-lab", "access": "premium", "roles": PREMIUM_DEFAULT + ["lecture"]},
+    {"id": "lesson-vowels", "label": "Lezione · Vocali RP e US", "kind": "lesson", "path": "/lezioni/vocali-rp-us", "access": "premium", "roles": PREMIUM_DEFAULT + ["lecture"], "bundle": "lesson-vowels.js"},
+    {"id": "lesson-consonants", "label": "Lezione · Consonanti RP e US", "kind": "lesson", "path": "/lezioni/consonanti-rp-us", "access": "premium", "roles": PREMIUM_DEFAULT + ["lecture"], "bundle": "lesson-consonants.js"},
+    {"id": "card-u-foot", "label": "Scheda /ʊ/ FOOT", "kind": "card", "path": "/lms/phoneme/u-foot", "access": "public", "roles": []},
+    {"id": "lecture-sound-of-authority", "label": "Lecture · The Sound of Authority", "kind": "lecture", "path": "/sound-of-authority", "access": "timed", "roles": ["lecture"]},
+]
+
+
+class ResourceRegistry:
+    def __init__(self, db):
+        self.coll = db.resource_registry
+        self._cache: Dict[str, dict] = {}
+        self._at = 0.0
+
+    async def seed(self) -> None:
+        for r in DEFAULT_RESOURCES:
+            await self.coll.update_one({"id": r["id"]}, {"$setOnInsert": {**r, "active": True, "builtin": True}}, upsert=True)
+        self.invalidate()
+
+    def invalidate(self) -> None:
+        self._at = 0.0
+
+    async def all(self) -> Dict[str, dict]:
+        if time.time() - self._at > 30:
+            self._cache = {d["id"]: d async for d in self.coll.find({}, {"_id": 0})}
+            self._at = time.time()
+        return self._cache
+
+    @staticmethod
+    def allowed(res: Optional[dict], user: Optional[dict]) -> bool:
+        if user and user.get("role") == "admin":
+            return True
+        if not res or not res.get("active", True):
+            return False
+        if res.get("access") == "public":
+            return True
+        role = (user or {}).get("role")
+        if not role or role not in (res.get("roles") or []):
+            return False
+        return not (role in RESOURCE_ROLES and access_expired(user))
+
+    async def can(self, resource_id: str, user: Optional[dict]) -> bool:
+        return self.allowed((await self.all()).get(resource_id), user)
+
+    async def card_resource(self, card_id: str) -> str:
+        rid = f"card-{card_id}"
+        return rid if rid in await self.all() else "library"
+
+    async def access_map(self, user: Optional[dict]) -> Dict[str, bool]:
+        return {rid: self.allowed(r, user) for rid, r in (await self.all()).items()}
+
+
+registry: Optional[ResourceRegistry] = None
+
+
+def init_registry(db) -> ResourceRegistry:
+    global registry
+    registry = ResourceRegistry(db)
+    return registry

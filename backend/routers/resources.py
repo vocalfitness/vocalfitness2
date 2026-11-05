@@ -1,0 +1,66 @@
+"""Resource registry API: access map, gated lesson bundles, admin CRUD."""
+import re
+from pathlib import Path
+from typing import List, Literal, Optional
+
+from fastapi import APIRouter, Depends, HTTPException, Response
+from pydantic import BaseModel, Field
+
+from utils.resource_registry import ACCESS_TYPES
+
+BUNDLES_DIR = Path(__file__).resolve().parent.parent / "protected_bundles"
+_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,60}$")
+
+
+class ResourceIn(BaseModel):
+    label: str = Field(..., min_length=1, max_length=120)
+    kind: str = Field("tool", max_length=30)
+    path: str = Field("", max_length=200)
+    access: Literal[ACCESS_TYPES] = "premium"  # type: ignore[valid-type]
+    roles: List[str] = []
+    active: bool = True
+
+
+def build_resources_router(registry, get_admin_user, get_optional_user) -> APIRouter:
+    router = APIRouter()
+
+    @router.get("/resources/access")
+    async def access_map(user: Optional[dict] = Depends(get_optional_user)):
+        return await registry.access_map(user)
+
+    @router.get("/resources/{resource_id}/bundle")
+    async def bundle(resource_id: str, user: Optional[dict] = Depends(get_optional_user)):
+        res = (await registry.all()).get(resource_id)
+        if not res or not res.get("bundle"):
+            raise HTTPException(404, "Risorsa non trovata")
+        if not registry.allowed(res, user):
+            raise HTTPException(403, "Contenuto riservato agli abbonati")
+        f = BUNDLES_DIR / Path(res["bundle"]).name
+        if not f.is_file():
+            raise HTTPException(404, "Contenuto non disponibile")
+        return Response(f.read_bytes(), media_type="application/javascript", headers={"Cache-Control": "private, no-store"})
+
+    @router.get("/admin/resource-registry")
+    async def list_resources(_: dict = Depends(get_admin_user)):
+        return sorted((await registry.all()).values(), key=lambda r: (not r.get("builtin"), r["id"]))
+
+    @router.put("/admin/resource-registry/{resource_id}")
+    async def upsert_resource(resource_id: str, body: ResourceIn, _: dict = Depends(get_admin_user)):
+        if not _ID_RE.match(resource_id):
+            raise HTTPException(400, "Identificativo non valido (minuscole, numeri, trattini)")
+        await registry.coll.update_one({"id": resource_id}, {"$set": {"id": resource_id, **body.model_dump()}, "$setOnInsert": {"builtin": False}}, upsert=True)
+        registry.invalidate()
+        return (await registry.all())[resource_id]
+
+    @router.delete("/admin/resource-registry/{resource_id}")
+    async def delete_resource(resource_id: str, _: dict = Depends(get_admin_user)):
+        res = (await registry.all()).get(resource_id)
+        if not res:
+            raise HTTPException(404, "Risorsa non trovata")
+        if res.get("builtin"):
+            raise HTTPException(400, "Le risorse di sistema si disattivano, non si eliminano")
+        await registry.coll.delete_one({"id": resource_id})
+        registry.invalidate()
+        return {"success": True}
+
+    return router
