@@ -139,6 +139,6 @@ export function useSamuelLab({ dialect }) {
     if (audioRef.current) audioRef.current.playbackRate = s;
   }, [eng]);
 
-  return { eng, clips, current, currentId, setCurrentId, mode, setMode, status, error, setError, modelReady, playing, frac, speed,
+  return { eng, dialect, clips, current, currentId, setCurrentId, mode, setMode, status, error, setError, modelReady, playing, frac, speed,
     setSpeed, scrubTo, endScrub: () => eng.endScrub(), playImitation, playOriginal, stopAll, fromBlob, fromText, fromPhones, addClip, responseOf };
 }

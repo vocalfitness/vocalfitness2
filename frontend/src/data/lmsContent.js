@@ -64,6 +64,9 @@ export const LMS_CONTENT = {
       repeatPrompt: 'Ripeti: {frase}',
       repeatNone: 'Nessun riferimento selezionato',
       steveUnavailable: 'Riferimento non disponibile',
+      activeRef: 'La tua frase',
+      transcribing: 'sto trascrivendo la tua frase…',
+      refLoading: 'Preparo il riferimento…',
     },
   },
 };

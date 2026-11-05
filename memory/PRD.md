@@ -2965,3 +2965,4 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - "Riguarda l'animazione" replay next to tabs and in dock bar
 - Compare: "Ripeti: {frase}" prompt (phrase from card examples); Steve button active (cyan border) vs unavailable (faded + lock + "Riferimento non disponibile")
 - All lab copy in content store: lms_copy.lab (editable in admin "Copy LMS" tab)
+- 2026-06: Confronto con Steve follows the active phrase ("La tua frase" first ref): TTS clip → its own audio; mic clip → native-voice TTS of transcript (cached); Steve preset → that preset. Presets remain as alternatives. (lib/samuel/useCompareRefs.js)
