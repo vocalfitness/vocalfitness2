@@ -29,9 +29,10 @@ from datetime import datetime, timezone
 from typing import Callable, Type
 
 import jwt
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from pydantic import BaseModel
 
+from utils.access import clear_media_cookie, set_media_cookie
 from utils.security import (
     ALGORITHM,
     SECRET_KEY,
@@ -113,7 +114,7 @@ def build_auth_router(
 
     # ---- AUTH ------------------------------------------------------------ #
     @router.post("/auth/login", response_model=TokenResponse)
-    async def login(credentials: UserLogin):
+    async def login(credentials: UserLogin, response: Response):
         """Login and get access token."""
         user = await db.users.find_one(
             {"$or": [{"username": credentials.username}, {"email": credentials.username.strip().lower(), "role": "lecture"}]},
@@ -133,10 +134,11 @@ def build_auth_router(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Il tuo account non è ancora attivo. Ti ricontatteremo a breve.",
             )
+        set_media_cookie(response, user["username"])
         return TokenResponse(access_token=access_token, user=_make_user_response(user))
 
     @router.post("/auth/magic", response_model=TokenResponse)
-    async def magic_login(payload: dict):
+    async def magic_login(payload: dict, response: Response):
         """Exchange a magic-link token for a regular session token."""
         token = payload.get("token") if isinstance(payload, dict) else None
         if not token:
@@ -161,12 +163,21 @@ def build_auth_router(
             )
 
         access_token = create_access_token(data={"sub": user["username"]})
+        set_media_cookie(response, user["username"])
         return TokenResponse(access_token=access_token, user=_make_user_response(user))
 
     @router.get("/auth/me", response_model=UserResponse)
-    async def get_current_user_info(current_user: dict = Depends(get_current_user)):
-        """Get current user information."""
+    async def get_current_user_info(response: Response, current_user: dict = Depends(get_current_user)):
+        """Get current user information (also refreshes the premium-media cookie)."""
+        if current_user.get("role") == "lead":
+            raise HTTPException(status_code=403, detail="Il tuo account non è ancora attivo. Ti ricontatteremo a breve.")
+        set_media_cookie(response, current_user["username"])
         return _make_user_response(current_user)
+
+    @router.post("/auth/logout")
+    async def logout(response: Response):
+        clear_media_cookie(response)
+        return {"success": True}
 
     @router.post("/auth/change-password")
     async def change_password(

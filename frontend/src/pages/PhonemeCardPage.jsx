@@ -546,7 +546,7 @@ const PhonemeCardPage = () => {
             const res = await fetch(url, {
               signal: controller.signal,
               cache: 'force-cache',
-              credentials: 'omit',
+              credentials: 'same-origin',
             });
             // Drain the body so the cache entry is committed
             if (res.ok && res.body) {

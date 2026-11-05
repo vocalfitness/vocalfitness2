@@ -55,6 +55,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = () => {
+    axios.post(`${backendUrl}/api/auth/logout`).catch(() => {});
     localStorage.removeItem('vf_token');
     setToken(null);
     setUser(null);

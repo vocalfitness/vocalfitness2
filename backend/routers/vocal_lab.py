@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field, field_validator
 from zoneinfo import ZoneInfo
 
 from asr import whisper, with_openai_key
+from utils.access import has_lab
 
 PHONES = ['p', 'b', 't', 'd', 'k', 'ɡ', 'm', 'n', 'ŋ', 'f', 'v', 'θ', 'ð', 's', 'z', 'ʃ', 'ʒ', 'h', 'tʃ', 'dʒ', 'l', 'r', 'j', 'w',
           'iː', 'i', 'ɪ', 'e', 'ɛ', 'æ', 'ʌ', 'ɒ', 'ɑ', 'ɑː', 'ɔ', 'ɔː', 'ʊ', 'u', 'uː', 'ə', 'ɜː', 'ɝ', 'ɚ',
@@ -71,8 +72,13 @@ def _hash(*parts) -> str:
     return hashlib.sha256('|'.join(map(str, parts)).encode()).hexdigest()
 
 
-def build_vocal_lab_router(db, get_admin_user) -> APIRouter:
+def build_vocal_lab_router(db, get_admin_user, get_current_user) -> APIRouter:
     router = APIRouter(prefix='/vocal-lab')
+
+    async def lab_user(user: dict = Depends(get_current_user)) -> dict:
+        if not has_lab(user):
+            raise HTTPException(403, 'Il Laboratorio è riservato agli abbonati')
+        return user
 
     async def cap() -> float:
         doc = await db.lms_config.find_one({'key': 'vocal_lab_budget'}, {'_id': 0}) or {}
@@ -99,7 +105,7 @@ def build_vocal_lab_router(db, get_admin_user) -> APIRouter:
         return await get_budget(admin)
 
     @router.post('/tts')
-    async def tts(body: TtsIn):
+    async def tts(body: TtsIn, _: dict = Depends(lab_user)):
         from emergentintegrations.llm.openai import OpenAITextToSpeech
         text = body.text.strip()
         voice = VOICES.get(body.dialect, 'alloy')
@@ -119,7 +125,7 @@ def build_vocal_lab_router(db, get_admin_user) -> APIRouter:
         return Response(content=audio, media_type='audio/mpeg')
 
     @router.post('/transcribe')
-    async def transcribe(file: UploadFile = File(...), prompt: str = Form('')):
+    async def transcribe(file: UploadFile = File(...), prompt: str = Form(''), _: dict = Depends(lab_user)):
         data = await file.read()
         if not data or len(data) > 10 * 1024 * 1024:
             raise HTTPException(400, 'Audio vuoto o troppo grande')
@@ -140,7 +146,7 @@ def build_vocal_lab_router(db, get_admin_user) -> APIRouter:
         return {'text': g(r, 'text'), 'words': words}
 
     @router.post('/g2p')
-    async def g2p(body: G2pIn):
+    async def g2p(body: G2pIn, _: dict = Depends(lab_user)):
         from emergentintegrations.llm.chat import LlmChat, UserMessage
         dialect = 'RP' if body.dialect == 'RP' else 'GA'
         text = body.text.strip()

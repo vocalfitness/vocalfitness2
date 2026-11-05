@@ -1,6 +1,7 @@
 // State + actions for the VocalFitness × Samuel lab.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import axios from 'axios';
+import { authHeaders } from '../backend';
 import { createEngine } from './engine';
 import { imitate, decodeTo44k, loadModel } from './model';
 import { alignPhones, alignedToResponse, phonesToResponse } from './phonetic';
@@ -20,10 +21,10 @@ const enrich = async (clip, dialect, text) => {
   const fd = new FormData();
   fd.append('file', wavBlob(clip.wav), 'clip.wav');
   if (text) fd.append('prompt', text);
-  const tr = (await axios.post(`${API}/transcribe`, fd)).data;
+  const tr = (await axios.post(`${API}/transcribe`, fd, { headers: authHeaders() })).data;
   const said = text || tr.text;
   if (!said || !tr.words.length) return { transcript: said || '', aligned: [], vf: null };
-  const g = (await axios.post(`${API}/g2p`, { text: said, dialect })).data;
+  const g = (await axios.post(`${API}/g2p`, { text: said, dialect }, { headers: authHeaders() })).data;
   const aligned = alignPhones(tr.words, g.words, dialect);
   const vf = aligned.length ? alignedToResponse(aligned, { duration: clip.samuel.duration_s, f0: clip.samuel.params.frequency }) : null;
   return { transcript: said, aligned, vf, words: tr.words };
@@ -121,7 +122,7 @@ export function useSamuelLab({ dialect }) {
   const fromText = useCallback(async (text) => {
     setStatus('Genero la voce sorgente…');
     try {
-      const r = await axios.post(`${API}/tts`, { text, dialect }, { responseType: 'blob' });
+      const r = await axios.post(`${API}/tts`, { text, dialect }, { responseType: 'blob', headers: authHeaders() });
       return fromBlob(r.data, { kind: 'tts', label: text.slice(0, 40), text });
     } catch (e) { setStatus(''); setError(await apiMsg(e, 'Sintesi vocale non disponibile')); return null; }
   }, [dialect, fromBlob]);

@@ -147,5 +147,17 @@ def build_user_deps(db) -> Tuple[Callable, Callable]:
 
     # Expose the optional dep as an attribute so callers can grab it after
     # unpacking the primary tuple, without breaking existing 2-tuple usage.
+    async def get_optional_user(request: Request) -> Optional[dict]:
+        """Any signed-in user (any role) or None — never raises."""
+        auth = request.headers.get("authorization") or ""
+        if not auth.lower().startswith("bearer "):
+            return None
+        try:
+            username = jwt.decode(auth.split(" ", 1)[1].strip(), SECRET_KEY, algorithms=[ALGORITHM]).get("sub")
+        except Exception:  # noqa: BLE001
+            return None
+        return await db.users.find_one({"username": username}, {"_id": 0}) if username else None
+
     build_user_deps.optional_admin = get_optional_admin_user
+    build_user_deps.optional_user = get_optional_user
     return get_current_user, get_admin_user

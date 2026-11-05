@@ -2966,3 +2966,11 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - Compare: "Ripeti: {frase}" prompt (phrase from card examples); Steve button active (cyan border) vs unavailable (faded + lock + "Riferimento non disponibile")
 - All lab copy in content store: lms_copy.lab (editable in admin "Copy LMS" tab)
 - 2026-06: Confronto con Steve follows the active phrase ("La tua frase" first ref): TTS clip → its own audio; mic clip → native-voice TTS of transcript (cached); Steve preset → that preset. Presets remain as alternatives. (lib/samuel/useCompareRefs.js)
+
+## 2026-11 — Pre-Live roles & payments (Blocks A–D)
+### Block A — Security (DONE, awaiting user verification)
+- `backend/utils/access.py`: PREMIUM_ROLES / LAB_ROLES (premium + lecture until Block C) / FREE_CARD_IDS={'u-foot'}; card_preview; media cookie `vf_media` (HttpOnly, path /api/uploads, set on login/magic/me, cleared by POST /api/auth/logout); build_media_guard (audio files referenced by premium cards, excl. free card + leveltest/, need premium cookie).
+- GET /api/phonemes/{id}: non-premium → preview only (`locked: true`); /api/vocal-lab/{tts,transcribe,g2p} require LAB role; /auth/me returns 403 for leads.
+- Frontend: VocalLabPage gated (paywall), samuel API calls send Bearer, logout clears cookie.
+- Check script: `backend/tests/check_block_a.py`.
+- Known limit: audio hosted on external customer-assets URLs cannot be protected.

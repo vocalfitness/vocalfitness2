@@ -34,6 +34,8 @@ import uuid
 from fastapi import APIRouter, Body, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from utils.access import FREE_CARD_IDS, card_preview, has_premium
+
 # --------------------------------------------------------------------------- #
 # Pydantic models
 # --------------------------------------------------------------------------- #
@@ -155,6 +157,7 @@ class PhonemeCardSummary(BaseModel):
 
 class PhonemeCardResponse(PhonemeCardBase):
     id: str
+    locked: bool = False
     createdAt: Optional[str] = None
     updatedAt: Optional[str] = None
     createdBy: Optional[str] = None
@@ -1319,7 +1322,7 @@ async def generate_ai_draft(db, card: dict, dialect: str,
 # --------------------------------------------------------------------------- #
 # Router factory (so we can inject the shared db + admin dependency)
 # --------------------------------------------------------------------------- #
-def build_phoneme_cards_router(db, get_admin_user, get_optional_admin_user=None):
+def build_phoneme_cards_router(db, get_admin_user, get_optional_admin_user=None, get_optional_user=None):
     """
     Build and return the APIRouter.
 
@@ -2799,16 +2802,17 @@ def build_phoneme_cards_router(db, get_admin_user, get_optional_admin_user=None)
     @router.get("/phonemes/{card_id}", response_model=PhonemeCardResponse)
     async def public_get(
         card_id: str,
-        admin: Optional[dict] = Depends(get_optional_admin_user),
+        user: Optional[dict] = Depends(get_optional_user),
     ):
-        # Authenticated admins can preview unpublished drafts. Anonymous
-        # callers still only see published cards → 404 otherwise.
+        # Admins can preview unpublished drafts; everyone else only published cards.
         query: Dict[str, Any] = {"id": card_id}
-        if not admin:
+        if not (user and user.get("role") == "admin"):
             query["published"] = True
         doc = await coll.find_one(query, {"_id": 0})
         if not doc:
             raise HTTPException(status_code=404, detail="Fonema non trovato o non pubblicato")
+        if card_id not in FREE_CARD_IDS and not has_premium(user):
+            return PhonemeCardResponse(**card_preview(doc))
         await _inject_computed_chart(db, doc)
         return _to_response(doc)
 

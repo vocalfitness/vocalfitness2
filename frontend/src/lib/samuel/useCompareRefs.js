@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
+import { authHeaders } from '../backend';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api/vocal-lab`;
 const ttsCache = new Map();
@@ -7,7 +8,7 @@ const ttsCache = new Map();
 export const ttsBlob = (text, dialect) => {
   const k = `${dialect}|${text}`;
   if (!ttsCache.has(k)) {
-    ttsCache.set(k, axios.post(`${API}/tts`, { text, dialect }, { responseType: 'blob' }).then((r) => r.data)
+    ttsCache.set(k, axios.post(`${API}/tts`, { text, dialect }, { responseType: 'blob', headers: authHeaders() }).then((r) => r.data)
       .catch((e) => { ttsCache.delete(k); throw e; }));
   }
   return ttsCache.get(k);

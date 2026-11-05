@@ -257,6 +257,7 @@ async def seed_admin():
 
 
 get_current_user, get_admin_user = build_user_deps(db)
+from utils.access import build_media_guard  # noqa: E402
 
 
 async def get_member_user(current_user: dict = Depends(get_current_user)) -> dict:
@@ -1930,7 +1931,7 @@ from routers.phoneme_formants import build_phoneme_formants_router, ensure_forma
 from routers.level_test import build_level_test_router
 api_router.include_router(build_phoneme_formants_router(db, get_current_user, emergent_put, UPLOADS_DIR))
 api_router.include_router(build_level_test_router(db, get_admin_user, emergent_put, UPLOADS_DIR))
-api_router.include_router(build_phoneme_cards_router(db, get_admin_user, build_user_deps.optional_admin))
+api_router.include_router(build_phoneme_cards_router(db, get_admin_user, build_user_deps.optional_admin, build_user_deps.optional_user))
 api_router.include_router(build_phoneme_recordings_router(db, get_current_user, emergent_put, UPLOADS_DIR))
 api_router.include_router(build_elevenlabs_router(get_admin_user, emergent_put, UPLOADS_DIR))
 get_crm_user = build_crm_user_dep(get_current_user)
@@ -1938,7 +1939,7 @@ api_router.include_router(build_admin_leads_router(db, get_crm_user))
 api_router.include_router(build_crm_offers_router(db, get_crm_user, os.environ['FRONTEND_URL']))
 api_router.include_router(build_crm_digest_router(db, os.environ['FRONTEND_URL']))
 api_router.include_router(build_proposals_router(db, get_admin_user))
-api_router.include_router(build_uploads_router(get_admin_user, emergent_put, emergent_get, guess_mime))
+api_router.include_router(build_uploads_router(get_admin_user, emergent_put, emergent_get, guess_mime, build_media_guard(db)))
 api_router.include_router(build_testimonials_clients_router(db))
 api_router.include_router(build_crm_groups_router(db, get_admin_user, get_conversation_id, send_notification_email, os.environ['FRONTEND_URL']))
 api_router.include_router(build_messages_router(db, get_admin_user, get_member_user, get_conversation_id, send_notification_email))
@@ -1947,7 +1948,7 @@ api_router.include_router(build_leads_forms_router(db, get_password_hash, create
 api_router.include_router(build_chat_alice_router(db))
 api_router.include_router(build_auth_router(db, get_current_user, get_admin_user, UserResponse, NewsletterResponse))
 api_router.include_router(build_canonical_phonemes_router(db))
-api_router.include_router(build_vocal_lab_router(db, get_admin_user))
+api_router.include_router(build_vocal_lab_router(db, get_admin_user, get_current_user))
 api_router.include_router(build_lectures_router(db, get_current_user, get_admin_user))
 api_router.include_router(build_lecture_extras_router(db, get_current_user, get_crm_user, emergent_put, emergent_get, os.environ['FRONTEND_URL']))
 api_router.include_router(build_lecture_rcount_router(db, get_current_user, get_crm_user, os.environ['FRONTEND_URL']))

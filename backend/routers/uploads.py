@@ -31,7 +31,7 @@ import uuid
 from pathlib import Path
 from typing import Callable, Optional
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, Response
 from PIL import Image
 from pydantic import BaseModel
@@ -66,6 +66,7 @@ def build_uploads_router(
     emergent_put: Callable[[str, bytes, str], bool],
     emergent_get: Callable[[str], Optional[tuple]],
     guess_mime: Callable[[str], str],
+    media_guard: Callable,
 ) -> APIRouter:
     """Assemble the uploads APIRouter.
 
@@ -265,7 +266,7 @@ def build_uploads_router(
 
     # ---- public serve (with Emergent-storage fallback) ------------------ #
     @router.get("/uploads/{file_path:path}")
-    async def serve_uploaded_file(file_path: str):
+    async def serve_uploaded_file(file_path: str, request: Request):
         """Serve an uploaded file with persistent-storage fallback.
 
         Strategy:
@@ -278,10 +279,12 @@ def build_uploads_router(
         # Disallow path traversal
         if ".." in file_path or file_path.startswith("/"):
             raise HTTPException(status_code=400, detail="Invalid path")
+        private = await media_guard(request, file_path)
+        headers = {"Cache-Control": "private, max-age=3600"} if private else None
 
         local_path = UPLOADS_DIR / file_path
         if local_path.exists() and local_path.is_file():
-            return FileResponse(str(local_path), media_type=guess_mime(local_path.name))
+            return FileResponse(str(local_path), media_type=guess_mime(local_path.name), headers=headers)
 
         # Local miss → fetch from Emergent storage
         obj = emergent_get(file_path)
@@ -297,6 +300,6 @@ def build_uploads_router(
         except Exception as e:
             logger.warning(f"Failed to cache fetched object locally: {e}")
 
-        return Response(content=data, media_type=content_type or guess_mime(file_path))
+        return Response(content=data, media_type=content_type or guess_mime(file_path), headers=headers)
 
     return router
