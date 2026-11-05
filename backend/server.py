@@ -1947,7 +1947,7 @@ api_router.include_router(build_leads_forms_router(db, get_password_hash, create
 api_router.include_router(build_chat_alice_router(db))
 api_router.include_router(build_auth_router(db, get_current_user, get_admin_user, UserResponse, NewsletterResponse))
 api_router.include_router(build_canonical_phonemes_router(db))
-api_router.include_router(build_vocal_lab_router(db))
+api_router.include_router(build_vocal_lab_router(db, get_admin_user))
 api_router.include_router(build_lectures_router(db, get_current_user, get_admin_user))
 api_router.include_router(build_lecture_extras_router(db, get_current_user, get_crm_user, emergent_put, emergent_get, os.environ['FRONTEND_URL']))
 api_router.include_router(build_lecture_rcount_router(db, get_current_user, get_crm_user, os.environ['FRONTEND_URL']))

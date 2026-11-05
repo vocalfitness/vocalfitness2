@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import axios from 'axios';
 import { Activity, AlertTriangle } from 'lucide-react';
 
@@ -60,3 +60,33 @@ export const AdminAsrHealthBadge = ({ backendUrl, token }) => {
 };
 
 export default AdminAsrHealthBadge;
+
+// Lab daily OpenAI spending cap (estimated), editable live from the admin header.
+export const AdminLabBudget = ({ backendUrl, token }) => {
+  const [b, setB] = useState(null);
+  const [edit, setEdit] = useState('');
+  const url = `${backendUrl}/api/vocal-lab/admin/budget`;
+  const auth = useMemo(() => ({ headers: { Authorization: `Bearer ${token}` } }), [token]);
+  const load = useCallback(() => axios.get(url, auth).then((r) => setB(r.data)).catch(() => {}), [url, auth]);
+  useEffect(() => { load(); const id = setInterval(load, 60000); return () => clearInterval(id); }, [load]);
+  if (!b) return null;
+  const pct = b.daily_usd ? b.spent_usd / b.daily_usd : 1;
+  const tone = pct >= 1 ? 'border-rose-500/50 bg-rose-500/15 text-rose-200' : pct >= 0.8 ? 'border-amber-500/50 bg-amber-500/15 text-amber-200' : 'border-slate-600 bg-slate-800/60 text-slate-200';
+  const save = async (e) => {
+    e.preventDefault();
+    const v = parseFloat(edit.replace(',', '.'));
+    if (Number.isNaN(v) || v < 0) return;
+    setB((await axios.put(url, { daily_usd: v }, auth)).data); setEdit('');
+  };
+  return (
+    <form onSubmit={save} data-testid="admin-lab-budget" title={`Stima spesa OpenAI del Laboratorio oggi (${b.day}) · ${b.calls} chiamate · voce $${(b.by.tts || 0).toFixed(3)} · IPA $${(b.by.ipa || 0).toFixed(3)} · Whisper $${(b.by.whisper || 0).toFixed(3)}`}
+      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-bold ${tone}`}>
+      <span data-testid="admin-lab-budget-spent">Lab ${b.spent_usd.toFixed(b.spent_usd < 1 ? 3 : 2)} / </span>
+      {edit !== '' ? (
+        <input autoFocus value={edit} onChange={(e) => setEdit(e.target.value)} onBlur={() => setEdit('')} className="w-14 bg-transparent border-b border-current outline-none" data-testid="admin-lab-budget-input" />
+      ) : (
+        <button type="button" onClick={() => setEdit(String(b.daily_usd))} className="underline decoration-dotted" data-testid="admin-lab-budget-edit">${b.daily_usd.toFixed(2)}/giorno</button>
+      )}
+    </form>
+  );
+};

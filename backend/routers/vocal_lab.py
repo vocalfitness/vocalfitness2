@@ -4,16 +4,17 @@ from __future__ import annotations
 import hashlib
 import io
 import json
-import os
 import re
 from datetime import datetime, timezone
 
 from bson.binary import Binary
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel, Field, field_validator
 
-from asr import whisper
+from zoneinfo import ZoneInfo
+
+from asr import whisper, with_openai_key
 
 PHONES = ['p', 'b', 't', 'd', 'k', 'ɡ', 'm', 'n', 'ŋ', 'f', 'v', 'θ', 'ð', 's', 'z', 'ʃ', 'ʒ', 'h', 'tʃ', 'dʒ', 'l', 'r', 'j', 'w',
           'iː', 'i', 'ɪ', 'e', 'ɛ', 'æ', 'ʌ', 'ɒ', 'ɑ', 'ɑː', 'ɔ', 'ɔː', 'ʊ', 'u', 'uː', 'ə', 'ɜː', 'ɝ', 'ɚ',
@@ -49,16 +50,53 @@ class G2pIn(BaseModel):
         return _not_blank(v)
 
 
-def _key() -> str:
-    return os.environ['EMERGENT_LLM_KEY']
+# Estimated OpenAI list prices (USD) used only for the Lab's daily spending cap.
+PRICE_WHISPER_MIN = 0.006
+PRICE_GPT4O_IN, PRICE_GPT4O_OUT = 2.5e-6, 10e-6
+PRICE_TTS_HD_CHAR = 30e-6
+DEFAULT_DAILY_USD = 3.0
+CAP_MSG = ('Il Laboratorio ha raggiunto il limite di utilizzo previsto per oggi. '
+           'Torna domani: le frasi che hai già provato restano ascoltabili.')
+
+
+def _today() -> str:
+    return datetime.now(ZoneInfo('Europe/Rome')).date().isoformat()
+
+
+class BudgetIn(BaseModel):
+    daily_usd: float = Field(ge=0, le=1000)
 
 
 def _hash(*parts) -> str:
     return hashlib.sha256('|'.join(map(str, parts)).encode()).hexdigest()
 
 
-def build_vocal_lab_router(db) -> APIRouter:
+def build_vocal_lab_router(db, get_admin_user) -> APIRouter:
     router = APIRouter(prefix='/vocal-lab')
+
+    async def cap() -> float:
+        doc = await db.lms_config.find_one({'key': 'vocal_lab_budget'}, {'_id': 0}) or {}
+        return float(doc.get('daily_usd', DEFAULT_DAILY_USD))
+
+    async def guard():
+        spent = await db.vocal_lab_spend.find_one({'_id': _today()}) or {}
+        if spent.get('usd', 0) >= await cap():
+            raise HTTPException(429, CAP_MSG)
+
+    async def spend(kind: str, usd: float):
+        await db.vocal_lab_spend.update_one({'_id': _today()}, {'$inc': {'usd': usd, 'calls': 1, f'by.{kind}': usd}}, upsert=True)
+
+    @router.get('/admin/budget')
+    async def get_budget(_: dict = Depends(get_admin_user)):
+        s = await db.vocal_lab_spend.find_one({'_id': _today()}) or {}
+        return {'day': _today(), 'daily_usd': await cap(), 'spent_usd': round(s.get('usd', 0), 4),
+                'calls': s.get('calls', 0), 'by': {k: round(v, 4) for k, v in (s.get('by') or {}).items()}}
+
+    @router.put('/admin/budget')
+    async def put_budget(body: BudgetIn, admin: dict = Depends(get_admin_user)):
+        await db.lms_config.update_one({'key': 'vocal_lab_budget'}, {'$set': {
+            'key': 'vocal_lab_budget', 'daily_usd': body.daily_usd, 'updated_at': datetime.now(timezone.utc).isoformat()}}, upsert=True)
+        return await get_budget(admin)
 
     @router.post('/tts')
     async def tts(body: TtsIn):
@@ -69,11 +107,13 @@ def build_vocal_lab_router(db) -> APIRouter:
         hit = await db.vocal_lab_tts.find_one({'_id': h})
         if hit:
             return Response(content=bytes(hit['audio']), media_type='audio/mpeg')
+        await guard()
         try:
-            audio = await OpenAITextToSpeech(api_key=_key()).generate_speech(
-                text=text, model='tts-1-hd', voice=voice, speed=body.speed, response_format='mp3')
-        except Exception as e:  # noqa: BLE001
-            raise HTTPException(502, f'TTS non disponibile: {e}')
+            audio = await with_openai_key('vocal_lab_tts', lambda key: OpenAITextToSpeech(api_key=key).generate_speech(
+                text=text, model='tts-1-hd', voice=voice, speed=body.speed, response_format='mp3'))
+        except Exception:  # noqa: BLE001
+            raise HTTPException(502, 'Voce sintetica non disponibile, riprova tra poco')
+        await spend('tts', len(text) * PRICE_TTS_HD_CHAR)
         await db.vocal_lab_tts.update_one({'_id': h}, {'$set': {
             'audio': Binary(audio), 'text': text, 'voice': voice, 'created_at': datetime.now(timezone.utc).isoformat()}}, upsert=True)
         return Response(content=audio, media_type='audio/mpeg')
@@ -88,12 +128,14 @@ def build_vocal_lab_router(db) -> APIRouter:
             buf = io.BytesIO(data)
             buf.name = file.filename or 'clip.webm'
             return buf
+        await guard()
         try:
             r = await whisper(opener, 'vocal_lab', language='en', response_format='verbose_json',
                               timestamp_granularities=['word'], prompt=prompt[:200] or None)
         except Exception:  # noqa: BLE001
             raise HTTPException(502, 'Trascrizione non disponibile, riprova tra poco')
         g = (lambda o, k: o.get(k) if isinstance(o, dict) else getattr(o, k, None))
+        await spend('whisper', max(1.0, float(g(r, 'duration') or 0)) / 60 * PRICE_WHISPER_MIN)
         words = [{'word': g(w, 'word'), 'start': float(g(w, 'start')), 'end': float(g(w, 'end'))} for w in (g(r, 'words') or [])]
         return {'text': g(r, 'text'), 'words': words}
 
@@ -110,13 +152,15 @@ def build_vocal_lab_router(db) -> APIRouter:
         system = (f'You are a phonetician. Transcribe English text into broad IPA for {accent}. '
                   f'Use ONLY these phone symbols: {" ".join(PHONES)}. '
                   'Every phone is a separate array element from the list (in General American write post-vocalic r as a separate "r" after the vowel, e.g. your → j, ʊ, r). Reply with JSON only: {"words":[{"word":"hello","phones":["h","ə","l","oʊ"]}]} — one entry per word, in order, include EVERY word (also short function words like of, a, to, and), no punctuation entries.')
-        chat = LlmChat(api_key=_key(), session_id=f'g2p-{h[:12]}', system_message=system).with_model('openai', 'gpt-4o')
+        await guard()
         try:
-            raw = await chat.send_message(UserMessage(text=text))
+            raw = await with_openai_key('vocal_lab_g2p', lambda key: LlmChat(
+                api_key=key, session_id=f'g2p-{h[:12]}', system_message=system).with_model('openai', 'gpt-4o').send_message(UserMessage(text=text)))
+            await spend('ipa', (len(system) + len(text)) / 4 * PRICE_GPT4O_IN + len(raw) / 4 * PRICE_GPT4O_OUT)
             m = re.search(r'\{.*\}', raw, re.S)
             words = json.loads(m.group(0))['words']
-        except Exception as e:  # noqa: BLE001
-            raise HTTPException(502, f'Trascrizione IPA non disponibile: {e}')
+        except Exception:  # noqa: BLE001
+            raise HTTPException(502, 'Trascrizione IPA non disponibile, riprova tra poco')
         clean = [{'word': str(w.get('word', '')), 'phones': [p for p in w.get('phones', []) if p in PHONES]} for w in words]
         clean = [w for w in clean if w['phones']]
         await db.vocal_lab_g2p.update_one({'_id': h}, {'$set': {'words': clean, 'text': text, 'dialect': dialect}}, upsert=True)

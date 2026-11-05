@@ -2944,3 +2944,8 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - asr_health: calls (t, ok, ms, source, where) cap 500; endpoint aggiunge active_key, calls_24h, avg_latency_ms_24h, avg_latency_ms_by_key_24h, fallbacks_24h. Badge admin mostra latenza media + chiave attiva + fallback.
 - Utente ha saltato il riquadro secret: OPENAI_API_KEY ancora placeholder -> attiva universale. NON deployare finche utente non ri-testa law/low/board/bad/palestra + trascrizione Lab.
 - g2p (IPA fonemi, gpt-4o) e TTS del Lab restano su chiave universale (non Whisper).
+- 2026-11-05: TUTTO il Lab su chiave utente (Whisper /transcribe, IPA /g2p gpt-4o pieno, TTS tts-1-hd) via asr.with_openai_key; universale solo fallback. Tetto giornaliero Lab (stima USD, giorno Europe/Rome) in lms_config vocal_lab_budget (default $3), editabile live da header admin (AdminLabBudget) -> GET/PUT /api/vocal-lab/admin/budget; oltre tetto 429 con messaggio onesto, cache sempre servita. Spesa in collection vocal_lab_spend.
+
+## ⏰ TASK CON SCADENZA — entro 31/01/2027
+- OpenAI ritira whisper-1 il 26/02/2027. Sostituire con il modello successivo (es. gpt-transcribe) in backend/asr.py ENTRO GENNAIO 2027, con ri-test a voce del gate Level Test (law/low/board/bad/palestra) + trascrizione Lab PRIMA dello switch. Cablaggio delicato, non sostituzione automatica.
+- 2026-11-05 10:15: chiave utente attiva in ANTEPRIMA (active_key=own; Whisper, IPA, TTS verificati via curl, nessun fallback). PRODUZIONE (verificata read-only dal deployer, build 2026-11-04): OPENAI_API_KEY presente ma NON usata da nessun percorso, tutto su universale; asr.py non ancora live. In attesa ri-test vocale utente prima di aggiornare produzione.

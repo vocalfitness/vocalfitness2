@@ -9,6 +9,13 @@ import { wavBlob } from './mic';
 const API = `${process.env.REACT_APP_BACKEND_URL}/api/vocal-lab`;
 let seq = 0;
 
+// Honest server message (e.g. the Lab's daily limit), also when the body is a Blob.
+const apiMsg = async (e, fallback) => {
+  let d = e?.response?.data;
+  try { if (d instanceof Blob) d = JSON.parse(await d.text()); } catch { d = null; }
+  return (e?.response?.status === 429 && d?.detail) || fallback;
+};
+
 const enrich = async (clip, dialect, text) => {
   const fd = new FormData();
   fd.append('file', wavBlob(clip.wav), 'clip.wav');
@@ -90,7 +97,10 @@ export function useSamuelLab({ dialect }) {
       playImitation(clip, wav ? mode : 'vf');
       if (wav) {
         setStatus('Trascrizione IPA in corso…');
-        enrich(clip, dialect, text).then((e) => patch(id, e)).catch(() => patch(id, { transcript: '', aligned: [] })).finally(() => setStatus(''));
+        enrich(clip, dialect, text).then((e) => patch(id, e)).catch(async (e) => {
+          patch(id, { transcript: '', aligned: [] });
+          if (e?.response?.status === 429) setError(await apiMsg(e, ''));
+        }).finally(() => setStatus(''));
       }
       return clip;
     } catch (e) {
@@ -113,7 +123,7 @@ export function useSamuelLab({ dialect }) {
     try {
       const r = await axios.post(`${API}/tts`, { text, dialect }, { responseType: 'blob' });
       return fromBlob(r.data, { kind: 'tts', label: text.slice(0, 40), text });
-    } catch { setStatus(''); setError('Sintesi vocale non disponibile'); return null; }
+    } catch (e) { setStatus(''); setError(await apiMsg(e, 'Sintesi vocale non disponibile')); return null; }
   }, [dialect, fromBlob]);
 
   const fromPhones = useCallback((phones, label, opts) => addClip({ kind: 'vf', label, vf: phonesToResponse(phones, opts) }), [addClip]);

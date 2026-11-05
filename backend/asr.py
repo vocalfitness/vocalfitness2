@@ -44,12 +44,12 @@ def active_source() -> str | None:
     return k[0][0] if k else None
 
 
-async def _record(ok: bool, source: str, ms: int, where: str):
+async def _record(ok: bool, source: str, ms: int, where: str, fallback: bool = False):
     if _DB is None:
         return
     now = datetime.now(timezone.utc).isoformat()
     upd = {"$set": {"key": "asr_health", f"last_{'success' if ok else 'failure'}": now, "last_source": source},
-           "$push": {"calls": {"$each": [{"t": now, "ok": ok, "ms": ms, "source": source, "where": where}], "$slice": -500}}}
+           "$push": {"calls": {"$each": [{"t": now, "ok": ok, "ms": ms, "source": source, "where": where, "fallback": fallback}], "$slice": -500}}}
     if not ok:
         upd["$push"]["failures"] = {"$each": [now], "$slice": -200}
     try:
@@ -58,23 +58,34 @@ async def _record(ok: bool, source: str, ms: int, where: str):
         logger.debug("asr health persist failed")
 
 
-async def whisper(file_factory, where: str, **kwargs):
-    """Transcribe with the owner key first, universal key as fallback.
-    `file_factory()` must return a fresh readable file object for each attempt."""
-    if not asr_configured():
-        raise RuntimeError("ASR not configured")
+async def with_openai_key(where: str, call, record: bool = False):
+    """Run `call(api_key)` with the owner key first, universal key as fallback.
+    `record=True` feeds the Whisper health telemetry."""
+    keys = _keys()
+    if not keys:
+        raise RuntimeError("OpenAI key not configured")
     last = None
-    for source, key in _keys():
+    for i, (source, key) in enumerate(keys):
         t0 = time.perf_counter()
         try:
-            resp = await OpenAISpeechToText(api_key=key).transcribe(file=file_factory(), model="whisper-1", **kwargs)
-            await _record(True, source, int((time.perf_counter() - t0) * 1000), where)
+            resp = await call(key)
+            if record:
+                await _record(True, source, int((time.perf_counter() - t0) * 1000), where, fallback=i > 0)
             return resp
         except Exception as e:  # noqa: BLE001
             last = e
-            logger.warning("whisper %s failed with %s key: %s", where, source, type(e).__name__)
-            await _record(False, source, int((time.perf_counter() - t0) * 1000), where)
-    raise RuntimeError(f"Whisper failed ({type(last).__name__})")
+            logger.warning("openai %s failed with %s key: %s", where, source, type(e).__name__)
+            if record:
+                await _record(False, source, int((time.perf_counter() - t0) * 1000), where, fallback=i > 0)
+    raise RuntimeError(f"OpenAI call failed ({type(last).__name__})")
+
+
+async def whisper(file_factory, where: str, **kwargs):
+    """Whisper with key priority. `file_factory()` returns a fresh file per attempt."""
+    if not asr_configured():
+        raise RuntimeError("ASR not configured")
+    return await with_openai_key(
+        where, lambda key: OpenAISpeechToText(api_key=key).transcribe(file=file_factory(), model="whisper-1", **kwargs), record=True)
 
 
 async def health(db) -> dict:
@@ -95,5 +106,5 @@ async def health(db) -> dict:
         "calls_24h": len(calls),
         "avg_latency_ms_24h": round(sum(ok_ms) / len(ok_ms)) if ok_ms else None,
         "avg_latency_ms_by_key_24h": {s: (round(sum(v) / len(v)) if v else None) for s, v in by.items()},
-        "fallbacks_24h": len([c for c in calls if c.get("ok") and c.get("source") == "universal"]) if active_source() == "own" else 0,
+        "fallbacks_24h": len([c for c in calls if c.get("ok") and c.get("fallback")]),
     }
