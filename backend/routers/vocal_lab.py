@@ -13,6 +13,8 @@ from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel, Field, field_validator
 
+from asr import whisper
+
 PHONES = ['p', 'b', 't', 'd', 'k', 'ɡ', 'm', 'n', 'ŋ', 'f', 'v', 'θ', 'ð', 's', 'z', 'ʃ', 'ʒ', 'h', 'tʃ', 'dʒ', 'l', 'r', 'j', 'w',
           'iː', 'i', 'ɪ', 'e', 'ɛ', 'æ', 'ʌ', 'ɒ', 'ɑ', 'ɑː', 'ɔ', 'ɔː', 'ʊ', 'u', 'uː', 'ə', 'ɜː', 'ɝ', 'ɚ',
           'eɪ', 'aɪ', 'ɔɪ', 'aʊ', 'əʊ', 'oʊ', 'ɪə', 'eə', 'ʊə']
@@ -78,18 +80,19 @@ def build_vocal_lab_router(db) -> APIRouter:
 
     @router.post('/transcribe')
     async def transcribe(file: UploadFile = File(...), prompt: str = Form('')):
-        from emergentintegrations.llm.openai import OpenAISpeechToText
         data = await file.read()
         if not data or len(data) > 10 * 1024 * 1024:
             raise HTTPException(400, 'Audio vuoto o troppo grande')
-        buf = io.BytesIO(data)
-        buf.name = file.filename or 'clip.webm'
+
+        def opener():
+            buf = io.BytesIO(data)
+            buf.name = file.filename or 'clip.webm'
+            return buf
         try:
-            r = await OpenAISpeechToText(api_key=_key()).transcribe(
-                file=buf, model='whisper-1', language='en', response_format='verbose_json',
-                timestamp_granularities=['word'], prompt=prompt[:200] or None)
-        except Exception as e:  # noqa: BLE001
-            raise HTTPException(502, f'Trascrizione non disponibile: {e}')
+            r = await whisper(opener, 'vocal_lab', language='en', response_format='verbose_json',
+                              timestamp_granularities=['word'], prompt=prompt[:200] or None)
+        except Exception:  # noqa: BLE001
+            raise HTTPException(502, 'Trascrizione non disponibile, riprova tra poco')
         g = (lambda o, k: o.get(k) if isinstance(o, dict) else getattr(o, k, None))
         words = [{'word': g(w, 'word'), 'start': float(g(w, 'start')), 'end': float(g(w, 'end'))} for w in (g(r, 'words') or [])]
         return {'text': g(r, 'text'), 'words': words}

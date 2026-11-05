@@ -2938,3 +2938,9 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - Countdown /sound-of-authority: contenuto nascosto (solo frontend) fino a 2026-11-04 14:30 CET (13:30Z), admin bypass, pulsante iscrizione; sblocco automatico. File: components/lecture/LectureCountdown.jsx.
 - Sezione "Chi parla" (WhoIsSpeaking.jsx) dopo la copertina della lecture; dati in backend/data/lectures/sound-of-authority.json -> whois (photos sostituibili).
 - Fix homework playback: blob URL memoizzato (prima ricreato a ogni render; la pagina si ri-renderizzava ogni secondo per il countdown). useUnlocked ora scatta solo allo sblocco; tick solo dentro LectureCountdown. Compito ridotto a ~100 parole (verde 80-130).
+
+### 2026-11-05 · Passo 1 checklist pre-deploy · Whisper su chiave propria (CABLATO, IN ATTESA CHIAVE + RI-TEST VOCALE UTENTE)
+- Nuovo backend/asr.py: whisper() prova OPENAI_API_KEY (se non placeholder REPLACE_IN_PANEL) poi EMERGENT_LLM_KEY come fallback; chiavi lette a runtime, mai loggate (solo nome classe eccezione). Usato da level_test._transcribe e vocal_lab /transcribe (prima 502 esponeva il messaggio errore).
+- asr_health: calls (t, ok, ms, source, where) cap 500; endpoint aggiunge active_key, calls_24h, avg_latency_ms_24h, avg_latency_ms_by_key_24h, fallbacks_24h. Badge admin mostra latenza media + chiave attiva + fallback.
+- Utente ha saltato il riquadro secret: OPENAI_API_KEY ancora placeholder -> attiva universale. NON deployare finche utente non ri-testa law/low/board/bad/palestra + trascrizione Lab.
+- g2p (IPA fonemi, gpt-4o) e TTS del Lab restano su chiave universale (non Whisper).

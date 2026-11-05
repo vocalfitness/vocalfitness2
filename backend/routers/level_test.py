@@ -27,7 +27,7 @@ import logging
 import tempfile
 import difflib
 import multiprocessing as mp
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone
 from concurrent.futures import ProcessPoolExecutor
 
 from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, UploadFile
@@ -90,6 +90,7 @@ try:
     from emergentintegrations.llm.openai import OpenAISpeechToText
 except Exception:  # noqa: BLE001
     OpenAISpeechToText = None
+from asr import asr_configured, whisper, set_asr_db, health as asr_health_report
 
 logger = logging.getLogger(__name__)
 
@@ -127,46 +128,7 @@ _RHOTICITY_MESSAGE = (
     "la lingua resta piatta, non si arriccia indietro. Ascolta il Prof. e "
     "riprova — è esattamente la differenza UK↔US che stai imparando a sentire."
 )
-# Whisper key: prefer the Emergent universal key (works for whisper-1); fall back
-# to a real OpenAI key if the user later swaps in their own. The placeholder means
-# "not set" → ASR stays off (graceful degrade).
-_EMERGENT_KEY = os.environ.get("EMERGENT_LLM_KEY", "")
-_OPENAI_KEY = os.environ.get("OPENAI_API_KEY", "")
-_ASR_KEY = _EMERGENT_KEY or (_OPENAI_KEY if _OPENAI_KEY and _OPENAI_KEY != "REPLACE_IN_PANEL" else "")
-_ASR_READY = bool(OpenAISpeechToText) and bool(_ASR_KEY)
-
-# ---- ASR runtime health (persisted) --------------------------------------
-# Surfaced in the admin panel so a silent key exhaustion (credit/rate-limit)
-# doesn't go unnoticed for days. Only RUNTIME failures (exceptions) count —
-# "not configured" is a separate flag.
-_ASR_DB = None
-
-
-def _set_asr_db(database):
-    global _ASR_DB
-    _ASR_DB = database
-
-
-async def _record_asr(ok: bool):
-    if _ASR_DB is None:
-        return
-    now = datetime.now(timezone.utc).isoformat()
-    try:
-        if ok:
-            await _ASR_DB.lms_config.update_one(
-                {"key": "asr_health"},
-                {"$set": {"key": "asr_health", "last_success": now}},
-                upsert=True,
-            )
-        else:
-            await _ASR_DB.lms_config.update_one(
-                {"key": "asr_health"},
-                {"$set": {"key": "asr_health", "last_failure": now},
-                 "$push": {"failures": {"$each": [now], "$slice": -200}}},
-                upsert=True,
-            )
-    except Exception:  # noqa: BLE001
-        logger.debug("asr health persist failed", exc_info=True)
+# Whisper key routing (owner key first, universal fallback) + telemetry live in asr.py.
 
 _MAX_WORKERS = int(os.environ.get("LEVEL_TEST_POOL_WORKERS", "2"))
 _pool: ProcessPoolExecutor | None = None
@@ -314,28 +276,28 @@ async def _transcribe(raw: bytes) -> str | None:
     """Outbound HTTPS to Whisper (thin-client). Returns transcript text, or None
     if ASR is unavailable/failed (caller degrades gracefully). language='en'
     forced so an Italian word is transcribed as (wrong) English, not 'recognised'."""
-    if not _ASR_READY:
+    if not asr_configured():
         return None
     with tempfile.NamedTemporaryFile(delete=False, suffix=".wav") as tf:
         tf.write(raw)
         path = tf.name
+    opened = []
     try:
-        stt = OpenAISpeechToText(api_key=_ASR_KEY)
-        with open(path, "rb") as fh:
-            resp = await stt.transcribe(
-                file=fh, model="whisper-1", language="en",
-                temperature=0, response_format="json",
-            )
+        def opener():
+            fh = open(path, "rb")
+            opened.append(fh)
+            return fh
+        resp = await whisper(opener, "level_test", language="en", temperature=0, response_format="json")
         text = getattr(resp, "text", None)
         if text is None and isinstance(resp, dict):
             text = resp.get("text")
-        await _record_asr(True)
         return text if text is not None else str(resp)
-    except Exception:  # noqa: BLE001
-        logger.exception("level-test: Whisper transcription failed")
-        await _record_asr(False)
+    except Exception as e:  # noqa: BLE001
+        logger.warning("level-test: Whisper transcription failed (%s)", type(e).__name__)
         return None
     finally:
+        for fh in opened:
+            fh.close()
         try:
             os.unlink(path)
         except OSError:
@@ -436,22 +398,11 @@ def _compute_verdict(iso: list, phrase_score: float | None) -> dict:
 
 def build_level_test_router(db, get_admin_user=None, emergent_put=None, uploads_dir=None) -> APIRouter:
     router = APIRouter(prefix="/level-test", tags=["level-test"])
-    _set_asr_db(db)
+    set_asr_db(db)
 
     @router.get("/admin/asr-health")
     async def asr_health(admin: dict = Depends(get_admin_user) if get_admin_user else None):
-        doc = await db.lms_config.find_one({"key": "asr_health"}, {"_id": 0, "key": 0}) or {}
-        cutoff = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
-        failures_24h = len([t for t in (doc.get("failures") or []) if t >= cutoff])
-        ls, lf = doc.get("last_success"), doc.get("last_failure")
-        degraded = bool(lf) and (not ls or lf >= ls)
-        return {
-            "configured": _ASR_READY,
-            "status": "degraded" if degraded else "ok",
-            "last_success": ls,
-            "last_failure": lf,
-            "failures_24h": failures_24h,
-        }
+        return await asr_health_report(db)
 
     # ------------------------------------------------------------------ #
     # M2.3 · Audio-da-imitare (word-example) — resolver + admin generator.
@@ -632,7 +583,7 @@ def build_level_test_router(db, get_admin_user=None, emergent_put=None, uploads_
             logger.info("level-test/score PHRASE expected=%r transcript=%r accuracy=%s score=%s",
                         expected, transcript, acc["accuracy"], phrase_score)
             return {"kind": "phrase", "lexical": acc, "phrase_score": phrase_score,
-                    "asr_available": _ASR_READY}
+                    "asr_available": asr_configured()}
 
         # ---- Signal A: BOUNCER lexical check (block-only, binary) -----------
         if expected:
@@ -657,7 +608,7 @@ def build_level_test_router(db, get_admin_user=None, emergent_put=None, uploads_
                 "lexical": lexical, "by_dialect": by_dialect,
                 "best_dialect": shown if by_dialect else None,
                 "composite_score": primary_composite, "target_score": _WRONG_WORD_CAP,
-                "cefr": _cefr_band(_WRONG_WORD_CAP), "asr_available": _ASR_READY,
+                "cefr": _cefr_band(_WRONG_WORD_CAP), "asr_available": asr_configured(),
             }
 
         # Wrong WORD (said clearly, but not the target) → capped at A1 regardless of
@@ -790,7 +741,7 @@ def build_level_test_router(db, get_admin_user=None, emergent_put=None, uploads_
             "lexical": lexical, "by_dialect": by_dialect, "best_dialect": shown,
             "composite_score": final_score,
             "target_score": final_score,
-            "cefr": final_cefr, "rhoticity": rhoticity, "asr_available": _ASR_READY,
+            "cefr": final_cefr, "rhoticity": rhoticity, "asr_available": asr_configured(),
         }
 
     # ======================= COMBINED VERDICT ==============================
