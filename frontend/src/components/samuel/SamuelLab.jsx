@@ -1,6 +1,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { Triangle, AudioWaveform, Activity, Trophy } from 'lucide-react';
 import { useSamuelLab } from '../../lib/samuel/useSamuelLab';
+import { useReachableClips } from '../../lib/samuel/useReachableClips';
 import { PHONES, symbolForCard } from '../../lib/vocalTract/articulations';
 import { dialectSymbol } from '../../lib/vocalTract/lexicon';
 import { postureFrame } from '../../lib/samuel/phonetic';
@@ -20,7 +21,8 @@ const TABS = [
   ['compare', 'Confronto con Steve', Trophy],
 ];
 
-export const SamuelLab = ({ dialect = 'AmE', phonemeIpa = '', words = [], steveClips = [], compact = false }) => {
+export const SamuelLab = ({ dialect = 'AmE', phonemeIpa = '', words = [], steveClips: rawClips = [], compact = false }) => {
+  const steveClips = useReachableClips(rawClips);
   const g2pDialect = dialect === 'RP' ? 'RP' : 'GA';
   const lab = useSamuelLab({ dialect: g2pDialect });
   const [tab, setTab] = useState('trapezoid');

@@ -26,7 +26,7 @@ export const CompareSteve = ({ lab, steveClips }) => {
   const [mine, setMine] = useState(null);
   const [rec, setRec] = useState(false);
   const micRef = useRef(null);
-  const ref = steveClips[refIdx];
+  const ref = steveClips[Math.min(refIdx, steveClips.length - 1)];
   useEffect(() => () => micRef.current?.stop(), []);
   useEffect(() => {
     setRefA(null); setMine(null);

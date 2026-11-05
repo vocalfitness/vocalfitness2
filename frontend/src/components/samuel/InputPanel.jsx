@@ -137,7 +137,7 @@ export const InputPanel = ({ lab, steveClips }) => (
   <div className={box} data-testid="samuel-input-panel">
     <CompareBox lab={lab} />
     <MicBox lab={lab} />
-    <ClipsBox lab={lab} clips={steveClips} />
+    {!!steveClips.length && <ClipsBox lab={lab} clips={steveClips} />}
     <TtsBox lab={lab} />
     {lab.error && <p className="text-xs text-rose-300" data-testid="samuel-error">{lab.error}</p>}
   </div>
