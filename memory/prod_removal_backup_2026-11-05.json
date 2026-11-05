@@ -1,0 +1,226 @@
+{
+ "created": "2026-11-05T12:32:44.681762+00:00",
+ "cambridge": [
+  {
+   "card": "e-dress",
+   "dialect": "AmE",
+   "slot": "parola 30 ",
+   "url": "https://dictionary.cambridge.org/media/english/us_pron/c/car/care_/care.mp3",
+   "key": "word-29-AmE"
+  },
+  {
+   "card": "e-dress",
+   "dialect": "RP",
+   "slot": "parola 30 ",
+   "url": "https://dictionary.cambridge.org/media/english/uk_pron/u/ukc/ukcar/ukcardi010.mp3",
+   "key": "word-29-RP"
+  },
+  {
+   "card": "o-thought",
+   "dialect": "AmE",
+   "slot": "parola 20 ",
+   "url": "https://dictionary.cambridge.org/media/english/us_pron/w/wor/wore_/wore.mp3",
+   "key": "word-19-AmE"
+  },
+  {
+   "card": "o-thought",
+   "dialect": "RP",
+   "slot": "parola 20 ",
+   "url": "https://dictionary.cambridge.org/media/english/uk_pron/u/ukw/ukwan/ukwant_007.mp3",
+   "key": "word-19-RP"
+  },
+  {
+   "card": "u-goose",
+   "dialect": "AmE",
+   "slot": "parola 23 ",
+   "url": "https://dictionary.cambridge.org/media/english/us_pron/d/dew/dew__/dew.mp3",
+   "key": "word-22-AmE"
+  }
+ ],
+ "commons": [
+  {
+   "card": "u-foot",
+   "dialect": "AmE",
+   "slot": "isolated",
+   "url": "/api/uploads/manual/near-close_near-back_rounded_vowel_1783616189.mp3",
+   "published": true,
+   "key": "isolated-AmE"
+  },
+  {
+   "card": "u-foot",
+   "dialect": "RP",
+   "slot": "isolated",
+   "url": "/api/uploads/manual/near-close_near-back_rounded_vowel_1783616189.mp3",
+   "published": true,
+   "key": "isolated-RP"
+  },
+  {
+   "card": "i-fleece",
+   "dialect": "AmE",
+   "slot": "isolated",
+   "url": "/api/uploads/manual/close_front_unrounded_vowel_1783534176.mp3",
+   "published": true,
+   "key": "isolated-AmE"
+  },
+  {
+   "card": "i-fleece",
+   "dialect": "RP",
+   "slot": "isolated",
+   "url": "/api/uploads/manual/close_front_unrounded_vowel_1783534176.mp3",
+   "published": true,
+   "key": "isolated-RP"
+  },
+  {
+   "card": "i-kit",
+   "dialect": "AmE",
+   "slot": "isolated",
+   "url": "/api/uploads/manual/near-close_near-front_unrounded_vowel_1783615690.mp3",
+   "published": true,
+   "key": "isolated-AmE"
+  },
+  {
+   "card": "i-kit",
+   "dialect": "RP",
+   "slot": "isolated",
+   "url": "/api/uploads/manual/near-close_near-front_unrounded_vowel_1783615690.mp3",
+   "published": true,
+   "key": "isolated-RP"
+  },
+  {
+   "card": "e-dress",
+   "dialect": "AmE",
+   "slot": "isolated",
+   "url": "/api/uploads/manual/close-mid_front_unrounded_vowel_1783616232.mp3",
+   "published": true,
+   "key": "isolated-AmE"
+  },
+  {
+   "card": "e-dress",
+   "dialect": "RP",
+   "slot": "isolated",
+   "url": "/api/uploads/manual/close-mid_front_unrounded_vowel_1783616232.mp3",
+   "published": true,
+   "key": "isolated-RP"
+  },
+  {
+   "card": "ae-trap",
+   "dialect": "RP",
+   "slot": "isolated",
+   "url": "/api/uploads/manual/near-open_front_unrounded_vowel_1783625301.mp3",
+   "published": true,
+   "key": "isolated-RP"
+  },
+  {
+   "card": "ah-strut",
+   "dialect": "AmE",
+   "slot": "isolated",
+   "url": "/api/uploads/manual/open-mid_back_unrounded_vowel_1783616582.mp3",
+   "published": true,
+   "key": "isolated-AmE"
+  },
+  {
+   "card": "ah-strut",
+   "dialect": "RP",
+   "slot": "isolated",
+   "url": "/api/uploads/manual/open-mid_back_unrounded_vowel_1783616582.mp3",
+   "published": true,
+   "key": "isolated-RP"
+  },
+  {
+   "card": "o-lot",
+   "dialect": "RP",
+   "slot": "isolated",
+   "url": "/api/uploads/manual/open_back_rounded_vowel_1783625480.mp3",
+   "published": true,
+   "key": "isolated-RP"
+  },
+  {
+   "card": "schwa",
+   "dialect": "AmE",
+   "slot": "isolated",
+   "url": "/api/uploads/manual/close-mid_central_unrounded_vowel_1783616255.mp3",
+   "published": true,
+   "key": "isolated-AmE"
+  },
+  {
+   "card": "schwa",
+   "dialect": "RP",
+   "slot": "isolated",
+   "url": "/api/uploads/manual/close-mid_central_unrounded_vowel_1783616255.mp3",
+   "published": true,
+   "key": "isolated-RP"
+  },
+  {
+   "card": "a-palm",
+   "dialect": "AmE",
+   "slot": "isolated",
+   "url": "/api/uploads/manual/open_back_unrounded_vowel_1783625429.mp3",
+   "published": true,
+   "key": "isolated-AmE"
+  },
+  {
+   "card": "a-palm",
+   "dialect": "RP",
+   "slot": "isolated",
+   "url": "/api/uploads/manual/open_back_unrounded_vowel_1783625429.mp3",
+   "published": true,
+   "key": "isolated-RP"
+  },
+  {
+   "card": "o-thought",
+   "dialect": "AmE",
+   "slot": "isolated",
+   "url": "/api/uploads/manual/open-mid_back_rounded_vowel_1783616536.mp3",
+   "published": true,
+   "key": "isolated-AmE"
+  },
+  {
+   "card": "o-thought",
+   "dialect": "RP",
+   "slot": "isolated",
+   "url": "/api/uploads/manual/open-mid_back_rounded_vowel_1783616536.mp3",
+   "published": true,
+   "key": "isolated-RP"
+  },
+  {
+   "card": "u-goose",
+   "dialect": "AmE",
+   "slot": "isolated",
+   "url": "/api/uploads/manual/close_back_rounded_vowel_1783616126.mp3",
+   "published": true,
+   "key": "isolated-AmE"
+  },
+  {
+   "card": "u-goose",
+   "dialect": "RP",
+   "slot": "isolated",
+   "url": "/api/uploads/manual/close_back_rounded_vowel_1783616126.mp3",
+   "published": true,
+   "key": "isolated-RP"
+  },
+  {
+   "card": "er-nurse",
+   "dialect": "AmE",
+   "slot": "isolated",
+   "url": "/api/uploads/manual/open-mid_central_unrounded_vowel_1783616611.mp3",
+   "published": true,
+   "key": "isolated-AmE"
+  },
+  {
+   "card": "er-nurse",
+   "dialect": "RP",
+   "slot": "isolated",
+   "url": "/api/uploads/manual/open-mid_central_unrounded_vowel_1783616611.mp3",
+   "published": true,
+   "key": "isolated-RP"
+  },
+  {
+   "card": "epsilon-dress-ame",
+   "dialect": "AmE",
+   "slot": "isolated",
+   "url": "/api/uploads/manual/open-mid_front_unrounded_vowel_1783625225.mp3",
+   "published": false,
+   "key": "isolated-AmE"
+  }
+ ]
+}
