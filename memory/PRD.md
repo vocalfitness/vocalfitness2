@@ -2955,3 +2955,5 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - Lab: useReachableClips (SamuelLab) nasconde sempre riferimenti vuoti/404/non audio; ClipsBox nascosto se lista vuota.
 - NOTA: copy paywall "La mia voce, non una sintesi" vs clip ElevenLabs clonate in produzione.
 - 2026-11-05 Paywall copy: "La mia voce, non una sintesi" -> "Due accenti, due voci native" (opzione A + "dalla sua stessa voce"). Prod: nessun override lms_copy (lms_config non esiste in prod). /æ/ TRAP GA soundsamerican (prod): 2,6s, 320kbps stereo, Whisper "Ahh" — in attesa ascolto utente, NON toccare prod.
+- 2026-11-05 PROD: ae-trap audio.AmE.isolated svuotato via PATCH admin (era https://vocalfitness.org/api/uploads/manual/ae_isolated_soundsamerican_1784283832.mp3, file NON cancellato dal disco).
+- 2026-11-05 Inventario provenienza: vedi memory/provenance_report_2026-11-05.md
