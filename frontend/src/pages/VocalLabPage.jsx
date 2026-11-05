@@ -12,8 +12,9 @@ export const steveClipsOf = (phoneme, dialect) => {
   if (!phoneme) return [];
   const a = phoneme.audio?.[dialect] || phoneme.audio?.AmE || {};
   const out = [];
-  if (a.isolated) out.push({ label: `/${phoneme.ipa}/`, url: abs(a.isolated) });
-  (a.examples || []).forEach((u, i) => u && out.push({ label: `Frase ${i + 1}`, url: abs(u) }));
+  const ex = (e) => (typeof e === 'string' ? e : e?.text) || '';
+  if (a.isolated) out.push({ label: `/${phoneme.ipa}/`, url: abs(a.isolated), phrase: `/${phoneme.ipa}/` });
+  (a.examples || []).forEach((u, i) => u && out.push({ label: `Frase ${i + 1}`, url: abs(u), phrase: ex(phoneme.examples?.[i]) }));
   return out;
 };
 

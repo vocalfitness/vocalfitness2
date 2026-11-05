@@ -54,6 +54,17 @@ export const LMS_CONTENT = {
       disabledBody:
         'Scrivimi a admissions@vocalfitness.org e ti avviso appena riaprono.',
     },
+    lab: {
+      liveHint: 'Parla di continuo: Samuel imita ogni frase in tempo reale',
+      recordHint: 'Registra una frase e analizzala: IPA, trapezio, confronto',
+      modeSamuelHint: 'La rete ricava i movimenti dalla tua voce',
+      modeVfHint: 'I movimenti calcolati dalle regole fonetiche, suono per suono',
+      replay: "Riguarda l'animazione",
+      replayStop: 'Stop',
+      repeatPrompt: 'Ripeti: {frase}',
+      repeatNone: 'Nessun riferimento selezionato',
+      steveUnavailable: 'Riferimento non disponibile',
+    },
   },
 };
 

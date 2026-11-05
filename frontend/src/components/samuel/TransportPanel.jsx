@@ -1,10 +1,23 @@
 import React, { useState } from 'react';
-import { Play, Square, Download, Volume2 } from 'lucide-react';
+import { Play, Square, Download, Volume2, RotateCcw } from 'lucide-react';
 import { zipSync } from 'fflate';
 import { IpaLine } from './IpaLine';
+import { useLabCopy } from '../../lib/samuel/useLabCopy';
 
 const save = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
 const slug = (s) => String(s || 'clip').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').slice(0, 40);
+
+// Restarts the imitation from the top; reachable wherever the user has scrolled to.
+export const ReplayButton = ({ lab, id, className = '' }) => {
+  const copy = useLabCopy();
+  const r = lab.responseOf(lab.current);
+  return (
+    <button onClick={() => (lab.playing ? lab.stopAll() : lab.playImitation(lab.current, lab.mode, 0))} disabled={!r} data-testid={id}
+      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-400 text-slate-950 text-xs font-bold hover:bg-amber-300 transition-colors disabled:opacity-40 shrink-0 ${className}`}>
+      {lab.playing ? <Square className="w-3.5 h-3.5" /> : <RotateCcw className="w-3.5 h-3.5" />} {lab.playing ? copy.replayStop : copy.replay}
+    </button>
+  );
+};
 
 export const TransportPanel = ({ lab }) => {
   const { current, playing, frac, speed, mode, clips } = lab;

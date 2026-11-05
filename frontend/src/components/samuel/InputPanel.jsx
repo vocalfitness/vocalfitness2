@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Mic, Square, Circle, Type, Music2 } from 'lucide-react';
 import { startMic, releaseMic, listMics, getMicDevice, setMicDevice, activeMicLabel, acquireMic, idleMic } from '../../lib/samuel/mic';
 import { CompareBox } from './CompareBox';
+import { useLabCopy } from '../../lib/samuel/useLabCopy';
 
 const TTS_EXAMPLES = [
   'Put the book on the foot of the bed.',
@@ -40,6 +41,7 @@ const MicPicker = ({ mics, device, onPick, label, onAsk }) => {
 };
 
 const MicBox = ({ lab }) => {
+  const copy = useLabCopy();
   const [live, setLive] = useState(false);
   const [rec, setRec] = useState(false);
   const [opening, setOpening] = useState(false);
@@ -83,13 +85,19 @@ const MicBox = ({ lab }) => {
   return (
     <div className="space-y-2">
       <p className={head}>Microfono</p>
-      <div className="flex gap-2">
-        <button onClick={toggleLive} disabled={rec || opening} data-testid="mic-live-toggle" className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold transition-colors disabled:opacity-40 ${live ? 'bg-rose-500 text-white' : 'bg-cyan-500 text-slate-950 hover:bg-cyan-400'}`}>
-          {live ? <Square className="w-4 h-4" /> : <Mic className="w-4 h-4" />} {live ? (opening ? 'Apro il microfono…' : 'Spegni') : 'Parla, Samuel ripete'}
-        </button>
-        <button onClick={toggleRec} disabled={live || opening} data-testid="mic-record-toggle" className={`px-4 flex items-center gap-2 rounded-xl text-sm font-bold disabled:opacity-40 ${rec ? 'bg-rose-500 text-white' : 'bg-slate-800 text-cyan-100'}`}>
-          <Circle className={`w-3.5 h-3.5 ${rec ? 'fill-white animate-pulse' : 'fill-rose-500 text-rose-500'}`} /> {rec ? 'Stop' : 'Registra'}
-        </button>
+      <div className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-2">
+        <div className="space-y-1">
+          <button onClick={toggleLive} disabled={rec || opening} data-testid="mic-live-toggle" className={`w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold transition-colors disabled:opacity-40 ${live ? 'bg-rose-500 text-white' : 'bg-cyan-500 text-slate-950 hover:bg-cyan-400'}`}>
+            {live ? <Square className="w-4 h-4" /> : <Mic className="w-4 h-4" />} {live ? (opening ? 'Apro il microfono…' : 'Spegni') : 'Parla, Samuel ripete'}
+          </button>
+          <p className="text-[10.5px] leading-snug text-cyan-100/60" data-testid="mic-live-hint">{copy.liveHint}</p>
+        </div>
+        <div className="space-y-1">
+          <button onClick={toggleRec} disabled={live || opening} data-testid="mic-record-toggle" className={`w-full py-2.5 justify-center flex items-center gap-2 rounded-xl text-sm font-bold disabled:opacity-40 ${rec ? 'bg-rose-500 text-white' : 'bg-slate-800 text-cyan-100'}`}>
+            <Circle className={`w-3.5 h-3.5 ${rec ? 'fill-white animate-pulse' : 'fill-rose-500 text-rose-500'}`} /> {rec ? 'Stop' : 'Registra'}
+          </button>
+          <p className="text-[10.5px] leading-snug text-cyan-100/60" data-testid="mic-record-hint">{copy.recordHint}</p>
+        </div>
       </div>
       <div className="h-1.5 rounded-full bg-slate-800 overflow-hidden" data-testid="mic-level">
         <div className={`h-full transition-[width] duration-75 ${speech ? 'bg-amber-400' : 'bg-cyan-400'}`} style={{ width: `${Math.min(100, level * 900)}%` }} />

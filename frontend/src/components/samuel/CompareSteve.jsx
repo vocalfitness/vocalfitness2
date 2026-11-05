@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Mic, Square, Trophy, Play } from 'lucide-react';
+import { Mic, Square, Trophy, Play, Lock } from 'lucide-react';
+import { useLabCopy } from '../../lib/samuel/useLabCopy';
 import { startMic } from '../../lib/samuel/mic';
 import { decodeTo44k } from '../../lib/samuel/model';
 import { analyzeClip, compareFormants, meanFormants } from '../../lib/samuel/analysis';
@@ -25,14 +26,19 @@ export const CompareSteve = ({ lab, steveClips }) => {
   const [refA, setRefA] = useState(null);
   const [mine, setMine] = useState(null);
   const [rec, setRec] = useState(false);
+  const [refOk, setRefOk] = useState(null);
+  const copy = useLabCopy();
   const micRef = useRef(null);
   const ref = steveClips[Math.min(refIdx, steveClips.length - 1)];
   useEffect(() => () => micRef.current?.stop(), []);
   useEffect(() => {
-    setRefA(null); setMine(null);
-    if (!ref) return;
-    fetch(ref.url).then((r) => r.blob()).then(decodeTo44k).then((wav) => setRefA({ wav, ...analyzeClip(wav) })).catch(() => setRefA(null));
+    setRefA(null); setMine(null); setRefOk(null);
+    if (!ref) { setRefOk(false); return; }
+    fetch(ref.url).then((r) => { if (!r.ok) throw new Error(); return r.blob(); }).then(decodeTo44k)
+      .then((wav) => { setRefA({ wav, ...analyzeClip(wav) }); setRefOk(true); })
+      .catch(() => { setRefA(null); setRefOk(false); });
   }, [ref]);
+  const avail = !!ref && refOk !== false;
 
   const toggle = async () => {
     if (rec) { micRef.current?.stop(); micRef.current = null; setRec(false); return; }
@@ -47,14 +53,22 @@ export const CompareSteve = ({ lab, steveClips }) => {
   const score = refA && mine ? compareFormants(refA.formants, mine.formants) : null;
   const mA = refA && meanFormants(refA.formants), mB = mine && meanFormants(mine.formants);
 
-  if (!steveClips.length) return <p className="text-xs text-slate-500">Nessuna registrazione di Steve disponibile per il confronto.</p>;
   return (
     <div className="space-y-3" data-testid="compare-steve">
-      <div className="flex flex-wrap gap-1.5">
-        {steveClips.map((c, i) => <button key={c.url} onClick={() => setRefIdx(i)} data-testid={`compare-ref-${i}`} className={`px-2.5 py-1 rounded-lg text-xs font-semibold ${i === refIdx ? 'bg-cyan-400 text-slate-950' : 'bg-slate-800 text-cyan-100'}`}>{c.label}</button>)}
-      </div>
+      {!!steveClips.length && (
+        <div className="flex flex-wrap gap-1.5">
+          {steveClips.map((c, i) => <button key={c.url} onClick={() => setRefIdx(i)} data-testid={`compare-ref-${i}`} className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors ${i === refIdx ? 'bg-cyan-400 border-cyan-400 text-slate-950' : 'bg-slate-900 border-cyan-500/30 text-cyan-100 hover:border-cyan-400'}`}>{c.label}</button>)}
+        </div>
+      )}
+      <p className="text-sm text-white" data-testid="compare-repeat-prompt">
+        {ref ? (() => { const [pre, post = ''] = copy.repeatPrompt.split('{frase}'); return <>{pre}<span className="font-semibold text-amber-300">{ref.phrase || ref.label}</span>{post}</>; })() : copy.repeatNone}
+      </p>
       <div className="flex flex-wrap items-center gap-2">
-        <button onClick={() => new Audio(ref.url).play()} className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 text-cyan-100 text-sm" data-testid="compare-play-ref"><Play className="w-4 h-4" /> Steve</button>
+        <button onClick={() => avail && new Audio(ref.url).play()} disabled={!avail} title={avail ? undefined : copy.steveUnavailable} data-testid="compare-play-ref"
+          className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold border transition-colors ${avail ? 'border-cyan-400 bg-cyan-500/15 text-cyan-100 hover:bg-cyan-500/30' : 'border-dashed border-slate-700 bg-slate-900 text-slate-500 opacity-60 cursor-not-allowed'}`}>
+          {avail ? <Play className="w-4 h-4" /> : <Lock className="w-4 h-4" />} Steve
+        </button>
+        {!avail && <span className="text-[11px] text-slate-400" data-testid="compare-ref-unavailable">{copy.steveUnavailable}</span>}
         <button onClick={toggle} disabled={!refA} data-testid="compare-record" className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-bold disabled:opacity-40 ${rec ? 'bg-rose-500 text-white' : 'bg-amber-400 text-slate-950'}`}>
           {rec ? <Square className="w-4 h-4" /> : <Mic className="w-4 h-4" />} {rec ? 'Sto ascoltando… parla ora' : 'Ripeti tu'}
         </button>

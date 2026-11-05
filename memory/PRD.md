@@ -2958,3 +2958,10 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - 2026-11-05 PROD: ae-trap audio.AmE.isolated svuotato via PATCH admin (era https://vocalfitness.org/api/uploads/manual/ae_isolated_soundsamerican_1784283832.mp3, file NON cancellato dal disco).
 - 2026-11-05 Inventario provenienza: vedi memory/provenance_report_2026-11-05.md
 - 2026-11-05 PROD rimozioni (backup memory/prod_removal_backup_2026-11-05.json): 5 hotlink Cambridge (commonWords) + 23 isolati Wikimedia (firma Cool Edit + libVorbis) svuotati via PATCH admin. Riscansione completa: 3210 ElevenLabs uniformi 128k/44.1k mono, nessun altro esterno. 26 isolati scoperti (12 schede pubblicate) da rigenerare.
+
+## 2026-06 — Samuel Lab UX fixes (6)
+- Hints under "Parla, Samuel ripete" / "Registra"; mode hint + tooltip for Samuel/VocalFitness switch
+- Tabs moved beside sticky Pink Trombone on desktop; mobile docks a compact tract + replay bar at top
+- "Riguarda l'animazione" replay next to tabs and in dock bar
+- Compare: "Ripeti: {frase}" prompt (phrase from card examples); Steve button active (cyan border) vs unavailable (faded + lock + "Riferimento non disponibile")
+- All lab copy in content store: lms_copy.lab (editable in admin "Copy LMS" tab)
