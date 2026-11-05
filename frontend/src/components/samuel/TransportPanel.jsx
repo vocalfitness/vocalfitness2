@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Play, Square, Download, Volume2 } from 'lucide-react';
 import { zipSync } from 'fflate';
+import { IpaLine } from './IpaLine';
 
 const save = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
 const slug = (s) => String(s || 'clip').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').slice(0, 40);
@@ -45,6 +46,12 @@ export const TransportPanel = ({ lab }) => {
         </label>
         <span className="ml-auto text-slate-400" data-testid="current-clip-label">{current ? `${current.label}${current.transcript ? ` · “${current.transcript}”` : ''}` : 'Nessuna clip'}</span>
       </div>
+      {current && (
+        <div className="rounded-xl bg-slate-950/70 border border-cyan-500/15 px-3 py-2.5" data-testid="ipa-box">
+          <p className="text-[10px] uppercase tracking-[0.2em] text-cyan-400/80 font-bold mb-2">Trascrizione IPA</p>
+          <IpaLine clip={current} response={r} frac={frac} />
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-800 text-xs">
         <Download className="w-3.5 h-3.5 text-cyan-300" />
         {['video', 'audio'].map((m) => <button key={m} onClick={() => setMedia(m)} data-testid={`dl-media-${m}`} className={`px-2 py-1 rounded ${media === m ? 'bg-cyan-500/30 text-white' : 'text-cyan-200/70'}`}>{m === 'video' ? 'Video' : 'Audio'}</button>)}
