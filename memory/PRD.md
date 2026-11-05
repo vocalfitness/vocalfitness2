@@ -2987,3 +2987,10 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - Lessons moved out of the public bundle: sources in `frontend/protected/lessons/`, built with `yarn build:protected` (esbuild) into `backend/protected_bundles/*.js`; frontend `ProtectedBundle` loads them via shared React/router/LanguageContext. **Re-run `yarn build:protected` after editing a lesson.**
 - Temporary: vocal-lab + both lessons include role `lecture` until C4 (48h rule). Lecture entry registered; its rule is applied in C3.
 - Admin tab "Risorse" (AdminResourcesTab.jsx).
+### Block C2 — covered by C1 (lessons follow registry rules). ### Block C3 — Lecture as cross-cutting resource (DONE, awaiting verification)
+- Registry kind `lecture` rule v2: roles lecture(enrolled: slug in user.lectures and not in user.lectures_disabled)/group/individual/staff; `upsell_roles: [subscriber]` → status 'upsell'. registry.status()/lecture_status(); GET /api/lectures returns {status}; GET /api/lectures/{slug} 403 detail 'upsell'.
+- lectures.py / lecture_extras.py / lecture_rcount.py gate through registry. New registrations blocked if lecture inactive.
+- Per-student toggle: PUT /api/admin/lectures/{slug}/attendees/{user_id}/access {active}; attendees list has access_active; button in admin Lectures → Iscritti (column "Accesso").
+- Frontend: LectureUpsell (mailto admissions@ "Sblocco lecture · …"), LecturesMenu lock + label for upsell; registry admin tab edits upsell roles + kind for new rows.
+- New lectures: data/lectures/<slug>.json + registry row `lecture-<slug>` (kind Lecture) — no code.
+- Check: backend/tests/check_block_c3.py

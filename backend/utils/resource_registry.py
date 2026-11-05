@@ -6,6 +6,8 @@ from utils.access_rules import RESOURCE_ROLES, STAFF_ROLES, access_expired
 
 PREMIUM_DEFAULT = sorted(RESOURCE_ROLES | STAFF_ROLES)
 ACCESS_TYPES = ("public", "premium", "timed")
+# Lectures: enrolled students + lesson clients included, subscribers see an upsell (rule v2).
+LECTURE_RULE = {"access": "premium", "roles": ["lecture", "group", "individual", "collaborator", "editor", "manager"], "upsell_roles": ["subscriber"], "rule_v": 2}
 
 DEFAULT_RESOURCES: List[dict] = [
     {"id": "library", "label": "Libreria fonetica", "kind": "library", "path": "/lms/phonemes", "access": "premium", "roles": PREMIUM_DEFAULT},
@@ -13,8 +15,12 @@ DEFAULT_RESOURCES: List[dict] = [
     {"id": "lesson-vowels", "label": "Lezione · Vocali RP e US", "kind": "lesson", "path": "/lezioni/vocali-rp-us", "access": "premium", "roles": PREMIUM_DEFAULT + ["lecture"], "bundle": "lesson-vowels.js"},
     {"id": "lesson-consonants", "label": "Lezione · Consonanti RP e US", "kind": "lesson", "path": "/lezioni/consonanti-rp-us", "access": "premium", "roles": PREMIUM_DEFAULT + ["lecture"], "bundle": "lesson-consonants.js"},
     {"id": "card-u-foot", "label": "Scheda /ʊ/ FOOT", "kind": "card", "path": "/lms/phoneme/u-foot", "access": "public", "roles": []},
-    {"id": "lecture-sound-of-authority", "label": "Lecture · The Sound of Authority", "kind": "lecture", "path": "/sound-of-authority", "access": "timed", "roles": ["lecture"]},
+    {"id": "lecture-sound-of-authority", "label": "Lecture · The Sound of Authority", "kind": "lecture", "path": "/sound-of-authority", "slug": "sound-of-authority", **LECTURE_RULE},
 ]
+
+
+def lecture_slug(res: dict) -> str:
+    return res.get("slug") or res["id"].removeprefix("lecture-")
 
 
 class ResourceRegistry:
@@ -26,6 +32,7 @@ class ResourceRegistry:
     async def seed(self) -> None:
         for r in DEFAULT_RESOURCES:
             await self.coll.update_one({"id": r["id"]}, {"$setOnInsert": {**r, "active": True, "builtin": True}}, upsert=True)
+        await self.coll.update_many({"kind": "lecture", "rule_v": {"$exists": False}}, {"$set": LECTURE_RULE})
         self.invalidate()
 
     def invalidate(self) -> None:
@@ -48,7 +55,22 @@ class ResourceRegistry:
         role = (user or {}).get("role")
         if not role or role not in (res.get("roles") or []):
             return False
+        if res.get("kind") == "lecture" and role == "lecture":
+            slug = lecture_slug(res)
+            return slug in (user.get("lectures") or []) and slug not in (user.get("lectures_disabled") or [])
         return not (role in RESOURCE_ROLES and access_expired(user))
+
+    @classmethod
+    def status(cls, res: Optional[dict], user: Optional[dict]) -> str:
+        """open | upsell (exists but must be unlocked) | closed."""
+        if cls.allowed(res, user):
+            return "open"
+        if res and res.get("active", True) and (user or {}).get("role") in (res.get("upsell_roles") or []):
+            return "upsell"
+        return "closed"
+
+    async def lecture_status(self, slug: str, user: Optional[dict]) -> str:
+        return self.status((await self.all()).get(f"lecture-{slug}"), user)
 
     async def can(self, resource_id: str, user: Optional[dict]) -> bool:
         return self.allowed((await self.all()).get(resource_id), user)

@@ -18,6 +18,8 @@ class ResourceIn(BaseModel):
     path: str = Field("", max_length=200)
     access: Literal[ACCESS_TYPES] = "premium"  # type: ignore[valid-type]
     roles: List[str] = []
+    upsell_roles: List[str] = []
+    slug: str = Field("", max_length=80)
     active: bool = True
 
 

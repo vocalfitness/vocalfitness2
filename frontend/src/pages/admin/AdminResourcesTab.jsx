@@ -4,12 +4,14 @@ import { Plus, Save, Trash2 } from 'lucide-react';
 
 const ROLES = ['subscriber', 'group', 'individual', 'lecture', 'collaborator', 'editor', 'manager'];
 const ACCESS = { public: 'Pubblica', premium: 'Premium', timed: 'A tempo' };
-const EMPTY = { id: '', label: '', kind: 'tool', path: '', access: 'premium', roles: ['subscriber', 'group', 'individual'], active: true };
+const KINDS = { tool: 'Strumento', lesson: 'Lezione', lecture: 'Lecture', card: 'Scheda', library: 'Libreria' };
+const EMPTY = { id: '', label: '', kind: 'tool', path: '', slug: '', access: 'premium', roles: ['subscriber', 'group', 'individual'], upsell_roles: [], active: true };
 
 const Row = ({ r, onSave, onDelete, isNew }) => {
   const [f, setF] = useState(r);
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
   const toggleRole = (role) => set('roles', f.roles.includes(role) ? f.roles.filter((x) => x !== role) : [...f.roles, role]);
+  const toggleUpsell = (role) => set('upsell_roles', f.upsell_roles.includes(role) ? f.upsell_roles.filter((x) => x !== role) : [...f.upsell_roles, role]);
   const tid = isNew ? 'new' : r.id;
   return (
     <tr className="border-t border-slate-700/60 align-top" data-testid={`resource-row-${tid}`}>
@@ -23,6 +25,11 @@ const Row = ({ r, onSave, onDelete, isNew }) => {
         <select value={f.access} onChange={(e) => set('access', e.target.value)} className="px-2 py-1 bg-slate-900 border border-slate-600 rounded text-xs" data-testid={`resource-access-${tid}`}>
           {Object.entries(ACCESS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
+        {isNew ? (
+          <select value={f.kind} onChange={(e) => set('kind', e.target.value)} className="mt-1 block px-2 py-1 bg-slate-900 border border-slate-600 rounded text-xs" data-testid="resource-new-kind">
+            {Object.entries(KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        ) : <p className="mt-1 text-[11px] text-slate-500">{KINDS[f.kind] || f.kind}</p>}
       </td>
       <td className="p-2">
         <div className={`flex flex-wrap gap-1 max-w-xs ${f.access === 'public' ? 'opacity-40 pointer-events-none' : ''}`}>
@@ -31,6 +38,15 @@ const Row = ({ r, onSave, onDelete, isNew }) => {
               className={`px-2 py-0.5 rounded-full text-[11px] border ${f.roles.includes(role) ? 'bg-cyan-500/20 border-cyan-400 text-cyan-100' : 'border-slate-600 text-slate-500'}`}>{role}</button>
           ))}
         </div>
+        {f.kind === 'lecture' && (
+          <div className="mt-2 flex flex-wrap items-center gap-1 max-w-xs" data-testid={`resource-upsell-${tid}`}>
+            <span className="text-[10px] uppercase tracking-wider text-amber-300/80 mr-1">Upsell</span>
+            {ROLES.map((role) => (
+              <button key={role} type="button" onClick={() => toggleUpsell(role)} data-testid={`resource-upsell-${tid}-${role}`}
+                className={`px-2 py-0.5 rounded-full text-[11px] border ${f.upsell_roles.includes(role) ? 'bg-amber-500/20 border-amber-400 text-amber-100' : 'border-slate-700 text-slate-600'}`}>{role}</button>
+            ))}
+          </div>
+        )}
       </td>
       <td className="p-2 text-center">
         <input type="checkbox" checked={f.active} onChange={(e) => set('active', e.target.checked)} data-testid={`resource-active-${tid}`} />
@@ -52,8 +68,8 @@ export const AdminResourcesTab = ({ backendUrl, token, showToast }) => {
   useEffect(() => { load(); }, [load]);
   const save = async (f) => {
     try {
-      const { id, label, kind, path, access, roles, active } = f;
-      await axios.put(`${backendUrl}/api/admin/resource-registry/${id}`, { label, kind, path, access, roles, active }, h);
+      const { id, label, kind, path, access, roles, active, upsell_roles: upsellRoles, slug } = f;
+      await axios.put(`${backendUrl}/api/admin/resource-registry/${id}`, { label, kind, path, access, roles, active, upsell_roles: upsellRoles, slug: kind === 'lecture' ? (slug || id.replace(/^lecture-/, '')) : '' }, h);
       showToast('success', 'Registro aggiornato'); load();
     } catch (e) { showToast('error', e.response?.data?.detail || 'Salvataggio fallito'); }
   };

@@ -3,6 +3,7 @@ import axios from 'axios';
 import { Loader2 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import { useAuth } from '../context/AuthContext';
+import { LectureUpsell } from '../components/lecture/LectureUpsell';
 import { useLanguage } from '../context/LanguageContext';
 import { academicCredentials, methodDevelopment, appliedPractice, professorMedia } from '../data/professorBio';
 import { Hero } from '../components/lecture/Hero';
@@ -60,6 +61,7 @@ export default function SoundOfAuthorityPage() {
   const { language, setLanguage } = useLanguage();
   const [d, setD] = useState(null);
   const [err, setErr] = useState('');
+  const [upsell, setUpsell] = useState(false);
   const [me, setMe] = useState(null);
   const loadMe = () => axios.get(`${API}/api/lectures/sound-of-authority/me`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => setMe(r.data)).catch(() => setMe(null));
 
@@ -67,7 +69,11 @@ export default function SoundOfAuthorityPage() {
     if (!isAuthenticated) return;
     axios.get(`${API}/api/lectures/sound-of-authority`, { headers: { Authorization: `Bearer ${token}` } })
       .then((r) => setD(r.data))
-      .catch((e) => (e?.response?.status === 401 ? logout() : setErr(language === 'it' ? 'Contenuto non disponibile.' : 'Content not available.')));
+      .catch((e) => {
+        if (e?.response?.status === 401) return logout();
+        if (e?.response?.data?.detail === 'upsell') return setUpsell(true);
+        return setErr(language === 'it' ? 'Non hai accesso a questa lecture.' : 'You do not have access to this lecture.');
+      });
     loadMe();
     window.scrollTo(0, 0);
   }, [isAuthenticated, token]);
@@ -84,6 +90,7 @@ export default function SoundOfAuthorityPage() {
     return <>{!unlocked && <CountdownBack language={language} onClick={() => setShowSignup(false)} />}<LectureTeaser slug="sound-of-authority" language={language} portrait={professorMedia.portrait} t={T[language] || T.it} /></>;
   }
   if (!unlocked && !loading && !isAdmin()) return <><Navbar /><LectureCountdown at={UNLOCK_AT} language={language} signedIn /></>;
+  if (upsell) return <><Navbar /><LectureUpsell title="The Sound of Authority" language={language} /></>;
   if (!d) {
     return (
       <div className="min-h-screen bg-[#040919] flex items-center justify-center text-blue-100" data-testid="lecture-loading">

@@ -14,6 +14,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from utils import resource_registry as rr
 from utils.security import create_access_token, get_password_hash
 
 logger = logging.getLogger(__name__)
@@ -104,8 +105,12 @@ def build_lectures_router(db, get_current_user, get_admin_user) -> APIRouter:
                         'date': d['meta']['date'], 'time': d['meta']['time'], 'venue': d['meta']['venue']})
         return out
 
-    def allowed(user: dict, slug: str) -> bool:
-        return user.get('role') != 'lecture' or slug in (user.get('lectures') or [])
+    async def gate(slug: str, user: dict) -> None:
+        st = await rr.registry.lecture_status(slug, user)
+        if st == 'upsell':
+            raise HTTPException(403, 'upsell')
+        if st != 'open':
+            raise HTTPException(403, 'Non hai accesso a questa lecture')
 
     @router.get('/lectures/public')
     async def public_lectures():
@@ -119,6 +124,8 @@ def build_lectures_router(db, get_current_user, get_admin_user) -> APIRouter:
     @router.post('/lectures/{slug}/register', status_code=201)
     async def register(slug: str, body: LectureSignup, request: Request):
         d = _load(slug)
+        if not (await rr.registry.all()).get(f'lecture-{slug}', {}).get('active'):
+            raise HTTPException(403, 'Le iscrizioni a questa lecture sono chiuse')
         hops = [h.strip() for h in request.headers.get('x-forwarded-for', '').split(',') if h.strip()]
         ip = hops[-1] if hops else (request.client.host if request.client else '')
         since = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
@@ -160,12 +167,17 @@ def build_lectures_router(db, get_current_user, get_admin_user) -> APIRouter:
 
     @router.get('/lectures')
     async def list_lectures(user: dict = Depends(get_current_user)):
-        return [x for x in summaries() if allowed(user, x['slug'])]
+        out = []
+        for x in summaries():
+            st = await rr.registry.lecture_status(x['slug'], user)
+            if st != 'closed':
+                out.append({**x, 'status': st})
+        return out
 
     @router.get('/lectures/{slug}')
     async def get_lecture(slug: str, user: dict = Depends(get_current_user)):
-        if not allowed(user, slug):
-            raise HTTPException(403, 'Non sei registrato a questa lecture')
+        _load(slug)
+        await gate(slug, user)
         return await with_clip_times(_load(slug))
 
     @router.get('/admin/lectures/{slug}/clips')

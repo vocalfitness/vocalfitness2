@@ -15,6 +15,13 @@ export const AttendeesTab = ({ slug, token }) => {
   const [tick, setTick] = useState(0);
   const [sending, setSending] = useState(false);
   const rows = useList(`${API}/api/admin/lectures/${slug}/attendees`, token, tick);
+  const setAccess = async (r, active) => {
+    if (!active && !window.confirm(`Disattivo la lecture per ${r.name}? Non potrà più aprirla finché non la riattivi.`)) return;
+    try {
+      await axios.put(`${API}/api/admin/lectures/${slug}/attendees/${r.id}/access`, { active }, { headers: { Authorization: `Bearer ${token}` } });
+      toast.success(active ? `Lecture riattivata per ${r.name}` : `Lecture disattivata per ${r.name}`); setTick((x) => x + 1);
+    } catch { toast.error('Operazione non riuscita'); }
+  };
   const sendSummary = async () => {
     const withScore = (rows || []).filter((r) => Object.keys(r.rcount || {}).length);
     const unsent = withScore.filter((r) => Object.values(r.rcount).some((x) => !x.summary_sent_at)).length;
@@ -44,7 +51,7 @@ export const AttendeesTab = ({ slug, token }) => {
       </div>
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
         <table className="w-full text-sm min-w-[860px]">
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr>{['Nome', 'Email', 'Corso di laurea', 'Ateneo', 'Registrato', 'Compito', 'Valutazione', 'Ascolto /r/'].map((h) => <th key={h} className="px-4 py-3">{h}</th>)}</tr></thead>
+          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr>{['Nome', 'Email', 'Corso di laurea', 'Ateneo', 'Registrato', 'Compito', 'Valutazione', 'Ascolto /r/', 'Accesso'].map((h) => <th key={h} className="px-4 py-3">{h}</th>)}</tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.id} className="border-t border-slate-100" data-testid={`admin-attendee-${r.id}`}>
@@ -53,6 +60,12 @@ export const AttendeesTab = ({ slug, token }) => {
                 <td className="px-4 py-3">{r.homework ? (r.homework_grade ? `voto ${r.homework_grade}/5` : 'consegnato') : '—'}</td>
                 <td className="px-4 py-3">{r.assessment ? 'richiesta' : '—'}</td>
                 <td className="px-4 py-3 text-xs whitespace-nowrap" data-testid={`admin-attendee-rcount-${r.id}`}>{Object.keys(r.rcount || {}).length ? Object.entries(r.rcount).map(([k, x]) => <div key={k}><b>{x.score}</b>/100 · {x.caught}/{x.real} · {k.split('-')[0][0].toUpperCase()}{x.summary_sent_at ? ' ✉' : ''}</div>) : '—'}</td>
+                <td className="px-4 py-3">
+                  <button onClick={() => setAccess(r, !r.access_active)} data-testid={`admin-attendee-access-${r.id}`}
+                    className={`px-3 py-1 rounded-full text-xs font-semibold border whitespace-nowrap ${r.access_active ? 'border-emerald-500 text-emerald-700 bg-emerald-50' : 'border-rose-400 text-rose-700 bg-rose-50'}`}>
+                    {r.access_active ? 'Attiva · disattiva' : 'Disattivata · riattiva'}
+                  </button>
+                </td>
               </tr>
             ))}
           </tbody>

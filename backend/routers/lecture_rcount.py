@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from routers.crm_common import safe_send
 from routers.lectures import _load
+from utils import resource_registry as rr
 
 
 class RCountIn(BaseModel):
@@ -78,15 +79,15 @@ def build_lecture_rcount_router(db, get_current_user, get_crm_user, site: str) -
     router = APIRouter()
     site = site.rstrip('/')
 
-    def check(slug: str, user: dict) -> dict:
+    async def check(slug: str, user: dict) -> dict:
         d = _load(slug)
-        if user.get('role') == 'lecture' and slug not in (user.get('lectures') or []):
-            raise HTTPException(403, 'Non sei registrato a questa lecture')
+        if await rr.registry.lecture_status(slug, user) != 'open':
+            raise HTTPException(403, 'Non hai accesso a questa lecture')
         return d
 
     @router.post('/lectures/{slug}/rcount')
     async def submit(slug: str, body: RCountIn, user: dict = Depends(get_current_user)):
-        v = r_clip(check(slug, user), body.clip_id)
+        v = r_clip(await check(slug, user), body.clip_id)
         res = score_taps(v, body.taps)
         doc = {'slug': slug, 'clip_id': body.clip_id, 'user_id': user['id'], 'name': short_name(user.get('full_name') or user.get('username')),
                **{k: res[k] for k in ('score', 'caught', 'real', 'taps', 'missed')}, 'created_at': datetime.now(timezone.utc).isoformat()}
@@ -96,7 +97,7 @@ def build_lecture_rcount_router(db, get_current_user, get_crm_user, site: str) -
 
     @router.get('/lectures/{slug}/rcount/{clip_id}/leaderboard')
     async def leaderboard(slug: str, clip_id: str, user: dict = Depends(get_current_user)):
-        r_clip(check(slug, user), clip_id)
+        r_clip(await check(slug, user), clip_id)
         admins = await db.users.distinct('id', {'role': 'admin'})
         rows = await db.lecture_rcounts.find({'slug': slug, 'clip_id': clip_id, 'user_id': {'$nin': admins}}, {'_id': 0, 'missed': 0}) \
             .sort([('score', -1), ('created_at', 1)]).to_list(500)

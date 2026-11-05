@@ -39,11 +39,12 @@ const Item = ({ l, isItalian, authed, onPick }) => {
     <>
       <div className="flex items-start justify-between gap-2">
         <p className="font-extrabold text-slate-900">{l.title}</p>
-        {!authed && <Lock className="w-4 h-4 text-blue-600 shrink-0" />}
+        {(!authed || l.status === 'upsell') && <Lock className="w-4 h-4 text-blue-600 shrink-0" data-testid={`navbar-lecture-lock-${l.slug}`} />}
       </div>
       {l.subtitle && <p className="text-xs text-slate-600 mt-0.5">{L(l.subtitle)}</p>}
       <p className="text-xs text-slate-500 mt-2 flex items-center gap-1.5"><CalendarDays className="w-3.5 h-3.5" /> {L(l.date)}{l.time ? ` · ${l.time}` : ''}</p>
       <p className="text-xs text-slate-500 flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" /> {L(l.venue)}</p>
+      {authed && l.status === 'upsell' && <p className="mt-2 text-xs font-bold text-amber-700">{isItalian ? 'Non inclusa nel tuo abbonamento · scopri come sbloccarla →' : 'Not included in your subscription · see how to unlock →'}</p>}
       {!authed && <p className="mt-2 text-xs font-bold text-blue-700">{isItalian ? 'Registrati gratis per accedere →' : 'Sign up for free to access →'}</p>}
     </>
   );

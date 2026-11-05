@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field
 from routers.crm_common import safe_send
 from routers.lectures import DATA, _load
 from routers.lecture_rcount import rcount_by_user
+from utils import resource_registry as rr
 
 logger = logging.getLogger(__name__)
 ROME = ZoneInfo('Europe/Rome')
@@ -102,8 +103,8 @@ def build_lecture_extras_router(db, get_current_user, get_crm_user, emergent_put
 
     async def lecture_for(slug: str, user: dict) -> dict:
         d = _load(slug)
-        if user.get('role') == 'lecture' and slug not in (user.get('lectures') or []):
-            raise HTTPException(403, 'Non sei registrato a questa lecture')
+        if await rr.registry.lecture_status(slug, user) != 'open':
+            raise HTTPException(403, 'Non hai accesso a questa lecture')
         return d
 
     # ---------- student side ----------
@@ -193,7 +194,17 @@ def build_lecture_extras_router(db, get_current_user, get_crm_user, emergent_put
         return [{'id': u['id'], 'name': u.get('full_name', ''), 'email': u.get('email', ''), 'degree_course': u.get('degree_course', ''),
                  'university': u.get('university', ''), 'registered_at': u.get('created_at', ''),
                  'homework': bool(hw.get(u['id'])), 'homework_grade': (hw.get(u['id']) or {}).get('review', {}).get('grade'),
-                 'assessment': (asm.get(u['id']) or {}).get('status', ''), 'rcount': rc.get(u['id'], {})} for u in users]
+                 'assessment': (asm.get(u['id']) or {}).get('status', ''), 'rcount': rc.get(u['id'], {}),
+                 'access_active': slug not in (u.get('lectures_disabled') or [])} for u in users]
+
+    @router.put('/admin/lectures/{slug}/attendees/{user_id}/access')
+    async def set_attendee_access(slug: str, user_id: str, body: dict, _: dict = Depends(get_crm_user)):
+        _load(slug)
+        op = '$pull' if body.get('active') else '$addToSet'
+        res = await db.users.update_one({'id': user_id, 'role': 'lecture', 'lectures': slug}, {op: {'lectures_disabled': slug}})
+        if not res.matched_count:
+            raise HTTPException(404, 'Iscritto non trovato')
+        return {'user_id': user_id, 'access_active': bool(body.get('active'))}
 
     @router.get('/admin/lectures/{slug}/attendees.csv')
     async def attendees_csv(slug: str, user: dict = Depends(get_crm_user)):
