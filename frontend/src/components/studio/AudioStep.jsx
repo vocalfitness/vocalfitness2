@@ -127,7 +127,11 @@ export const AudioStep = ({ data, setData, cardId }) => {
             <div className="grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-3 items-start rounded-xl border border-slate-800/70 bg-slate-900/40 p-3" data-testid={`studio-row-${r.id}`}>
               <div className="min-w-0">
                 <div className="text-white font-medium break-words">{r.label}</div>
-                {r.ipa && <div className="text-xs text-cyan-300 font-mono">{r.ipa}</div>}
+                {r.group === 'words' ? (() => { const w = data.texts.words[r.index] || {}; return (
+                  <div className="text-xs font-mono flex flex-wrap gap-x-3" data-testid={`studio-word-ipas-${r.index}`}>
+                    <span className="text-cyan-300">🇺🇸 {w.ipa_ame || w.ipa}</span>
+                    {data.card.dialects.includes('RP') && <span className={w.rp ? 'text-violet-300' : 'text-amber-300'}>🇬🇧 {w.rp || 'RP non disponibile'}</span>}
+                  </div>); })() : r.ipa && <div className="text-xs text-cyan-300 font-mono">{r.ipa}</div>}
                 {r.group === 'words' && <div className="mt-1"><OnlyBadge word={data.texts.words[r.index]} dialects={data.card.dialects} /></div>}
               </div>
               <div className={`grid gap-2 ${r.clips.length > 1 ? 'sm:grid-cols-2' : ''}`}>

@@ -56,3 +56,86 @@ def word_dialects(word: str, ipa: str, card_dialects: list) -> list:
 
 def highlights_by_dialect(highlights: list, ipa: str, card_dialects: list) -> dict:
     return {d: [h for h in highlights or [] if d in word_dialects(h, ipa, card_dialects)] for d in card_dialects}
+
+
+# ---------------------------------------------------------------------------
+# Per-dialect IPA for display. AmE from CMUdict, RP from Britfone — never invented.
+# Same conventions for both: stress mark at the start of the stressed syllable
+# (maximal legal onset), none on monosyllables; Britfone notation → library notation.
+# ---------------------------------------------------------------------------
+VOWEL_CHARS = set("aeiouæɑɒɔəɛɜɪʊʌɐɚɝ")
+ONSETS = {
+    "pl", "pɹ", "bl", "bɹ", "tɹ", "dɹ", "tw", "dw", "kl", "kɹ", "kw", "gl", "gɹ", "gw", "fl", "fɹ", "θɹ", "θw", "ʃɹ",
+    "sp", "st", "sk", "sm", "sn", "sl", "sw", "sf", "spl", "spɹ", "stɹ", "skɹ", "skw", "skl",
+    "pj", "bj", "tj", "dj", "kj", "gj", "mj", "nj", "fj", "vj", "hj", "lj", "sj", "spj", "stj", "skj",
+}
+BRITFONE_NOTATION = {"ɐ": "ʌ", "ɛ": "e", "ɛə": "eə", "g": "ɡ"}
+
+
+def _is_vowel(tok: str) -> bool:
+    return any(ch in VOWEL_CHARS for ch in tok)
+
+
+def _legal_onset(cons: list) -> bool:
+    return len(cons) <= 1 and (not cons or cons[0] not in ("ŋ",)) or "".join(cons) in ONSETS
+
+
+def _render(tokens: list, stress: dict) -> str:
+    """tokens: phones; stress: {vowel_index: 'ˈ'|'ˌ'} → '/…/' with marks at syllable onsets."""
+    vowels = [i for i, t in enumerate(tokens) if _is_vowel(t)]
+    marks = {}
+    if len(vowels) > 1:
+        for v in vowels:
+            if v not in stress:
+                continue
+            prev = max([p for p in vowels if p < v], default=-1)
+            start = v
+            while start - 1 > prev and _legal_onset(tokens[start - 1:v]):
+                start -= 1
+            marks[start] = stress[v]
+    return "/" + "".join(marks.get(i, "") + t for i, t in enumerate(tokens)) + "/"
+
+
+def _pick(prons: list, target: str) -> list:
+    """Variant that contains the card's phoneme (strong form); among those the fullest (citation form)."""
+    hits = [p for p in prons if target in [t for t, _ in p]]
+    return max(hits, key=len) if hits else prons[0]
+
+
+def rp_ipa(word: str, target_ipa: str) -> Optional[str]:
+    raw = _britfone_raw().get((word or "").strip().lower())
+    if not raw:
+        return None
+    p = _pick(raw, RP_SYMBOL.get(target_ipa, target_ipa))
+    tokens = [BRITFONE_NOTATION.get(t, t) for t, _ in p]
+    return _render(tokens, {i: s for i, (_, s) in enumerate(p) if s})
+
+
+def ame_ipa(word: str, target_ipa: str) -> Optional[str]:
+    from routers.phoneme_lexicon_rule import _arpabet_phone_to_ipa, _get_cmudict
+    prons = _get_cmudict().get((word or "").strip().lower())
+    if not prons:
+        return None
+    conv = []
+    for pron in prons:
+        out = []
+        for ph in pron:
+            dig = ph[-1] if ph[-1].isdigit() else ""
+            tok = {"IY0": "i", "UW0": "u"}.get(ph) or _arpabet_phone_to_ipa(ph)
+            out.append((tok, {"1": "ˈ", "2": "ˌ"}.get(dig, "")))
+        conv.append(out)
+    p = _pick(conv, target_ipa)
+    return _render([t for t, _ in p], {i: s for i, (_, s) in enumerate(p) if s})
+
+
+@lru_cache(maxsize=1)
+def _britfone_raw() -> dict:
+    out = {}
+    for line in BRITFONE.read_text(encoding="utf-8").splitlines():
+        if "," not in line:
+            continue
+        word, pron = line.split(",", 1)
+        word = re.sub(r"\(\d+\)$", "", word.strip()).lower()
+        toks = [(t.lstrip("ˈˌ"), t[0] if t[0] in "ˈˌ" else "") for t in pron.split()]
+        out.setdefault(word, []).append(toks)
+    return out

@@ -24,7 +24,7 @@ def voice_for(dialect: str) -> str:
     """The ONLY voice allowed for a dialect. Locked by construction, never chosen by hand."""
     import os
     return os.environ["ELEVENLABS_VOICE_US"] if dialect == "AmE" else RP_VOICE_GEORGE
-from utils.dialect_rule import highlights_by_dialect, word_dialects
+from utils.dialect_rule import ame_ipa, highlights_by_dialect, rp_ipa, word_dialects
 
 MARKUP = re.compile(r"\[([^\]|]+)\|[^\]]*\]")
 
@@ -197,6 +197,7 @@ def public_filter(doc: dict) -> dict:
     ipa, ds = (doc.get("ipa") or "").strip(), card_dialects(doc)
     for w in doc.get("commonWords") or []:
         w["dialects"] = word_dialects(w.get("w") or "", ipa, ds)
+        w["ipaAmE"], w["ipaRP"] = ame_ipa(w.get("w") or "", ipa), rp_ipa(w.get("w") or "", ipa)
         for d in DIALECTS:
             if d not in w["dialects"]:
                 w.pop(f"audio{d}", None)

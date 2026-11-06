@@ -11,7 +11,7 @@ from fastapi import APIRouter, Body, Depends, File, HTTPException, UploadFile
 from pydantic import BaseModel
 
 from utils import studio_model as sm
-from utils.dialect_rule import rp_pron, word_dialects
+from utils.dialect_rule import ame_ipa, rp_ipa, word_dialects
 
 AUDIO_EXT = {"mp3": "audio/mpeg", "wav": "audio/wav", "ogg": "audio/ogg", "m4a": "audio/mp4", "flac": "audio/flac", "aac": "audio/aac"}
 TTS_ARGS = dict(uploads_dir=Path("/app/backend/uploads"), stability=0.42, similarity_boost=0.88, style=0.05, use_speaker_boost=True,
@@ -75,7 +75,8 @@ def build_phoneme_studio_router(db, get_admin_user, emergent_put) -> APIRouter:
                       "mnemonic": (doc.get("mnemonic") or {}).get("phrase") or "",
                       "words": [{"w": (w or {}).get("w") or "", "ipa": (w or {}).get("ipa") or "",
                                  "dialects": word_dialects((w or {}).get("w") or "", doc.get("ipa") or "", sm.card_dialects(doc)),
-                                 "rp": rp_pron((w or {}).get("w") or "")} for w in doc.get("commonWords") or []],
+                                 "ipa_ame": ame_ipa((w or {}).get("w") or "", doc.get("ipa") or ""),
+                                 "rp": rp_ipa((w or {}).get("w") or "", doc.get("ipa") or "")} for w in doc.get("commonWords") or []],
                       "guide": g.get("body") or ""},
             "clips": sm.annotated(doc), "images": sm.images(doc), "summary": sm.summary(doc),
         }

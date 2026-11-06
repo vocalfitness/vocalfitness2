@@ -38,6 +38,13 @@ import { prefetchVimeo } from '../lib/prefetchVimeo';
 // ============================================================
 const _MNEMONIC_BRACKET_RE = /\[([^\|\]]{1,40})\|\/([^\/\]]{1,20})\/\]/g;
 
+// Studio cards carry dictionary IPA per dialect (AmE = CMUdict, RP = Britfone). Never invented:
+// if RP is missing we fall back to the stored IPA and say so.
+function wordIpa(item, dialect) {
+  if (dialect === 'RP') return item.ipaRP || item.ipa;
+  return item.ipaAmE || item.ipa;
+}
+
 function renderMnemonicPhrase(phrase, highlights = []) {
   if (!phrase) return null;
   const hlSet = new Set(
@@ -1167,7 +1174,7 @@ const PhonemeCardPage = () => {
                       <div className="overflow-hidden">
                         <p className="font-mono text-base sm:text-lg text-cyan-100 tracking-wide leading-tight">
                           {/* Split IPA so we can color the ʊ in orange */}
-                          {(item.ipa || '').split('').map((ch, ci) => (
+                          {(wordIpa(item, dialect) || '').split('').map((ch, ci) => (
                             <span
                               key={ci}
                               className={ch === phoneme.ipa
@@ -1184,6 +1191,9 @@ const PhonemeCardPage = () => {
                             </span>
                           ))}
                         </p>
+                        {dialect === 'RP' && 'ipaAmE' in item && !item.ipaRP && (
+                          <p className="text-[10px] text-amber-300/80 mt-0.5" data-testid={`word-rp-ipa-missing-${i}`}>Trascrizione RP non disponibile · mostrata quella US</p>
+                        )}
                         {/* Audio playback when available, otherwise placeholder */}
                         <div className="flex items-center gap-2 mt-2" onClick={(e) => e.stopPropagation()}>
                           {(() => {
