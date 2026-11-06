@@ -60,7 +60,10 @@ export const AudioStep = ({ data, setData, cardId }) => {
   const mark = (keys, state) => run(keys, () => studioApi.mark(cardId, keys, state));
   const upload = (key, file) => run([key], () => studioApi.uploadClip(cardId, key, file));
   const generate = async (keys) => {
-    if (keys.length > 1 && !window.confirm(`Genero ${keys.length} audio con ElevenLabs (circa ${chars} caratteri)?`)) return;
+    const sel = clips.filter((c) => keys.includes(c.key));
+    const n = sel.reduce((t, c) => t + c.text.length, 0);
+    const by = ['AmE', 'RP'].map((d) => `${d}: ${sel.filter((c) => c.dialect === d).length}`).join(' · ');
+    if (keys.length > 1 && !window.confirm(`Genero ${keys.length} audio con ElevenLabs (${by}).\n\nCosto stimato: circa ${n} caratteri = ~${n} crediti ElevenLabs.\nLe tue registrazioni non vengono toccate.`)) return;
     setProgress({ done: 0, total: keys.length, errors: 0 });
     for (let i = 0; i < keys.length; i += 3) {
       const part = keys.slice(i, i + 3);
@@ -92,7 +95,7 @@ export const AudioStep = ({ data, setData, cardId }) => {
         </Button>
         <Button onClick={() => generate(toGenerate.map((c) => c.key))} disabled={!toGenerate.length || !!progress} className="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold" data-testid="studio-generate-all">
           {progress ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Wand2 className="w-4 h-4 mr-1.5" />}
-          {progress ? `Genero ${progress.done}/${progress.total}…` : `Genera mancanti e da rifare (${toGenerate.length})`}
+          {progress ? `Genero ${progress.done}/${progress.total}…` : `Genera mancanti e da rifare (${toGenerate.length}${toGenerate.length ? ` · ~${chars} crediti` : ''})`}
         </Button>
         <Button variant="outline" onClick={() => setShowVoices((v) => !v)} className="border-slate-700 text-slate-300" data-testid="studio-voices-toggle"><Settings2 className="w-4 h-4 mr-1.5" /> Voci</Button>
       </div>

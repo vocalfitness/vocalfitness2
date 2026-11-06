@@ -15,6 +15,7 @@ from utils import studio_model as sm
 AUDIO_EXT = {"mp3": "audio/mpeg", "wav": "audio/wav", "ogg": "audio/ogg", "m4a": "audio/mp4", "flac": "audio/flac", "aac": "audio/aac"}
 IMG_EXT = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "webp": "image/webp"}
 SETTINGS_KEY = "studio_settings"
+RP_VOICE_GEORGE = "JBFqnCBsd6RMkjVDRZzb"  # library-wide RP voice (George, British), chosen by the owner
 
 
 class Word(BaseModel):
@@ -68,8 +69,7 @@ def build_phoneme_studio_router(db, get_admin_user, emergent_put) -> APIRouter:
 
     async def settings() -> dict:
         s = (await db.lms_config.find_one({"key": SETTINGS_KEY}, {"_id": 0})) or {}
-        dv = os.environ["ELEVENLABS_DEFAULT_VOICE_ID"]
-        return {"voice_AmE": s.get("voice_AmE") or dv, "voice_RP": s.get("voice_RP") or dv}
+        return {"voice_AmE": s.get("voice_AmE") or os.environ["ELEVENLABS_DEFAULT_VOICE_ID"], "voice_RP": s.get("voice_RP") or RP_VOICE_GEORGE}
 
     def state(doc: dict) -> dict:
         g = doc.get("pronunciationGuide") or {}
