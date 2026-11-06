@@ -52,6 +52,11 @@ export const AdminPricingTab = ({ backendUrl, token, showToast, onPendingChange 
 
   useEffect(() => { fetchPricing(); fetchSubs(); }, [fetchPricing, fetchSubs]);
 
+  const planLabel = (s) => {
+    const id = s.tier_id || tiers.find((t) => s.plan_id && [t.plan_id_live, t.plan_id_sandbox, t.plan_id].includes(s.plan_id))?.id;
+    return { monthly: 'Mensile', annual: 'Annuale' }[id] || s.plan_id || '—';
+  };
+
   const updateField = (idx, field, value) => {
     setTiers((prev) => prev.map((t, i) => (i === idx ? { ...t, [field]: value } : t)));
   };
@@ -267,7 +272,7 @@ export const AdminPricingTab = ({ backendUrl, token, showToast, onPendingChange 
                 {subs.map((s) => (
                   <tr key={s.subscription_id} className="border-t border-slate-700/60 text-slate-200">
                     <td className="py-1.5 pr-3">{s.email || '—'}</td>
-                    <td className="py-1.5 pr-3">{s.tier_id || s.plan_id}</td>
+                    <td className="py-1.5 pr-3" data-testid={`admin-sub-plan-${s.subscription_id}`}>{planLabel(s)}</td>
                     <td className="py-1.5 pr-3 font-mono">{s.subscription_id}</td>
                     <td className="py-1.5 pr-3"><SubStatus s={s} backendUrl={backendUrl} token={token} showToast={showToast} onDone={fetchSubs} />{s.test && <span className="ml-2 text-[10px] text-violet-300">TEST</span>}<HideSubButton s={s} backendUrl={backendUrl} token={token} showToast={showToast} onDone={fetchSubs} /></td>
                     <td className="py-1.5">{(s.created_at || '').slice(0, 10)}</td>

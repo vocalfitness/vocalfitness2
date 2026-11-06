@@ -66,6 +66,8 @@ VocalFitness è un sito web per un servizio di formazione Business English per p
 - Badge rosso col numero di `pending_activation` sul tab «Prezzi» (`GET /api/admin/lms/subscriptions/pending-count`, al caricamento) e accanto a «Abbonamenti ricevuti».
 - Nascondi abbonamento (`POST /api/admin/lms/subscriptions/{id}/hide`, flag `hidden`, icona occhio barrato). I 2 sandbox di luglio (angolodibolgheri@) nascosti in PREVIEW — in produzione vanno nascosti dall'admin con l'icona.
 - `/admin?tab=xxx` apre direttamente il tab. Fix toast invertiti in AdminPricingTab.
+- Colonna «Piano» mostra Mensile/Annuale anche per i record PayPal (mappa plan_id live/sandbox → tier). Verificato via screenshot. BLOCCO D COMPLETO.
+- NB: D2 è solo in preview finché non si ripubblica. `I-D2CHECK0001` esiste solo nel DB preview.
 
 ### BACKLOG · P1 — Dopo lo switch PayPal Live (richiede chiave segreta PayPal Live)
 - Disdette automatiche (webhook PayPal) · Rinnovo automatico della scadenza · **Verifica automatica del pagamento PayPal prima dell'attivazione** (oggi «Attiva» NON controlla il pagamento: l'admin verifica a mano su PayPal).
