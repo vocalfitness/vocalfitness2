@@ -61,6 +61,17 @@ VocalFitness è un sito web per un servizio di formazione Business English per p
 - **Verifica**: screenshot `/level-test` → tutti gli elementi resi correttamente, numeri 7/20/13 intatti, Vocal Fitness® in header, layout preservato. Compila.
 - Redesign visivo/adattivo desktop-mobile = **milestone separata** (non toccato).
 
+### 06/11/2026 · Blocco D2 — Notifiche nuovi abbonamenti (FATTO ✅, in attesa verifica utente)
+- `paywall_activation.notify_new_subscription()`: email Zoho SOLO a `admissions@vocalfitness.org` (hardcoded) a ogni nuovo abbonamento (onApprove PayPal, solo al primo inserimento, non sui retry) e su abbonamenti di test. Contiene email cliente, piano, prezzo, ID PayPal, data/ora Roma, ambiente, promemoria «Attiva», link `/admin?tab=pricing`. Campo `admin_notified` sul record.
+- Badge rosso col numero di `pending_activation` sul tab «Prezzi» (`GET /api/admin/lms/subscriptions/pending-count`, al caricamento) e accanto a «Abbonamenti ricevuti».
+- Nascondi abbonamento (`POST /api/admin/lms/subscriptions/{id}/hide`, flag `hidden`, icona occhio barrato). I 2 sandbox di luglio (angolodibolgheri@) nascosti in PREVIEW — in produzione vanno nascosti dall'admin con l'icona.
+- `/admin?tab=xxx` apre direttamente il tab. Fix toast invertiti in AdminPricingTab.
+
+### BACKLOG · P1 — Dopo lo switch PayPal Live (richiede chiave segreta PayPal Live)
+- Disdette automatiche (webhook PayPal) · Rinnovo automatico della scadenza · **Verifica automatica del pagamento PayPal prima dell'attivazione** (oggi «Attiva» NON controlla il pagamento: l'admin verifica a mano su PayPal).
+- Switch sandbox→Live: da fare INSIEME all'utente con test finale. Non eseguire in autonomia.
+
+
 
 ### 24/07/2026 · Pulizia codice morto — 6 componenti orfani cancellati (FATTO ✅)
 

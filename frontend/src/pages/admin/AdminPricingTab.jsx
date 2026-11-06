@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import { Button } from '../../components/ui/button';
 import { Save, RefreshCw, Tag, FlaskConical, Rocket } from 'lucide-react';
-import { SubStatus, TestSubCreator } from './SubscriptionActions';
+import { SubStatus, TestSubCreator, PendingBadge, HideSubButton } from './SubscriptionActions';
 
 /**
  * LMS Premium pricing editor — content-store driven (no redeploy needed).
@@ -11,7 +11,7 @@ import { SubStatus, TestSubCreator } from './SubscriptionActions';
  * PUT. The public paywall consumes only the resolved active set from
  * GET /api/lms/pricing, so switching environment here is instant.
  */
-export const AdminPricingTab = ({ backendUrl, token, showToast }) => {
+export const AdminPricingTab = ({ backendUrl, token, showToast, onPendingChange }) => {
   const [tiers, setTiers] = useState([]);
   const [environment, setEnvironment] = useState('sandbox');
   const [clientIdLive, setClientIdLive] = useState('');
@@ -33,7 +33,7 @@ export const AdminPricingTab = ({ backendUrl, token, showToast }) => {
       setClientIdSandbox(res.data.client_id_sandbox || '');
       setPaywallEnabled(res.data.paywall_enabled !== false);
     } catch (e) {
-      showToast?.('Errore nel caricamento dei prezzi', 'error');
+      showToast?.('error', 'Errore nel caricamento dei prezzi');
     } finally {
       setLoading(false);
     }
@@ -44,9 +44,11 @@ export const AdminPricingTab = ({ backendUrl, token, showToast }) => {
       const res = await axios.get(`${backendUrl}/api/admin/lms/subscriptions`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      setSubs(res.data.subscriptions || []);
+      const list = res.data.subscriptions || [];
+      setSubs(list);
+      onPendingChange?.(list.filter((s) => s.status === 'pending_activation').length);
     } catch (e) { /* non-blocking */ }
-  }, [backendUrl, token]);
+  }, [backendUrl, token, onPendingChange]);
 
   useEffect(() => { fetchPricing(); fetchSubs(); }, [fetchPricing, fetchSubs]);
 
@@ -68,9 +70,9 @@ export const AdminPricingTab = ({ backendUrl, token, showToast }) => {
         },
         { headers: { Authorization: `Bearer ${token}` } },
       );
-      showToast?.(`Salvato — paywall in modalità ${environment.toUpperCase()}`, 'success');
+      showToast?.('success', `Salvato — paywall in modalità ${environment.toUpperCase()}`);
     } catch (e) {
-      showToast?.(e?.response?.data?.detail || 'Salvataggio fallito', 'error');
+      showToast?.('error', e?.response?.data?.detail || 'Salvataggio fallito');
     } finally {
       setSaving(false);
     }
@@ -241,7 +243,7 @@ export const AdminPricingTab = ({ backendUrl, token, showToast }) => {
       {/* Received subscriptions (read-only) */}
       <div className="rounded-xl border border-slate-700 bg-slate-800/50 p-5" data-testid="admin-pricing-subscriptions">
         <div className="flex items-center justify-between mb-3">
-          <h3 className="text-white font-bold text-sm">Abbonamenti ricevuti ({subs.length})</h3>
+          <h3 className="text-white font-bold text-sm" data-testid="admin-subs-title">Abbonamenti ricevuti ({subs.length})<PendingBadge n={subs.filter((s) => s.status === 'pending_activation').length} testId="admin-subs-pending-badge" /></h3>
           <Button onClick={fetchSubs} className="bg-slate-700 hover:bg-slate-600 h-8 px-3 text-xs" data-testid="admin-subs-reload">
             <RefreshCw className="w-3.5 h-3.5 mr-1.5" /> Aggiorna
           </Button>
@@ -267,7 +269,7 @@ export const AdminPricingTab = ({ backendUrl, token, showToast }) => {
                     <td className="py-1.5 pr-3">{s.email || '—'}</td>
                     <td className="py-1.5 pr-3">{s.tier_id || s.plan_id}</td>
                     <td className="py-1.5 pr-3 font-mono">{s.subscription_id}</td>
-                    <td className="py-1.5 pr-3"><SubStatus s={s} backendUrl={backendUrl} token={token} showToast={showToast} onDone={fetchSubs} />{s.test && <span className="ml-2 text-[10px] text-violet-300">TEST</span>}</td>
+                    <td className="py-1.5 pr-3"><SubStatus s={s} backendUrl={backendUrl} token={token} showToast={showToast} onDone={fetchSubs} />{s.test && <span className="ml-2 text-[10px] text-violet-300">TEST</span>}<HideSubButton s={s} backendUrl={backendUrl} token={token} showToast={showToast} onDone={fetchSubs} /></td>
                     <td className="py-1.5">{(s.created_at || '').slice(0, 10)}</td>
                   </tr>
                 ))}

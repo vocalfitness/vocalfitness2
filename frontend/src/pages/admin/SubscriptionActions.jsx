@@ -1,7 +1,36 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { Button } from '../../components/ui/button';
-import { Zap, FlaskConical, Loader2 } from 'lucide-react';
+import { Zap, FlaskConical, Loader2, EyeOff } from 'lucide-react';
+
+export const usePendingSubs = (backendUrl, token) => {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!token) return;
+    axios.get(`${backendUrl}/api/admin/lms/subscriptions/pending-count`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => setN(r.data.pending || 0)).catch(() => {});
+  }, [backendUrl, token]);
+  return [n, setN];
+};
+
+export const PendingBadge = ({ n, testId }) => (n > 0 ? (
+  <span title={`${n} da attivare`} className="ml-2 inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[11px] font-bold" data-testid={testId}>{n}</span>
+) : null);
+
+export const HideSubButton = ({ s, backendUrl, token, showToast, onDone }) => {
+  const hide = async () => {
+    if (!window.confirm(`Nascondo l'abbonamento ${s.subscription_id} (${s.email})?\n\nResta nel database ma non compare più qui né nel conteggio da attivare.`)) return;
+    try {
+      await axios.post(`${backendUrl}/api/admin/lms/subscriptions/${encodeURIComponent(s.subscription_id)}/hide`, {}, { headers: { Authorization: `Bearer ${token}` } });
+      showToast('success', 'Abbonamento nascosto'); onDone();
+    } catch (e) { showToast('error', e.response?.data?.detail || 'Errore'); }
+  };
+  return (
+    <button onClick={hide} title="Nascondi (residuo di test)" className="ml-2 inline-flex items-center text-slate-500 hover:text-rose-300 align-middle" data-testid={`admin-sub-hide-${s.subscription_id}`}>
+      <EyeOff className="w-3.5 h-3.5" />
+    </button>
+  );
+};
 
 const fmt = (d) => (d ? d.slice(0, 10).split('-').reverse().join('/') : '');
 const PLAN = { monthly: 'Mensile', annual: 'Annuale' };

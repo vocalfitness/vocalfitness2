@@ -35,7 +35,7 @@ export const useAdminState = () => {
   const { user, token, isAdmin, loading: authLoading } = useAuth();
   const { language } = useLanguage();
   const t = adminTranslations[language] || adminTranslations.en;
-  const [activeTab, setActiveTab] = useState('folders');
+  const [activeTab, setActiveTab] = useState(() => new URLSearchParams(location.search).get('tab') || 'folders');
   const [contents, setContents] = useState([]);
   const [folders, setFolders] = useState([]);
   const [users, setUsers] = useState([]);

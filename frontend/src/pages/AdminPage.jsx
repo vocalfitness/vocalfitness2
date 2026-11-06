@@ -28,6 +28,7 @@ import { AdminLevelTestCopyTab } from './admin/AdminLevelTestCopyTab';
 import { AdminLmsCopyTab } from './admin/AdminLmsCopyTab';
 import { AdminAsrHealthBadge, AdminLabBudget } from './admin/AdminAsrHealthBadge';
 import { AdminPricingTab } from './admin/AdminPricingTab';
+import { PendingBadge, usePendingSubs } from './admin/SubscriptionActions';
 import { AdminResourcesTab } from './admin/AdminResourcesTab';
 import { AdminEditorModal } from './admin/AdminEditorModal';
 import { AdminGroupsTab } from './admin/AdminGroupsTab';
@@ -78,6 +79,7 @@ const AdminPage = () => {
   } = admin;
   // Silence unused-var lint for handlers referenced only by AdminEditorModal / sub-tabs (they receive them via props below).
   void navigate; void user; void isAdmin; void token; void backendUrl;
+  const [pendingSubs, setPendingSubs] = usePendingSubs(backendUrl, token);
 
   if (authLoading || loading) {
     return (
@@ -152,7 +154,7 @@ const AdminPage = () => {
             <Tag className="w-4 h-4 mr-2" /> Risorse
           </Button>
           <Button onClick={() => setActiveTab('pricing')} className={activeTab === 'pricing' ? 'bg-gradient-to-r from-orange-500 to-amber-500' : 'bg-slate-700 hover:bg-slate-600'} data-testid="tab-pricing">
-            <Tag className="w-4 h-4 mr-2" /> Prezzi
+            <Tag className="w-4 h-4 mr-2" /> Prezzi<PendingBadge n={pendingSubs} testId="tab-pricing-pending-badge" />
           </Button>
           <Button onClick={() => setActiveTab('lms-copy')} className={activeTab === 'lms-copy' ? 'bg-gradient-to-r from-orange-500 to-rose-500' : 'bg-slate-700 hover:bg-slate-600'} data-testid="tab-lms-copy">
             <FileJson className="w-4 h-4 mr-2" /> Copy Paywall
@@ -301,6 +303,7 @@ const AdminPage = () => {
             backendUrl={backendUrl}
             token={token}
             showToast={showToast}
+            onPendingChange={setPendingSubs}
           />
         )}
 

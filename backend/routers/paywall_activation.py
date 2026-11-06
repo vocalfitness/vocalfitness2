@@ -40,17 +40,62 @@ def activation_html(name: str, username: str, password: str, expires: str, plan:
     return "Il tuo accesso a Vocal Fitness è attivo", body
 
 
+ADMIN_NOTIFY_TO = "admissions@vocalfitness.org"
+
+
+def new_sub_html(sub: dict, plan: str, price: str, env: str, site: str) -> tuple:
+    e = lambda v: _html.escape(str(v or "—"))
+    when = datetime.fromisoformat(sub["created_at"]).astimezone(ZoneInfo("Europe/Rome")).strftime("%d/%m/%Y alle %H:%M")
+    tag = " [TEST]" if sub.get("test") else (" [SANDBOX]" if env == "sandbox" else "")
+    rows = [("Cliente", e(sub.get("email"))), ("Piano", e(plan)), ("Prezzo", e(price)), ("ID abbonamento PayPal", f"<code>{e(sub.get('subscription_id'))}</code>"),
+            ("Ricevuto il", e(when) + " (ora italiana)"), ("Ambiente PayPal", e(env.upper()))]
+    table = "".join(f'<tr><td style="padding:6px 14px 6px 0;color:#64748b">{k}</td><td style="padding:6px 0"><b>{v}</b></td></tr>' for k, v in rows)
+    body = (_p("Nuovo abbonamento ricevuto su Vocal Fitness®.")
+            + f'<table style="border-collapse:collapse;margin:0 0 18px">{table}</table>'
+            + _p("<b>Da fare:</b> verifica il pagamento su PayPal (cerca l'ID abbonamento e confronta il prezzo), poi premi <b>«Attiva»</b> nell'admin. Finché non lo attivi il cliente non riceve le credenziali.")
+            + f'<p style="margin:22px 0"><a href="{site}/admin?tab=pricing" style="background:#ea580c;color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:700">Apri Abbonamenti ricevuti</a></p>')
+    return f"Nuovo abbonamento {plan} — {sub.get('email') or 'email mancante'}{tag}", body
+
+
+async def _tier_of(db, sub: dict) -> str:
+    if sub.get("tier_id") in PERIODS:
+        return sub["tier_id"]
+    cfg = (await db.lms_config.find_one({"key": "pricing"}, {"_id": 0})) or {}
+    for t in cfg.get("tiers", []):
+        if sub.get("plan_id") and sub["plan_id"] in (t.get("plan_id_live"), t.get("plan_id_sandbox"), t.get("plan_id")):
+            return t.get("id", "")
+    return ""
+
+
+async def notify_new_subscription(db, sub: dict, site: str) -> bool:
+    """Email admissions@ about a new pending subscription (always and only that inbox)."""
+    cfg = (await db.lms_config.find_one({"key": "pricing"}, {"_id": 0})) or {}
+    tier = await _tier_of(db, sub)
+    t = next((x for x in cfg.get("tiers", []) if x.get("id") == tier), {})
+    plan = {"monthly": "mensile", "annual": "annuale"}.get(tier, tier or sub.get("plan_id") or "sconosciuto")
+    price = f"{t.get('price', '')}{t.get('period', '')}" or "—"
+    subj, body = new_sub_html(sub, plan, price, cfg.get("environment", "sandbox"), site)
+    sent = await asyncio.to_thread(safe_send, ADMIN_NOTIFY_TO, subj, body)
+    await db.paywall_subscriptions.update_one({"subscription_id": sub["subscription_id"]}, {"$set": {"admin_notified": sent}})
+    return sent
+
+
 def build_paywall_activation_router(db, get_admin_user, site: str) -> APIRouter:
     router = APIRouter()
 
     async def tier_of(sub: dict) -> str:
-        if sub.get("tier_id") in PERIODS:
-            return sub["tier_id"]
-        cfg = (await db.lms_config.find_one({"key": "pricing"}, {"_id": 0})) or {}
-        for t in cfg.get("tiers", []):
-            if sub.get("plan_id") and sub["plan_id"] in (t.get("plan_id_live"), t.get("plan_id_sandbox"), t.get("plan_id")):
-                return t.get("id", "")
-        return ""
+        return await _tier_of(db, sub)
+
+    @router.get("/admin/lms/subscriptions/pending-count")
+    async def pending_count(_: dict = Depends(get_admin_user)):
+        return {"pending": await db.paywall_subscriptions.count_documents({"status": "pending_activation", "hidden": {"$ne": True}})}
+
+    @router.post("/admin/lms/subscriptions/{subscription_id}/hide")
+    async def hide(subscription_id: str, _: dict = Depends(get_admin_user)):
+        r = await db.paywall_subscriptions.update_one({"subscription_id": subscription_id}, {"$set": {"hidden": True, "updated_at": datetime.now(timezone.utc).isoformat()}})
+        if not r.matched_count:
+            raise HTTPException(404, "Abbonamento non trovato")
+        return {"ok": True}
 
     @router.post("/admin/lms/subscriptions/{subscription_id}/activate")
     async def activate(subscription_id: str, _: dict = Depends(get_admin_user)):
@@ -103,6 +148,6 @@ def build_paywall_activation_router(db, get_admin_user, site: str) -> APIRouter:
         sub = {"id": str(uuid.uuid4()), "subscription_id": f"TEST-{secrets.token_hex(4).upper()}", "plan_id": "", "tier_id": tier,
                "email": email, "name": "Test", "status": "pending_activation", "test": True, "created_at": now, "updated_at": now}
         await db.paywall_subscriptions.insert_one({**sub})
-        return sub
+        return {**sub, "admin_notified": await notify_new_subscription(db, sub, site)}
 
     return router

@@ -3028,11 +3028,14 @@ def build_phoneme_cards_router(db, get_admin_user, get_optional_admin_user=None,
             "status": "pending_activation",
             "updated_at": now,
         }
-        await db.paywall_subscriptions.update_one(
+        res = await db.paywall_subscriptions.update_one(
             {"subscription_id": sub_id},
             {"$set": record, "$setOnInsert": {"id": str(uuid.uuid4()), "created_at": now}},
             upsert=True,
         )
+        if res.upserted_id is not None:  # first time only: PayPal onApprove may be retried
+            from routers.paywall_activation import notify_new_subscription
+            await notify_new_subscription(db, {**record, "created_at": now}, os.environ["FRONTEND_URL"])
         # Link back to the lead so the CRM sees "this contact has paid".
         if email:
             await db.leads.update_one(
@@ -3047,7 +3050,7 @@ def build_phoneme_cards_router(db, get_admin_user, get_optional_admin_user=None,
     # ---- Admin: list received subscriptions (no UI required, but handy) ---- #
     @router.get("/admin/lms/subscriptions")
     async def list_paywall_subscriptions(admin: dict = Depends(get_admin_user)):
-        docs = await db.paywall_subscriptions.find({}, {"_id": 0}).sort([("created_at", -1)]).to_list(1000)
+        docs = await db.paywall_subscriptions.find({"hidden": {"$ne": True}}, {"_id": 0}).sort([("created_at", -1)]).to_list(1000)
         return {"subscriptions": docs, "count": len(docs)}
 
     return router
