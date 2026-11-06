@@ -13,6 +13,16 @@ const toDraft = (t) => ({
 });
 const same = (a, b) => (a || '').trim().replace(/\s+/g, ' ') === (b || '').trim().replace(/\s+/g, ' ');
 
+export const OnlyBadge = ({ word, dialects }) => {
+  if (!word?.dialects || word.dialects.length === dialects.length) return null;
+  const only = word.dialects[0];
+  return (
+    <span className="px-1.5 py-0.5 rounded border border-sky-500/40 bg-sky-500/10 text-sky-200 text-[10px] font-semibold" title={only === 'AmE' && word.rp ? `In RP si pronuncia ${word.rp}: non contiene il fonema della scheda` : 'Il fonema c\'è solo in questo dialetto'} data-testid={`only-badge-${word.w}`}>
+      solo {only || '—'}{only === 'AmE' && word.rp ? ` · RP ${word.rp}` : ''}
+    </span>
+  );
+};
+
 const Block = ({ title, hint, children }) => (
   <section className="rounded-2xl border border-slate-800 bg-slate-900/50 p-5 space-y-3">
     <div>
@@ -64,13 +74,13 @@ export const TextsStep = ({ data, onSave, saving }) => {
         <div className="flex justify-end"><ClipDots clips={clipsOf('mnemonic', 0)} /></div>
         <Textarea value={d.mnemonic} onChange={(e) => setD({ ...d, mnemonic: e.target.value })} rows={3} className="bg-slate-950 border-slate-700 text-white" data-testid="studio-mnemonic" />
       </Block>
-      <Block title={`Parole comuni (${d.words.length})`} hint="Almeno 20. Se sposti o cancelli una parola, il suo audio la segue.">
+      <Block title={`Parole comuni (${d.words.length})`} hint={`Almeno 20 valide per ogni dialetto (${Object.entries(data.summary.words_per_dialect || {}).map(([k, v]) => `${k} ${v}`).join(' · ')}). Le parole che in un dialetto cambiano vocale (BATH, LOT/CLOTH…) vengono mostrate solo nell'altro, in automatico.`}>
         <div className="space-y-1.5 max-h-[460px] overflow-y-auto pr-1">
           {d.words.map((w, i) => (
             <div key={`${w.orig}-${i}`} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:grid-cols-[180px_160px_minmax(0,1fr)_auto] gap-2 items-center">
               <Input value={w.w} onChange={(e) => setW(i, 'w', e.target.value)} className="bg-slate-950 border-slate-700 text-white h-8" data-testid={`studio-word-${i}`} />
               <Input value={w.ipa} onChange={(e) => setW(i, 'ipa', e.target.value)} className="bg-slate-950 border-slate-800 text-cyan-200 h-8 font-mono text-xs" data-testid={`studio-word-ipa-${i}`} />
-              <div className="hidden sm:block">{w.orig !== undefined && <ClipDots clips={clipsOf('words', w.orig)} />}</div>
+              <div className="hidden sm:flex flex-wrap items-center gap-1.5">{w.orig !== undefined && <ClipDots clips={clipsOf('words', w.orig)} />}{w.orig !== undefined && <OnlyBadge word={t.words[w.orig]} dialects={data.card.dialects} />}</div>
               <button onClick={() => setD({ ...d, words: d.words.filter((_, j) => j !== i) })} className="text-slate-500 hover:text-rose-300 p-1" data-testid={`studio-word-del-${i}`} title="Rimuovi"><Trash2 className="w-4 h-4" /></button>
             </div>
           ))}

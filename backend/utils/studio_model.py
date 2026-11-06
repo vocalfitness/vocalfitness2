@@ -24,6 +24,8 @@ def voice_for(dialect: str) -> str:
     """The ONLY voice allowed for a dialect. Locked by construction, never chosen by hand."""
     import os
     return os.environ["ELEVENLABS_VOICE_US"] if dialect == "AmE" else RP_VOICE_GEORGE
+from utils.dialect_rule import highlights_by_dialect, word_dialects
+
 MARKUP = re.compile(r"\[([^\]|]+)\|[^\]]*\]")
 
 
@@ -73,7 +75,7 @@ def slots(card: dict) -> list:
         out.append({"key": f"mnemonic-{d}", "group": "mnemonic", "dialect": d, "index": 0, "text": mn.get("phrase") or "",
                     "label": plain(mn.get("phrase") or ""), "url": mn.get(f"audio{d}") or ""})
     for i, w in enumerate(card.get("commonWords") or []):
-        for d in ds:
+        for d in word_dialects((w or {}).get("w") or "", ipa, ds):
             out.append({"key": f"word-{i}-{d}", "group": "words", "dialect": d, "index": i, "text": (w or {}).get("w") or "",
                         "label": (w or {}).get("w") or "", "ipa": (w or {}).get("ipa") or "", "url": (w or {}).get(f"audio{d}") or ""})
     return [s for s in out if norm(s["text"])]
@@ -162,16 +164,19 @@ def summary(card: dict) -> dict:
     counts = {k: sum(1 for c in clips if c["status"] == k) for k in ("ok", "redo", "unverified", "missing")}
     ex = [e for e in card.get("exampleSentences") or [] if norm((e or {}).get("text"))]
     words = [w for w in card.get("commonWords") or [] if norm((w or {}).get("w"))]
+    ipa, ds = (card.get("ipa") or "").strip(), card_dialects(card)
+    per_dialect = {d: sum(1 for w in words if d in word_dialects(w["w"], ipa, ds)) for d in ds}
     texts = {"examples": len(ex) >= 3, "mnemonic": bool(norm((card.get("mnemonic") or {}).get("phrase"))),
-             "words": len(words) >= MIN_WORDS, "guide": bool(norm((card.get("pronunciationGuide") or {}).get("body")))}
+             "words": all(n >= MIN_WORDS for n in per_dialect.values()), "guide": bool(norm((card.get("pronunciationGuide") or {}).get("body")))}
     imgs = images(card)
     blockers = []
     if not texts["examples"]:
         blockers.append("Servono 3 frasi d'esempio")
     if not texts["mnemonic"]:
         blockers.append("Manca la frase mnemonica")
-    if not texts["words"]:
-        blockers.append(f"Servono almeno {MIN_WORDS} parole comuni (ora {len(words)})")
+    for d, n in per_dialect.items():
+        if n < MIN_WORDS:
+            blockers.append(f"Servono almeno {MIN_WORDS} parole comuni valide in {d} (ora {n})")
     if counts["missing"]:
         blockers.append(f"{counts['missing']} audio mancanti")
     if counts["redo"]:
@@ -179,16 +184,26 @@ def summary(card: dict) -> dict:
     for im in imgs:
         if im["required"] and not im["url"]:
             blockers.append(f"Manca l'immagine: {im['label']}")
-    return {"clips": counts, "clips_total": len(clips), "texts": texts,
+    return {"clips": counts, "clips_total": len(clips), "texts": texts, "words_per_dialect": per_dialect,
             "images_have": sum(1 for i in imgs if i["url"]), "images_total": len(imgs),
             "verified": bool(card.get("studio")) and counts["unverified"] == 0,
             "blockers": blockers, "ready": not blockers}
 
 
 def public_filter(doc: dict) -> dict:
-    """Hide every 'redo' clip from the public card (only for Studio-managed cards)."""
+    """Studio cards only: hide 'redo' clips and apply the dialect rule (word shown only where it has the phoneme)."""
     if not doc.get("studio"):
         return doc
+    ipa, ds = (doc.get("ipa") or "").strip(), card_dialects(doc)
+    for w in doc.get("commonWords") or []:
+        w["dialects"] = word_dialects(w.get("w") or "", ipa, ds)
+        for d in DIALECTS:
+            if d not in w["dialects"]:
+                w.pop(f"audio{d}", None)
+    for e in doc.get("exampleSentences") or []:
+        e["highlightsByDialect"] = highlights_by_dialect(e.get("highlights"), ipa, ds)
+    if doc.get("mnemonic"):
+        doc["mnemonic"]["highlightsByDialect"] = highlights_by_dialect(doc["mnemonic"].get("highlights"), ipa, ds)
     for c in annotated(doc):
         if c["status"] != "redo":
             continue

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Headphones, Wand2, Loader2, Settings2, Lock } from 'lucide-react';
 import { PlayButton } from './StudioBits';
+import { OnlyBadge } from './TextsStep';
 import { toast } from 'sonner';
 import { Button } from '../ui/button';
 import { studioApi, STATUS } from './studioApi';
@@ -54,7 +55,7 @@ export const AudioStep = ({ data, setData, cardId }) => {
     const m = new Map();
     clips.forEach((c) => {
       const id = `${c.group}-${c.index}`;
-      if (!m.has(id)) m.set(id, { id, group: c.group, label: c.label, ipa: c.ipa, clips: [] });
+      if (!m.has(id)) m.set(id, { id, group: c.group, index: c.index, label: c.label, ipa: c.ipa, clips: [] });
       m.get(id).clips.push(c);
     });
     return [...m.values()].filter((r) => filter === 'all' || r.clips.some((c) => c.status === filter));
@@ -127,6 +128,7 @@ export const AudioStep = ({ data, setData, cardId }) => {
               <div className="min-w-0">
                 <div className="text-white font-medium break-words">{r.label}</div>
                 {r.ipa && <div className="text-xs text-cyan-300 font-mono">{r.ipa}</div>}
+                {r.group === 'words' && <div className="mt-1"><OnlyBadge word={data.texts.words[r.index]} dialects={data.card.dialects} /></div>}
               </div>
               <div className={`grid gap-2 ${r.clips.length > 1 ? 'sm:grid-cols-2' : ''}`}>
                 {r.clips.map((c) => <ClipCell key={c.key} clip={c} busy={busy.has(c.key)} current={current === c.key} onMark={mark} onGenerate={generate} onUpload={upload} />)}

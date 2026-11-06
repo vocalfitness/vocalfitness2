@@ -28,7 +28,7 @@ export const StudioHeader = ({ data, overview }) => {
         </div>
         <div className={`flex items-center gap-2 rounded-xl px-4 py-3 border font-bold ${s.ready ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-300' : 'border-amber-500/50 bg-amber-500/10 text-amber-200'}`} data-testid="studio-traffic-light">
           {s.ready ? <CheckCircle2 className="w-5 h-5" /> : <AlertTriangle className="w-5 h-5" />}
-          {s.ready ? 'Pronta da pubblicare' : `Mancano ${s.blockers.length} cose`}
+          {s.ready ? 'Pronta da pubblicare' : s.blockers.length === 1 ? 'Manca 1 cosa' : `Mancano ${s.blockers.length} cose`}
         </div>
       </div>
       <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-3">

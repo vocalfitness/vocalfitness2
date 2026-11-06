@@ -975,7 +975,7 @@ const PhonemeCardPage = () => {
                   <AudioPlayButton size="md" src={audio.examples?.[i]} label={`Play "${ex.text || ''}"`} onPlayingChange={setAudioPlaying} />
                   <p className="text-sm text-cyan-100 leading-tight">
                     {(ex.text || '').split(' ').map((w, j) => {
-                      const isHighlight = (ex.highlights || []).some(h => w.toLowerCase().includes(h.toLowerCase()));
+                      const isHighlight = (ex.highlightsByDialect?.[dialect] || ex.highlights || []).some(h => w.toLowerCase().includes(h.toLowerCase()));
                       return (
                         <span key={j} className={isHighlight ? 'text-orange-400 font-bold' : ''}>{w}{' '}</span>
                       );
@@ -1134,12 +1134,12 @@ const PhonemeCardPage = () => {
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
                 <BookOpen className="w-4 h-4 text-cyan-400" />
-                <p className="text-[10px] text-cyan-300/80 uppercase tracking-widest font-bold">Top 30 common words with {phoneme.displayIpa}</p>
+                <p className="text-[10px] text-cyan-300/80 uppercase tracking-widest font-bold">Top {(phoneme.commonWords || []).filter((w) => !w.dialects || w.dialects.includes(dialect)).length} common words with {phoneme.displayIpa}</p>
               </div>
               <p className="text-[10px] text-cyan-500/50 italic">Tap to reveal IPA</p>
             </div>
             <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
-              {phoneme.commonWords?.map((item, i) => {
+              {phoneme.commonWords?.filter((item) => !item.dialects || item.dialects.includes(dialect)).map((item, i) => {
                 const isExpanded = expandedWord === i;
                 return (
                   <button
@@ -1209,7 +1209,7 @@ const PhonemeCardPage = () => {
                 );
               })}
             </div>
-            <p className="text-[10px] text-cyan-500/50 italic mt-3">All 30 audio recordings available · tap any word to expand and play.</p>
+            <p className="text-[10px] text-cyan-500/50 italic mt-3">Tap any word to expand and play.</p>
           </div>
 
           {/* Mnemonic phrase */}
@@ -1223,7 +1223,7 @@ const PhonemeCardPage = () => {
               </div>
               <p className="text-2xl sm:text-3xl lg:text-4xl font-black text-cyan-50 leading-tight mb-4" data-testid="phoneme-mnemonic-phrase">
                 <TooltipProvider delayDuration={80} skipDelayDuration={0}>
-                  {renderMnemonicPhrase(phoneme.mnemonic?.phrase || '', phoneme.mnemonic?.highlights || [])}
+                  {renderMnemonicPhrase(phoneme.mnemonic?.phrase || '', phoneme.mnemonic?.highlightsByDialect?.[dialect] || phoneme.mnemonic?.highlights || [])}
                 </TooltipProvider>
               </p>
               <div className="flex items-center gap-3 flex-wrap">
