@@ -1,0 +1,27 @@
+{
+  "summary": "Frontend-only retest of the iteration_61 failures, plus regression checks, using the /app/tests/ui_audit.js audit, element bounding boxes and screenshots. Tested at 390x800, 1366x768 and 1920x1080. ALL 7 iteration_61 issues are FIXED at 390px. (1) Broadcast modal: no overflow (sw=cw); bc-send-btn is fully inside the viewport. (2) Offer templates dialog: no overflow; tpl-save-btn is visible. The LeadOffers editor in the lead drawer was tested by mocking a fake draft offer with Playwright route interception, so no DB write happened: offer-save-btn and offer-send-btn are visible and there is no overflow at 390 or 1366. (3) Pricing: admin-pricing-env-sandbox (x 34-129) and admin-pricing-env-live (x 129-197) are both visible; neither was clicked. (4) Document scrollWidth is 390 on all 14 admin tabs and /admin/phonemes. These header buttons are now inside the viewport: add-content-button, import-youtube-button, admin-lt-copy-save, admin-lms-copy-save, phoneme-admin-batch-open, phoneme-admin-new-link. NEW REGRESSION FOUND AND FIXED: the global DialogContent change ('w-full max-w-[calc(100vw-1rem)] sm:max-w-lg') capped every dialog at 512px on desktop. tailwind-merge does not drop the base 'sm:max-w-lg' when a consumer passes the unprefixed 'max-w-3xl/5xl/2xl', so the sm: rule always won. Result at 1366: broadcast, email compose, offer templates and email templates were all 512px wide. The offer templates dialog overflowed horizontally again (sw 757 > 510) and its tpl-save-btn ('Salva template') was cut off on the right. Email templates also overflowed (524 > 510). Fix in dialog.jsx: base classes changed to 'w-[calc(100vw-1rem)] max-w-lg'. After the fix, at 1366 and 1920: broadcast and compose are 768px, offer and email templates 1024px, group-editor and my-tasks 672px, with no overflow and all save/send buttons in view. At 390, every dialog is 374px with an 8px margin and no overflow. Other regressions pass: send-message-btn stays visible after 30 long typed lines at 390 and 1366 (the typed text was cleared, nothing sent). The edit-user buttons and the edit modal save-button are visible at 390, 1366 and 1920. The 1366 audit of all admin tabs, /admin/phonemes, /admin/lectures and /crm found no clipped or out-of-view buttons. Nothing was sent, saved or changed. PayPal toggle and pricing Salva were not clicked. Broadcast and offer endpoints were blocked by route interception as a safety net.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "components/ui/dialog.jsx DialogContent", "issue": "REGRESSION (FIXED by testing agent): the base 'sm:max-w-lg' overrode consumer max-w-2xl/3xl/5xl at >=640px. Wide dialogs became 512px, and OfferTemplatesDialog / EmailTemplatesDialog overflowed horizontally at desktop, cutting off tpl-save-btn.", "selector": "[data-testid=offer-templates-dialog] [data-testid=tpl-save-btn]", "priority": "HIGH (fixed)"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "All admin/CRM pages + dialogs", "issues": ["The floating notif-bell-btn (bottom-left, 20-68px) renders above the dialog overlay, so it is not dimmed. It overlaps content in the bottom-left corner (kanban card text, the phoneme filter chip 'TUTTI' at 390px). Minor: consider lowering its z-index under modals or hiding it while a modal is open."]}
+    ]
+  },
+  "test_report_links": ["/app/tests/ui_audit.js"],
+  "action_items": [
+    "Review the dialog.jsx fix: base is now 'w-[calc(100vw-1rem)] max-w-lg' so consumer max-w-* classes override it at every breakpoint. Don't reintroduce responsive 'sm:max-w-*' in the base.",
+    "Optional: keep notif-bell-btn below the modal overlay, or hide it while a dialog/drawer is open."
+  ],
+  "critical_code_review_comments": [
+    "When shared shadcn primitives use responsive variants (sm:/md:), tailwind-merge cannot dedupe them against unprefixed consumer classes. Keep base sizing classes unprefixed so consumers can override them."
+  ],
+  "updated_files": ["/app/frontend/src/components/ui/dialog.jsx"],
+  "success_rate": {"backend": "N/A", "frontend": "100% after the dialog.jsx fix (1 regression found and fixed)"},
+  "seed_data_creation": "None. LeadOffers editor was tested with a Playwright-mocked GET /api/admin/leads/*/offers response (fake id TEST_fakeoffer), not stored in the DB.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Login admin/VocalFitness2026!. Audit: page.evaluate(open('/app/tests/ui_audit.js').read()). Ignore covered-by results from admin-bar-site, the sticky header and open drawers. To test the LeadOffers editor without DB writes, page.route('**/api/admin/leads/*/offers') returns a fake draft offer; click crm-view-list > lead-row-* > lead-tab-offers > offer-toggle-<id>. Expected dialog widths at 1366: broadcast/compose 768, offer/email templates 1024, group-editor/my-tasks 672; 374 at 390."
+}

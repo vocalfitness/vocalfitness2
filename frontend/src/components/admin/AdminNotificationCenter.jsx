@@ -213,7 +213,7 @@ export const AdminNotificationCenter = () => {
   return (
     <>
       <Toaster theme="dark" position="top-right" richColors closeButton duration={8000} />
-      <div className="fixed bottom-5 left-5 z-[60]">
+      <div className="fixed bottom-5 left-5 z-40">
         {open && <NotificationPanel data={data} onClose={() => setOpen(false)} onNavigate={go} onLeadsSeen={markSeen('leads')} onOffersSeen={markSeen('offers')} />}
         <button
           onClick={() => setOpen((o) => !o)}
