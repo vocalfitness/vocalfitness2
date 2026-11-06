@@ -11,9 +11,8 @@ const Navbar = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [showWizard, setShowWizard] = useState(false);
   const { language, toggleLanguage, isItalian } = useLanguage();
-  const { isAuthenticated, user } = useAuth();
-  const lectureOnly = user?.role === 'lecture';
-  const membersHref = !isAuthenticated ? '/login' : lectureOnly ? '/sound-of-authority' : '/area-clienti';
+  const { isAuthenticated } = useAuth();
+  const membersHref = !isAuthenticated ? '/login' : '/lms';
   const lectures = useLectures();
 
   useEffect(() => {
@@ -86,7 +85,7 @@ const Navbar = () => {
               data-testid="navbar-members-link"
             >
               <Lock size={14} />
-              <span>{!isAuthenticated ? (isItalian ? 'Accedi' : 'Login') : lectureOnly ? (isItalian ? 'Le mie Lectures' : 'My Lectures') : (isItalian ? 'Area Clienti' : 'Members Area')}</span>
+              <span>{!isAuthenticated ? (isItalian ? 'Accedi' : 'Login') : (isItalian ? 'Le mie risorse' : 'My resources')}</span>
             </a>
 
             {/* Language Toggle */}
@@ -151,7 +150,7 @@ const Navbar = () => {
                   onClick={() => setIsMobileMenuOpen(false)}
                 >
                   <Lock size={16} />
-                  <span>{!isAuthenticated ? (isItalian ? 'Accedi' : 'Login') : lectureOnly ? (isItalian ? 'Le mie Lectures' : 'My Lectures') : (isItalian ? 'Area Clienti' : 'Members Area')}</span>
+                  <span>{!isAuthenticated ? (isItalian ? 'Accedi' : 'Login') : (isItalian ? 'Le mie risorse' : 'My resources')}</span>
                 </a>
 
                 <Button

@@ -18,7 +18,7 @@ const LoginPage = () => {
 
   const [afterLogin] = useState(() => {
     const next = new URLSearchParams(window.location.search).get('next') || '';
-    return next.startsWith('/') && !next.startsWith('//') ? next : '/area-clienti';
+    return next.startsWith('/') && !next.startsWith('//') ? next : '/lms';
   });
 
   // Auto-handle magic link tokens from query string

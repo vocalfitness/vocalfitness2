@@ -3008,3 +3008,6 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - POST /api/admin/lms/subscriptions/test {email, tier_id} → TEST-xxxx sub (test subs look up accounts by username only, never touch the inbox owner's account, e.g. admin has admissions@).
 - Registry: enrolled lecture users keep their lecture whatever their role (slug_in).
 - Preview test account: admissions@vocalfitness.org (subscriber, expires 2026-12-06), password only in the activation email.
+### D1 follow-up — "Le mie risorse" dashboard (DONE, awaiting verification)
+- /lms = MyResourcesPage: tiles from GET /api/resources/mine (registry status open|upsell, cards excluded) + account box (role, expiry, Area Clienti link only for individual/group/staff, Esci). New registry resources appear automatically.
+- UserBar (Le mie risorse · name · expiry · Esci) on library, card, Lab, lessons (hidden inside iframes). Login default → /lms; Navbar "Le mie risorse" → /lms; useBackendHome non-admin → /lms; subscriber at /area-clienti → /lms. /ʊ/ first-time CTA hidden when library access.

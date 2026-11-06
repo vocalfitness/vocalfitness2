@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { UserBar } from '../components/UserBar';
 import { ArrowLeft } from 'lucide-react';
 import useDialect from '../hooks/useDialect';
 import { SamuelLab } from '../components/samuel/SamuelLab';
@@ -32,6 +33,7 @@ export default function VocalLabPage() {
   if (!access['vocal-lab']) return <LMSPremiumPaywall variant="fullscreen" cardId="vocal-lab" cardLabel="VocalFitness" labelPrefix="Laboratorio" />;
   return (
     <div className="min-h-screen bg-[#030712] text-white" data-testid="vocal-lab-page">
+      <UserBar />
       <div className="max-w-7xl mx-auto px-4 md:px-8 py-10 space-y-8">
         <Link to="/lms/phonemes" className="inline-flex items-center gap-2 text-sm text-cyan-300 hover:text-white" data-testid="vocal-lab-back"><ArrowLeft className="w-4 h-4" /> Libreria fonetica</Link>
         <div className="max-w-3xl space-y-3">

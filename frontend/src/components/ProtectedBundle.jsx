@@ -6,6 +6,7 @@ import * as LanguageContext from '../context/LanguageContext';
 import LMSPremiumPaywall from './LMSPremiumPaywall';
 import BACKEND_URL, { authHeaders } from '../lib/backend';
 import { useResourceAccess } from '../lib/useResourceAccess';
+import { UserBar } from './UserBar';
 
 window.__VF_SHARED = { react: ReactAll, 'react/jsx-runtime': JsxRuntime, 'react-router-dom': RouterDom, LanguageContext };
 
@@ -41,5 +42,5 @@ export const ProtectedBundle = ({ id, label }) => {
   if (!access) return <Shell testid="protected-loading">Caricamento…</Shell>;
   if (!allowed) return <LMSPremiumPaywall variant="fullscreen" cardId={id} cardLabel={label} labelPrefix="Lezione" />;
   if (failed) return <Shell testid="protected-error">Contenuto non disponibile al momento. Riprova tra poco.</Shell>;
-  return Comp ? <Comp /> : <Shell testid="protected-loading">Caricamento…</Shell>;
+  return Comp ? <><UserBar /><Comp /></> : <Shell testid="protected-loading">Caricamento…</Shell>;
 };

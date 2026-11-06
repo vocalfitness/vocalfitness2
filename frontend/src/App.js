@@ -18,6 +18,7 @@ import PhonemeCmsHelpPage from "./pages/PhonemeCmsHelpPage";
 import PhonemeAudioStudioPage from "./pages/PhonemeAudioStudioPage";
 import LoginPage from "./pages/LoginPage";
 import MembersAreaPage from "./pages/MembersAreaPage";
+import MyResourcesPage from "./pages/MyResourcesPage";
 import AdminPage from "./pages/AdminPage";
 import SettingsPage from "./pages/SettingsPage";
 import LevelTestPage from "./pages/LevelTestPage";
@@ -90,6 +91,7 @@ function App() {
               <Route path="/speak-right-ey" element={<ErnstYoungLandingPage />} />
               <Route path="/proposta-ey" element={<ErnstYoungLandingPage />} />
               <Route path="/speak-right-101" element={<SpeakRight101Page />} />
+              <Route path="/lms" element={<MyResourcesPage />} />
               <Route path="/lms/phonemes" element={<PhonemeLibraryPage />} />
               <Route path="/lms/vocal-lab" element={<VocalLabPage />} />
               <Route path="/sound-of-authority" element={<SoundOfAuthorityPage />} />

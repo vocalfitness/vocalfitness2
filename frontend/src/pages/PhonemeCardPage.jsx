@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
+import { UserBar } from '../components/UserBar';
 import { useBackendHome } from '../hooks/useBackendHome';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '../components/ui/sheet';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '../components/ui/dialog';
@@ -667,6 +668,7 @@ const PhonemeCardPage = () => {
       `}</style>
 
       {/* Top bar */}
+      <UserBar />
       <nav className="sticky top-0 z-40 backdrop-blur-md bg-slate-950/85 border-b border-cyan-500/15">
         <div className="max-w-[1600px] mx-auto px-5 lg:px-8 py-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 sm:gap-4">

@@ -32,6 +32,19 @@ def build_resources_router(registry, get_admin_user, get_optional_user) -> APIRo
     async def access_map(user: Optional[dict] = Depends(get_optional_user)):
         return await registry.access_map(user)
 
+    @router.get("/resources/mine")
+    async def mine(user: Optional[dict] = Depends(get_optional_user)):
+        """Dashboard list: every registered resource the user can open or is offered (cards live inside the library)."""
+        out = []
+        for rid, r in (await registry.all()).items():
+            if r.get("kind") == "card":
+                continue
+            st = registry.status(r, user)
+            if st != "closed":
+                out.append({"id": rid, "label": r.get("label", rid), "kind": r.get("kind", "tool"), "path": r.get("path", ""), "status": st})
+        order = {"library": 0, "tool": 1, "lesson": 2, "lecture": 3}
+        return sorted(out, key=lambda x: (order.get(x["kind"], 9), x["id"] != "lesson-vowels", x["label"]))
+
     @router.get("/resources/{resource_id}/bundle")
     async def bundle(resource_id: str, user: Optional[dict] = Depends(get_optional_user)):
         res = (await registry.all()).get(resource_id)

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Link } from 'react-router-dom';
+import { UserBar } from '../components/UserBar';
 import { useBackendHome } from '../hooks/useBackendHome';
 import {
   ArrowLeft, ArrowRight, Play, Pause, BookOpen, GraduationCap, Sparkles,
@@ -407,6 +408,7 @@ const PhonemeLibraryPage = () => {
       </div>
 
       {/* ---------- Sticky header ---------- */}
+      <UserBar />
       <header className="sticky top-0 z-50 backdrop-blur-xl bg-[#04070d]/80 border-b border-slate-800">
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between gap-4">
           <Link to={backendHome.path} className="flex items-center gap-3 text-cyan-300 hover:text-white transition-colors" data-testid="library-home-link" title={backendHome.label}>
@@ -606,8 +608,8 @@ const PhonemeLibraryPage = () => {
         </div>
       </section>
 
-      {/* ---------- Recommended starting point ---------- */}
-      <section className="max-w-5xl mx-auto px-6 pb-24">
+      {/* ---------- Recommended starting point (visitors without library access only) ---------- */}
+      {!isPremium && <section className="max-w-5xl mx-auto px-6 pb-24" data-testid="library-first-time-cta">
         <div className="relative rounded-3xl border border-orange-500/30 bg-gradient-to-br from-orange-500/10 via-amber-500/5 to-slate-900/20 p-8 md:p-10 overflow-hidden lib-aura">
           <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(circle at 100% 0%, rgba(251,146,60,0.18) 0%, transparent 50%)' }} />
           <div className="relative grid md:grid-cols-[1fr_auto] gap-6 items-center">
@@ -634,7 +636,7 @@ const PhonemeLibraryPage = () => {
             </Link>
           </div>
         </div>
-      </section>
+      </section>}
 
       {/* ---------- Footer ---------- */}
       <footer className="border-t border-slate-800 py-8">

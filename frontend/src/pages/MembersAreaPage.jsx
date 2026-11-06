@@ -85,7 +85,7 @@ const MembersAreaPage = () => {
       return;
     }
     if (!authLoading && user?.role === 'subscriber') {
-      navigate('/lms/phonemes', { replace: true });
+      navigate('/lms', { replace: true });
       return;
     }
     if (!authLoading && user?.role === 'lecture') {
