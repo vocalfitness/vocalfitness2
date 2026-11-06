@@ -3002,3 +3002,4 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - Admin simulator (Admin Lectures → "Risorse post-lecture (48h)"): PUT /api/admin/lectures/{slug}/window/simulate {hours_since_end|null}; POST …/window/alerts sends due alerts now. ⚠️ sends REAL emails to all active attendees.
 - Frontend: WindowNotice.jsx (WindowBanner 24h amber / 1h rose; ResourcesNotice live/expired upsell in ToolsDock + References tools grid), LMSPremiumPaywall modal.
 - Check: backend/tests/check_block_c4.py
+- 2026-11-06 C4 fix: simulator is now SAFE. Simulated end dates carry `simulated: true` → alerts never reach attendees; logged in `lecture_alert_previews` (+ one sample copy to the test inbox `lms_config.lecture_test_inbox`, if set). Registry save keeps `simulated` if the end date is unchanged (minute precision); a different date = real. Preview users' old real alert marks cleaned.

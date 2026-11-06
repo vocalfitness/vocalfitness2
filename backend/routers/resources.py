@@ -56,6 +56,10 @@ def build_resources_router(registry, get_admin_user, get_optional_user) -> APIRo
         if data["ends_at"] and not parse_dt(data["ends_at"]):
             raise HTTPException(400, "Data di fine non valida")
         data["ends_at"] = parse_dt(data["ends_at"]).isoformat() if data["ends_at"] else ""
+        prev = (await registry.all()).get(resource_id) or {}
+        # A simulated end date stays simulated unless the admin consciously sets a different real one.
+        same = lambda a, b: bool(a and b) and a.replace(second=0, microsecond=0) == b.replace(second=0, microsecond=0)  # noqa: E731
+        data["simulated"] = bool(prev.get("simulated") and same(parse_dt(prev.get("ends_at")), parse_dt(data["ends_at"])))
         await registry.coll.update_one({"id": resource_id}, {"$set": {"id": resource_id, **data}, "$setOnInsert": {"builtin": False}}, upsert=True)
         registry.invalidate()
         return (await registry.all())[resource_id]
