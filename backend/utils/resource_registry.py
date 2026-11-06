@@ -40,6 +40,12 @@ def lecture_slug(res: dict) -> str:
     return res.get("slug") or res["id"].removeprefix("lecture-")
 
 
+def slug_in(res: dict, user: Optional[dict]) -> bool:
+    """Enrolled in this lecture (any role, e.g. a student who later subscribed) and not switched off by the admin."""
+    slug = lecture_slug(res)
+    return bool(user) and slug in (user.get("lectures") or []) and slug not in (user.get("lectures_disabled") or [])
+
+
 class ResourceRegistry:
     def __init__(self, db):
         self.coll = db.resource_registry
@@ -95,14 +101,15 @@ class ResourceRegistry:
             return False
         if res.get("access") == "public":
             return True
+        if res.get("kind") == "lecture" and slug_in(res, user):
+            return True
         role = (user or {}).get("role")
         if role == "lecture" and res.get("kind") != "lecture" and self._granted(res, user):
             return True
         if not role or role not in (res.get("roles") or []):
             return False
         if res.get("kind") == "lecture" and role == "lecture":
-            slug = lecture_slug(res)
-            return slug in (user.get("lectures") or []) and slug not in (user.get("lectures_disabled") or [])
+            return False
         return not (role in RESOURCE_ROLES and access_expired(user))
 
     def status(self, res: Optional[dict], user: Optional[dict]) -> str:

@@ -69,3 +69,6 @@ If admin login stops working in production:
 - Roles: lead (no resources) · subscriber (library+Lab, expiry) · group (library+Lab+client area, expiry) · individual (library+Lab+client area) · lecture · staff (collaborator/editor/manager/admin).
 - `mario.rossi` / `VocalTest2026!` is now role `individual` (migrated from client). Admin login: `admin` / `VocalFitness2026!`.
 - Role/expiry matrix check: `python3 /app/backend/tests/check_block_b.py` (creates & deletes zz_b_* temp users).
+
+## D1 test subscriber (preview)
+- Username `admissions@vocalfitness.org` (role subscriber, expires 2026-12-06). Password generated at activation, sent ONLY by email to admissions@vocalfitness.org (not stored in clear).

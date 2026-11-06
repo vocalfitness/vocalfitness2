@@ -3003,3 +3003,8 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - Frontend: WindowNotice.jsx (WindowBanner 24h amber / 1h rose; ResourcesNotice live/expired upsell in ToolsDock + References tools grid), LMSPremiumPaywall modal.
 - Check: backend/tests/check_block_c4.py
 - 2026-11-06 C4 fix: simulator is now SAFE. Simulated end dates carry `simulated: true` → alerts never reach attendees; logged in `lecture_alert_previews` (+ one sample copy to the test inbox `lms_config.lecture_test_inbox`, if set). Registry save keeps `simulated` if the end date is unchanged (minute precision); a different date = real. Preview users' old real alert marks cleaned.
+### Block D1 — One-click activation (DONE, awaiting verification)
+- routers/paywall_activation.py: POST /api/admin/lms/subscriptions/{id}/activate → create (username=email) or promote (lead/lecture/subscriber; staff/individual/group refused 409) to `subscriber`, expiry = today(Rome)+1 month/+1 year (renewal extends from current expiry), random 12-char password, Zoho email (credentials + login link + how-to), status active + user_id + activation_email_sent; lead linked → active.
+- POST /api/admin/lms/subscriptions/test {email, tier_id} → TEST-xxxx sub (test subs look up accounts by username only, never touch the inbox owner's account, e.g. admin has admissions@).
+- Registry: enrolled lecture users keep their lecture whatever their role (slug_in).
+- Preview test account: admissions@vocalfitness.org (subscriber, expires 2026-12-06), password only in the activation email.

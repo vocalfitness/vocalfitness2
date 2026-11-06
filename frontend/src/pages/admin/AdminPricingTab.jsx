@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import { Button } from '../../components/ui/button';
 import { Save, RefreshCw, Tag, FlaskConical, Rocket } from 'lucide-react';
+import { SubStatus, TestSubCreator } from './SubscriptionActions';
 
 /**
  * LMS Premium pricing editor — content-store driven (no redeploy needed).
@@ -245,6 +246,7 @@ export const AdminPricingTab = ({ backendUrl, token, showToast }) => {
             <RefreshCw className="w-3.5 h-3.5 mr-1.5" /> Aggiorna
           </Button>
         </div>
+        <TestSubCreator backendUrl={backendUrl} token={token} showToast={showToast} onDone={fetchSubs} />
         {subs.length === 0 ? (
           <p className="text-xs text-slate-500">Nessun abbonamento ancora ricevuto.</p>
         ) : (
@@ -265,7 +267,7 @@ export const AdminPricingTab = ({ backendUrl, token, showToast }) => {
                     <td className="py-1.5 pr-3">{s.email || '—'}</td>
                     <td className="py-1.5 pr-3">{s.tier_id || s.plan_id}</td>
                     <td className="py-1.5 pr-3 font-mono">{s.subscription_id}</td>
-                    <td className="py-1.5 pr-3"><span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300">{s.status}</span></td>
+                    <td className="py-1.5 pr-3"><SubStatus s={s} backendUrl={backendUrl} token={token} showToast={showToast} onDone={fetchSubs} />{s.test && <span className="ml-2 text-[10px] text-violet-300">TEST</span>}</td>
                     <td className="py-1.5">{(s.created_at || '').slice(0, 10)}</td>
                   </tr>
                 ))}
