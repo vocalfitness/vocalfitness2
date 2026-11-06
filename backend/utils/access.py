@@ -68,7 +68,7 @@ def build_media_guard(db):
         hit = users.get(username)
         if hit and time.time() - hit[1] < 60:
             return hit[0]
-        u = await db.users.find_one({"username": username}, {"_id": 0, "role": 1, "access_expires_at": 1})
+        u = await db.users.find_one({"username": username}, {"_id": 0, "role": 1, "access_expires_at": 1, "lectures": 1, "lectures_disabled": 1})
         users[username] = (u, time.time())
         return u
 

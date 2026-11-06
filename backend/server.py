@@ -1944,6 +1944,7 @@ from routers.canonical_phonemes import build_canonical_phonemes_router
 from routers.vocal_lab import build_vocal_lab_router
 from routers.lectures import build_lectures_router
 from routers.lecture_extras import build_lecture_extras_router
+from routers.lecture_window import build_lecture_window_router
 from routers.lecture_rcount import build_lecture_rcount_router
 from routers.phoneme_recordings import build_phoneme_recordings_router
 from routers.phoneme_formants import build_phoneme_formants_router, ensure_formant_references
@@ -1971,6 +1972,7 @@ api_router.include_router(build_vocal_lab_router(db, get_admin_user, get_current
 api_router.include_router(build_resources_router(resource_registry, get_admin_user, build_user_deps.optional_user))
 api_router.include_router(build_lectures_router(db, get_current_user, get_admin_user))
 api_router.include_router(build_lecture_extras_router(db, get_current_user, get_crm_user, emergent_put, emergent_get, os.environ['FRONTEND_URL']))
+api_router.include_router(build_lecture_window_router(db, get_crm_user, os.environ['FRONTEND_URL']))
 api_router.include_router(build_lecture_rcount_router(db, get_current_user, get_crm_user, os.environ['FRONTEND_URL']))
 
 app.include_router(api_router)

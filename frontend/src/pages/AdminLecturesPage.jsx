@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { Save, ExternalLink, Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { AttendeesTab, HomeworkTab, AssessmentsTab } from './admin/lectures/LectureTabs';
+import { LectureWindowPanel } from './admin/lectures/LectureWindowPanel';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 const SLUG = 'sound-of-authority';
@@ -76,6 +77,7 @@ export default function AdminLecturesPage() {
         </div>
         {!data ? <Loader2 className="w-6 h-6 animate-spin text-blue-600" /> : (
           <>
+            <LectureWindowPanel slug={SLUG} token={token} />
             <div className="flex flex-wrap gap-1 rounded-xl bg-white border border-slate-200 p-1 w-fit" data-testid="admin-lectures-tabs">
               {[['attendees', 'Iscritti'], ['homework', 'Compiti'], ['assessments', 'Valutazioni'], ['clips', 'Clip video']].map(([k, l]) => (
                 <button key={k} onClick={() => setTab(k)} data-testid={`admin-lectures-tab-${k}`} className={`px-4 py-2 rounded-lg text-sm font-semibold ${tab === k ? 'bg-blue-600 text-white' : 'text-slate-600'}`}>{l}</button>

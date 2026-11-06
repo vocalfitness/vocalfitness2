@@ -7,6 +7,13 @@ crons:
     method: POST
     # Cron endpoints must ack 2xx immediately; enqueue/background the actual work.
     enabled: true
+  - name: lecture-alerts
+    description: "Ogni 15 minuti avvisa gli studenti (24h e 1h prima) che le risorse incluse nella lecture si spengono"
+    cron: "*/15 * * * *"
+    endpoint: "{{BASE_URL}}/api/cron/lecture-alerts"
+    method: POST
+    # Cron endpoints must ack 2xx immediately; enqueue/background the actual work.
+    enabled: true
   - name: lecture-offers
     description: "Ogni giorno alle 10 invia agli iscritti l'offerta di valutazione gratuita il giorno dopo la lecture"
     cron: "0 10 * * *"

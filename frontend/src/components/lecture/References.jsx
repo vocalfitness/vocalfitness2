@@ -9,7 +9,7 @@ const ToolLink = ({ tool, children, className, testid, back }) => (tool.url.star
   ? <Link to={tool.url} onClick={() => { sessionStorage.setItem(RETURN_KEY, JSON.stringify({ to: `${window.location.pathname}#resources`, label: back })); window.scrollTo(0, 0); }} className={className} data-testid={testid}>{children}</Link>
   : <a href={tool.url} target="_blank" rel="noopener noreferrer" className={className} data-testid={testid}>{children}</a>);
 
-export const References = ({ d, L, t }) => {
+export const References = ({ d, L, t, notice }) => {
   const [q, setQ] = useState('');
   const [group, setGroup] = useState('all');
   const groups = [['all', t.all], ['seminar', t.gSeminar], ['method', t.gMethod], ['background', t.gBackground]];
@@ -47,7 +47,7 @@ export const References = ({ d, L, t }) => {
       <Reveal>
         <div className="mt-16 flex items-center gap-3"><Wrench className="w-5 h-5 text-blue-600" /><p className="text-xl font-extrabold" style={FONT}>{t.tools}</p></div>
         <div className="mt-5 grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {d.tools.map((x) => (
+          {d.tools.filter((x) => x.open !== false).map((x) => (
             <ToolLink key={x.id} tool={x} back={t.backToResources} testid={`tool-${x.id}-card`} className="group rounded-2xl bg-[#060d24] text-white p-5 hover:-translate-y-1 hover:bg-blue-700 transition-[transform,background-color] duration-300">
               <div className="flex items-start justify-between gap-2"><p className="font-bold">{x.name}</p><ExternalLink className="w-4 h-4 text-blue-300 group-hover:text-white" /></div>
               <p className="mt-2 text-xs text-blue-100/70">{L(x.desc)}</p>
@@ -55,6 +55,7 @@ export const References = ({ d, L, t }) => {
             </ToolLink>
           ))}
         </div>
+        {d.tools.some((x) => x.open === false) && notice && <div className="mt-4 max-w-2xl">{notice}</div>}
       </Reveal>
     </Section>
   );

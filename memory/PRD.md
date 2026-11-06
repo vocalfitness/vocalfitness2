@@ -2994,3 +2994,11 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - Frontend: LectureUpsell (mailto admissions@ "Sblocco lecture · …"), LecturesMenu lock + label for upsell; registry admin tab edits upsell roles + kind for new rows.
 - New lectures: data/lectures/<slug>.json + registry row `lecture-<slug>` (kind Lecture) — no code.
 - Check: backend/tests/check_block_c3.py
+### Block C4 — Post-lecture 48h window (DONE, awaiting verification)
+- One clock per lecture: registry `ends_at` (Admin → Risorse, lecture row). Phases: legacy (no end date → students keep Lab + lessons, as for 4 Nov), live (resources off), window (ends_at → +48h: resources with `lecture_grant` on: library, Lab, 2 lessons), expired (off; lecture stays).
+- Students' role `lecture` removed from tool role lists (grant_v3 migration); access now via registry._granted().
+- GET /api/lectures/{slug} → tools[].open/resource + window{phase, ends_at, closes_at, remaining_s}.
+- Alerts: routers/lecture_window.py — cron `lecture-alerts` */15 (POST /api/cron/lecture-alerts), marks in users.window_alerts.{slug} = "<ends_at>|24h|1h" (resimulation resends). Email links to /<slug>?abbonati=1 (opens paywall).
+- Admin simulator (Admin Lectures → "Risorse post-lecture (48h)"): PUT /api/admin/lectures/{slug}/window/simulate {hours_since_end|null}; POST …/window/alerts sends due alerts now. ⚠️ sends REAL emails to all active attendees.
+- Frontend: WindowNotice.jsx (WindowBanner 24h amber / 1h rose; ResourcesNotice live/expired upsell in ToolsDock + References tools grid), LMSPremiumPaywall modal.
+- Check: backend/tests/check_block_c4.py

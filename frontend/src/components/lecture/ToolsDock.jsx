@@ -2,13 +2,15 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LayoutGrid, X, ArrowLeft, Maximize2, ChevronRight } from 'lucide-react';
 import { FONT, MONO } from './ui';
+import { ResourcesNotice } from './WindowNotice';
 
 const RETURN_KEY = 'vf_return_to';
 const typing = (el) => el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName));
 
 // Side panel with the internal VocalFitness tools, opened inside the lecture (iframe) so the presentation is never left.
-export const ToolsDock = ({ tools, L, t }) => {
-  const internal = tools.filter((x) => x.url.startsWith('/'));
+export const ToolsDock = ({ tools, L, t, w, lang, onSubscribe }) => {
+  const internal = tools.filter((x) => x.url.startsWith('/') && x.open !== false);
+  const closed = tools.some((x) => x.open === false);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(null);
   const [loaded, setLoaded] = useState([]);
@@ -71,6 +73,7 @@ export const ToolsDock = ({ tools, L, t }) => {
         {!cur && (
           <div className="flex-1 overflow-y-auto p-4 space-y-2" data-testid="tools-dock-list">
             <p className="text-xs text-blue-100/60 mb-3">{t.dockHint}</p>
+            {closed && <div className="mb-3"><ResourcesNotice w={w} lang={lang} onSubscribe={() => { setOpen(false); onSubscribe(); }} dark /></div>}
             {internal.map((x) => (
               <button key={x.id} onClick={() => show(x)} className="group w-full text-left rounded-2xl bg-white/5 hover:bg-blue-700 border border-white/10 p-4 transition-colors flex items-center gap-3" data-testid={`tools-dock-item-${x.id}`}>
                 <div className="flex-1 min-w-0">

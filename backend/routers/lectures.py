@@ -1,5 +1,6 @@
 """Lectures (event pages) — content served only to signed-in portal users; admins tune video clip times."""
 import asyncio
+import copy
 import json
 import logging
 import os
@@ -178,7 +179,14 @@ def build_lectures_router(db, get_current_user, get_admin_user) -> APIRouter:
     async def get_lecture(slug: str, user: dict = Depends(get_current_user)):
         _load(slug)
         await gate(slug, user)
-        return await with_clip_times(_load(slug))
+        d = copy.deepcopy(await with_clip_times(_load(slug)))
+        paths = await rr.registry.by_path()
+        for tool in d.get('tools', []):
+            rid = paths.get(tool.get('url'))
+            if rid:
+                tool['resource'], tool['open'] = rid, await rr.registry.can(rid, user)
+        d['window'] = rr.registry.window(slug)
+        return d
 
     @router.get('/admin/lectures/{slug}/clips')
     async def get_clips(slug: str, _: dict = Depends(get_admin_user)):

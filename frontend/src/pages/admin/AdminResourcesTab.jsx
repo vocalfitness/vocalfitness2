@@ -5,6 +5,8 @@ import { Plus, Save, Trash2 } from 'lucide-react';
 const ROLES = ['subscriber', 'group', 'individual', 'lecture', 'collaborator', 'editor', 'manager'];
 const ACCESS = { public: 'Pubblica', premium: 'Premium', timed: 'A tempo' };
 const KINDS = { tool: 'Strumento', lesson: 'Lezione', lecture: 'Lecture', card: 'Scheda', library: 'Libreria' };
+const pad = (n) => String(n).padStart(2, '0');
+const toLocal = (iso) => { if (!iso) return ''; const d = new Date(iso); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 const EMPTY = { id: '', label: '', kind: 'tool', path: '', slug: '', access: 'premium', roles: ['subscriber', 'group', 'individual'], upsell_roles: [], active: true };
 
 const Row = ({ r, onSave, onDelete, isNew }) => {
@@ -47,6 +49,15 @@ const Row = ({ r, onSave, onDelete, isNew }) => {
             ))}
           </div>
         )}
+        {f.kind === 'lecture' ? (
+          <label className="mt-2 block text-[11px] text-slate-400">Fine lecture (le 48h partono da qui)
+            <input type="datetime-local" value={toLocal(f.ends_at)} onChange={(e) => set('ends_at', e.target.value ? new Date(e.target.value).toISOString() : '')} className="mt-1 block px-2 py-1 bg-slate-900 border border-slate-600 rounded text-xs text-white" data-testid={`resource-ends-${tid}`} />
+          </label>
+        ) : (
+          <label className="mt-2 flex items-center gap-1.5 text-[11px] text-slate-400">
+            <input type="checkbox" checked={!!f.lecture_grant} onChange={(e) => set('lecture_grant', e.target.checked)} data-testid={`resource-grant-${tid}`} /> Inclusa nelle 48h post-lecture
+          </label>
+        )}
       </td>
       <td className="p-2 text-center">
         <input type="checkbox" checked={f.active} onChange={(e) => set('active', e.target.checked)} data-testid={`resource-active-${tid}`} />
@@ -68,8 +79,8 @@ export const AdminResourcesTab = ({ backendUrl, token, showToast }) => {
   useEffect(() => { load(); }, [load]);
   const save = async (f) => {
     try {
-      const { id, label, kind, path, access, roles, active, upsell_roles: upsellRoles, slug } = f;
-      await axios.put(`${backendUrl}/api/admin/resource-registry/${id}`, { label, kind, path, access, roles, active, upsell_roles: upsellRoles, slug: kind === 'lecture' ? (slug || id.replace(/^lecture-/, '')) : '' }, h);
+      const { id, label, kind, path, access, roles, active, upsell_roles: upsellRoles, slug, ends_at: endsAt, lecture_grant: grant } = f;
+      await axios.put(`${backendUrl}/api/admin/resource-registry/${id}`, { label, kind, path, access, roles, active, upsell_roles: upsellRoles, slug: kind === 'lecture' ? (slug || id.replace(/^lecture-/, '')) : '', ends_at: kind === 'lecture' ? (endsAt || '') : '', lecture_grant: kind !== 'lecture' && !!grant }, h);
       showToast('success', 'Registro aggiornato'); load();
     } catch (e) { showToast('error', e.response?.data?.detail || 'Salvataggio fallito'); }
   };

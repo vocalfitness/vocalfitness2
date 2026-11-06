@@ -4,6 +4,8 @@ import { Loader2 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import { useAuth } from '../context/AuthContext';
 import { LectureUpsell } from '../components/lecture/LectureUpsell';
+import { WindowBanner, ResourcesNotice } from '../components/lecture/WindowNotice';
+import LMSPremiumPaywall from '../components/LMSPremiumPaywall';
 import { useLanguage } from '../context/LanguageContext';
 import { academicCredentials, methodDevelopment, appliedPractice, professorMedia } from '../data/professorBio';
 import { Hero } from '../components/lecture/Hero';
@@ -62,6 +64,7 @@ export default function SoundOfAuthorityPage() {
   const [d, setD] = useState(null);
   const [err, setErr] = useState('');
   const [upsell, setUpsell] = useState(false);
+  const [paywall, setPaywall] = useState(() => new URLSearchParams(window.location.search).has('abbonati'));
   const [me, setMe] = useState(null);
   const loadMe = () => axios.get(`${API}/api/lectures/sound-of-authority/me`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => setMe(r.data)).catch(() => setMe(null));
 
@@ -106,6 +109,7 @@ export default function SoundOfAuthorityPage() {
   return (
     <div className="bg-white" data-testid="sound-of-authority-page">
       <Navbar />
+      <WindowBanner w={d.window} lang={language} onSubscribe={() => setPaywall(true)} />
       <Hero d={d} L={L} t={t} portrait={professorMedia.portrait} />
       <SectionNav t={t} language={language} setLanguage={setLanguage} me={me} />
       <AssessmentOffer slug="sound-of-authority" token={token} lang={language} status={me} onChange={loadMe} />
@@ -121,9 +125,10 @@ export default function SoundOfAuthorityPage() {
       <Practice d={d} L={L} t={t} />
       <Closing d={d} L={L} t={t} bio={bio} video={professorMedia.video} />
       {me && <HomeworkPanel slug="sound-of-authority" token={token} lang={language} status={me} onChange={loadMe} />}
-      <References d={d} L={L} t={t} />
-      <ToolsDock tools={d.tools || []} L={L} t={t} />
+      <References d={d} L={L} t={t} notice={<ResourcesNotice w={d.window} lang={language} onSubscribe={() => setPaywall(true)} />} />
+      <ToolsDock tools={d.tools || []} L={L} t={t} w={d.window} lang={language} onSubscribe={() => setPaywall(true)} />
       <Thanks d={d} L={L} t={t} />
+      {paywall && <LMSPremiumPaywall variant="modal" cardId="lecture-window" cardLabel="VocalFitness" labelPrefix="Risorse" onClose={() => setPaywall(false)} />}
     </div>
   );
 }

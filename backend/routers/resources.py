@@ -6,7 +6,7 @@ from typing import List, Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
 
-from utils.resource_registry import ACCESS_TYPES
+from utils.resource_registry import ACCESS_TYPES, parse_dt
 
 BUNDLES_DIR = Path(__file__).resolve().parent.parent / "protected_bundles"
 _ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,60}$")
@@ -20,6 +20,8 @@ class ResourceIn(BaseModel):
     roles: List[str] = []
     upsell_roles: List[str] = []
     slug: str = Field("", max_length=80)
+    ends_at: str = Field("", max_length=40)
+    lecture_grant: bool = False
     active: bool = True
 
 
@@ -50,7 +52,11 @@ def build_resources_router(registry, get_admin_user, get_optional_user) -> APIRo
     async def upsert_resource(resource_id: str, body: ResourceIn, _: dict = Depends(get_admin_user)):
         if not _ID_RE.match(resource_id):
             raise HTTPException(400, "Identificativo non valido (minuscole, numeri, trattini)")
-        await registry.coll.update_one({"id": resource_id}, {"$set": {"id": resource_id, **body.model_dump()}, "$setOnInsert": {"builtin": False}}, upsert=True)
+        data = body.model_dump()
+        if data["ends_at"] and not parse_dt(data["ends_at"]):
+            raise HTTPException(400, "Data di fine non valida")
+        data["ends_at"] = parse_dt(data["ends_at"]).isoformat() if data["ends_at"] else ""
+        await registry.coll.update_one({"id": resource_id}, {"$set": {"id": resource_id, **data}, "$setOnInsert": {"builtin": False}}, upsert=True)
         registry.invalidate()
         return (await registry.all())[resource_id]
 
