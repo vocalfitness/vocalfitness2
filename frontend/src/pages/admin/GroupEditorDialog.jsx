@@ -57,7 +57,7 @@ export const GroupEditorDialog = ({ open, group, users, onClose, onSave }) => {
           className="px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white text-sm" data-testid="group-desc-input"
         />
         <UserMultiPicker users={users} selected={memberIds} onChange={setMemberIds} testIdPrefix="group-members" />
-        <div className="flex justify-end gap-2 pt-2 border-t border-slate-700">
+        <div className="sticky bottom-0 z-10 bg-slate-800 border-t border-slate-700 -mx-6 px-6 -mb-6 py-4 flex justify-end gap-2">
           <Button variant="ghost" onClick={onClose} className="text-slate-300 hover:bg-slate-700" data-testid="group-cancel-btn">Annulla</Button>
           <Button onClick={save} disabled={!name.trim() || saving} className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold" data-testid="group-save-btn">
             {saving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />} Salva gruppo

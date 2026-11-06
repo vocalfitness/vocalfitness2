@@ -805,7 +805,7 @@ export const AdminEditorModal = ({
           )}
         </div>
 
-        <div className="p-4 border-t border-slate-700 flex justify-end gap-2">
+        <div className="sticky bottom-0 z-10 bg-slate-800 border-t border-slate-700 p-4 flex justify-end gap-2" data-testid="editor-modal-footer">
           <Button onClick={close} variant="outline" className="border-slate-600 text-slate-300 hover:bg-slate-700">Annulla</Button>
           <Button onClick={submit} disabled={submitting || youtubeImporting} className={submitBtnClass} data-testid="save-button">
             {(submitting || youtubeImporting) ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}

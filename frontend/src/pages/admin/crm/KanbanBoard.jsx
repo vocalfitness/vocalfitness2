@@ -35,7 +35,7 @@ export const KanbanBoard = ({ leads, onOpen, onMove }) => (
 );
 
 export const LeadList = ({ leads, onOpen }) => (
-  <div className="rounded-2xl border border-slate-800 overflow-hidden" data-testid="crm-list">
+  <div className="rounded-2xl border border-slate-800 overflow-x-auto" data-testid="crm-list">
     <table className="w-full text-sm">
       <thead className="bg-slate-800/80 text-slate-400 text-xs uppercase tracking-wider">
         <tr>

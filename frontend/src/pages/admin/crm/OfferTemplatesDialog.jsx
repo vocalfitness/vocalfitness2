@@ -66,7 +66,7 @@ export const OfferTemplatesDialog = ({ open, onClose, api, showToast, isAdmin })
               {sel.note && <p className="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2">{sel.note}</p>}
               <TemplateForm value={sel} onChange={setSel} />
               {!isAdmin && <p className="text-xs text-slate-400">Solo l'amministratore può modificare i listini.</p>}
-              {isAdmin && <div className="flex justify-between">
+              {isAdmin && <div className="sticky bottom-0 z-10 bg-slate-800 border-t border-slate-700 py-3 flex justify-between">
                 <Button variant="ghost" onClick={remove} disabled={!sel.id} className="text-rose-400 hover:bg-rose-500/10" data-testid="tpl-delete-btn"><Trash2 className="w-4 h-4 mr-1" /> Elimina</Button>
                 <Button onClick={save} className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold" data-testid="tpl-save-btn"><Save className="w-4 h-4 mr-1" /> Salva template</Button>
               </div>}

@@ -59,8 +59,8 @@ export const AdminContentTab = ({
           <p className="text-slate-400">Nessun contenuto. Aggiungi il primo!</p>
         </div>
       ) : (
-        <div className="bg-slate-800 rounded-xl overflow-hidden">
-          <table className="w-full">
+        <div className="bg-slate-800 rounded-xl overflow-x-auto">
+          <table className="w-full min-w-[720px]">
             <thead className="bg-slate-700">
               <tr>
                 <th className="px-4 py-3 text-left text-sm font-medium text-slate-300 w-16"></th>
@@ -68,12 +68,12 @@ export const AdminContentTab = ({
                 <th className="px-4 py-3 text-left text-sm font-medium text-slate-300">Titolo</th>
                 <th className="px-4 py-3 text-left text-sm font-medium text-slate-300">Cartella</th>
                 <th className="px-4 py-3 text-left text-sm font-medium text-slate-300">Visibilità</th>
-                <th className="px-4 py-3 text-right text-sm font-medium text-slate-300">Azioni</th>
+                <th className="sticky right-0 z-10 bg-slate-700 px-4 py-3 text-right text-sm font-medium text-slate-300 shadow-[-8px_0_8px_-8px_rgba(0,0,0,0.6)]">Azioni</th>
               </tr>
             </thead>
             <tbody>
               {contents.map(content => (
-                <tr key={content.id} className="border-t border-slate-700 hover:bg-slate-700/50">
+                <tr key={content.id} className="group border-t border-slate-700 hover:bg-slate-700/50">
                   <td className="px-4 py-2">
                     <div className="w-12 h-8 rounded overflow-hidden bg-slate-700 flex items-center justify-center">
                       {content.thumbnail_url ? (
@@ -103,7 +103,7 @@ export const AdminContentTab = ({
                       )}
                     </div>
                   </td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="sticky right-0 z-10 bg-slate-800 group-hover:bg-slate-700 px-2 py-3 text-right whitespace-nowrap shadow-[-8px_0_8px_-8px_rgba(0,0,0,0.6)]">
                     <div className="flex gap-1 justify-end">
                       <Button
                         onClick={() => handleRegenerateThumbnail(content.id)}

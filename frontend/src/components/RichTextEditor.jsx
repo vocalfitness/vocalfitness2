@@ -52,6 +52,7 @@ export const RichTextEditor = ({
   onPlainTextChange,
   placeholder = 'Scrivi un messaggio…',
   minHeight = 120,
+  maxHeight,
 }) => {
   const editor = useEditor({
     extensions: [
@@ -203,8 +204,8 @@ export const RichTextEditor = ({
 
       {/* Editor surface */}
       <div
-        style={{ minHeight }}
-        className="relative cursor-text"
+        style={{ minHeight, maxHeight }}
+        className={`relative cursor-text ${maxHeight ? 'overflow-y-auto' : ''}`}
         onClick={() => editor.commands.focus()}
       >
         <EditorContent editor={editor} />

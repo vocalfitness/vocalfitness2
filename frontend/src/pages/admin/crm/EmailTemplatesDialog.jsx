@@ -50,7 +50,7 @@ export const EmailTemplatesDialog = ({ open, onClose, api, showToast, onChanged 
               <input value={sel.name} onChange={(e) => setSel({ ...sel, name: e.target.value })} placeholder="Nome del template (es. Promemoria call)" className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white text-sm" data-testid="etpl-name-input" />
               <input value={sel.subject} onChange={(e) => setSel({ ...sel, subject: e.target.value })} placeholder="Oggetto" className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white text-sm font-semibold" data-testid="etpl-subject-input" />
               <div data-testid="etpl-body-editor"><RichTextEditor key={sel.id || 'new'} value={sel.body} onChange={(html) => setSel((s) => ({ ...s, body: html }))} minHeight={240} /></div>
-              <div className="flex justify-between">
+              <div className="sticky bottom-0 z-10 bg-slate-800 border-t border-slate-700 py-3 flex justify-between">
                 <Button variant="ghost" onClick={remove} disabled={!sel.id} className="text-rose-400 hover:bg-rose-500/10" data-testid="etpl-delete-btn"><Trash2 className="w-4 h-4 mr-1" /> Elimina</Button>
                 <Button onClick={save} disabled={!sel.name.trim() || !sel.subject.trim()} className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold" data-testid="etpl-save-btn"><Save className="w-4 h-4 mr-1" /> Salva template</Button>
               </div>

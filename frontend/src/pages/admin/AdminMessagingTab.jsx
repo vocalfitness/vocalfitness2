@@ -62,9 +62,9 @@ export const AdminMessagingTab = ({
       .sort((a, b) => (unread(b.id) - unread(a.id)) || String(last(b.id)).localeCompare(String(last(a.id))));
   }, [clientUsers, conversations, groups, groupFilter, q]);
   return (
-    <div className="flex gap-4 h-[calc(100vh-220px)]">
+    <div className="flex flex-col md:flex-row md:items-start gap-4" data-testid="messaging-pane">
       {/* Conversations sidebar */}
-      <div className="w-72 bg-slate-800 rounded-xl overflow-hidden flex flex-col flex-shrink-0">
+      <div className="w-full md:w-72 max-h-72 md:max-h-[calc(100vh-130px)] md:sticky md:top-24 bg-slate-800 rounded-xl overflow-hidden flex flex-col flex-shrink-0">
         <div className="p-3 border-b border-slate-700 space-y-2">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold text-white">{language === 'it' ? 'Conversazioni' : 'Conversations'}</h3>
@@ -112,7 +112,7 @@ export const AdminMessagingTab = ({
       </div>
 
       {/* Chat area */}
-      <div className="flex-1 bg-slate-800 rounded-xl overflow-hidden flex flex-col">
+      <div className="flex-1 min-w-0 bg-slate-800 rounded-xl flex flex-col">
         {chatUser ? (
           <>
             {/* Chat header */}
@@ -127,7 +127,7 @@ export const AdminMessagingTab = ({
             </div>
 
             {/* Messages */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-3" data-testid="chat-messages">
+            <div className="h-[45vh] md:h-[50vh] overflow-y-auto p-4 space-y-3" data-testid="chat-messages">
               {chatMessages.length === 0 && (
                 <p className="text-slate-500 text-center py-8">{language === 'it' ? 'Nessun messaggio. Inizia la conversazione!' : 'No messages. Start the conversation!'}</p>
               )}
@@ -208,7 +208,7 @@ export const AdminMessagingTab = ({
             </div>
 
             {/* Message input */}
-            <div className="p-3 border-t border-slate-700 space-y-2">
+            <div className="p-3 border-t border-slate-700 space-y-2" data-testid="chat-composer">
               <div className="flex flex-wrap gap-2">
                 {['text', 'resource', 'video', 'audio', 'file', 'task'].map(mtype => (
                   <button
@@ -275,8 +275,9 @@ export const AdminMessagingTab = ({
                   onPlainTextChange={setNewMessage}
                   placeholder={language === 'it' ? 'Scrivi un messaggio… (puoi formattare il testo, andare a capo, inserire link)' : 'Write a message… (rich text, line breaks and links supported)'}
                   minHeight={120}
+                  maxHeight={220}
                 />
-                <div className="flex items-center justify-end gap-2">
+                <div className="sticky bottom-0 z-20 -mx-3 -mb-3 px-3 py-2 bg-slate-800 rounded-b-xl border-t border-slate-700/60 shadow-[0_-8px_16px_-8px_rgba(0,0,0,0.5)] flex items-center justify-end gap-2">
                   <button
                     type="button"
                     onClick={() => setShowEmailPreview(true)}
@@ -301,7 +302,7 @@ export const AdminMessagingTab = ({
             </div>
           </>
         ) : (
-          <div className="flex-1 flex items-center justify-center">
+          <div className="flex-1 min-h-[50vh] flex items-center justify-center">
             <div className="text-center">
               <Send className="w-12 h-12 text-slate-600 mx-auto mb-3" />
               <p className="text-slate-400">{language === 'it' ? 'Seleziona un cliente per iniziare' : 'Select a client to start'}</p>

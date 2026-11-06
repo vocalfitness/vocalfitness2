@@ -31,8 +31,8 @@ export const AdminDatabaseTab = ({ databaseStats }) => {
         </div>
       </div>
 
-      <div className="bg-slate-800 rounded-xl overflow-hidden">
-        <table className="w-full">
+      <div className="bg-slate-800 rounded-xl overflow-x-auto">
+        <table className="w-full min-w-[640px]">
           <thead className="bg-slate-700">
             <tr>
               <th className="px-4 py-3 text-left text-sm font-medium text-slate-300">Collezione</th>

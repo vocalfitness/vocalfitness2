@@ -96,7 +96,7 @@ export const BroadcastModal = ({ open, onClose, preset, groups, users, backendUr
             </label>
           )}
         </section>
-        <div className="flex items-center justify-between pt-2 border-t border-slate-700">
+        <div className="sticky bottom-0 z-10 bg-slate-800 border-t border-slate-700 -mx-6 px-6 -mb-6 py-4 flex items-center justify-between">
           <span className="text-sm text-slate-300" data-testid="bc-recipient-count">{recipientIds.size} destinatari</span>
           <Button onClick={send} disabled={!canSend} className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold" data-testid="bc-send-btn">
             {sending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Send className="w-4 h-4 mr-2" />} Invia a tutti
