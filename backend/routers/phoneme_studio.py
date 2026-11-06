@@ -1,0 +1,241 @@
+"""Phoneme Studio — one linear flow per card: Testi → Audio → Immagini → Pubblica."""
+import asyncio
+import base64
+import os
+import re
+import uuid
+from pathlib import Path
+from typing import List, Optional
+
+from fastapi import APIRouter, Body, Depends, File, HTTPException, UploadFile
+from pydantic import BaseModel
+
+from utils import studio_model as sm
+
+AUDIO_EXT = {"mp3": "audio/mpeg", "wav": "audio/wav", "ogg": "audio/ogg", "m4a": "audio/mp4", "flac": "audio/flac", "aac": "audio/aac"}
+IMG_EXT = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "webp": "image/webp"}
+SETTINGS_KEY = "studio_settings"
+
+
+class Word(BaseModel):
+    w: str
+    ipa: str = ""
+    orig: Optional[int] = None  # index before editing, so audio + verification follow the word
+
+
+class Example(BaseModel):
+    text: str
+    highlights: List[str] = []
+
+
+class Texts(BaseModel):
+    examples: List[Example]
+    mnemonic: str
+    words: List[Word]
+    guide: str = ""
+
+
+class Mark(BaseModel):
+    keys: List[str]
+    state: str  # verified | redo
+
+
+class Gen(BaseModel):
+    keys: List[str]
+
+
+class ImgGen(BaseModel):
+    prompt: str
+
+
+class Settings(BaseModel):
+    voice_AmE: str = ""
+    voice_RP: str = ""
+
+
+def build_phoneme_studio_router(db, get_admin_user, emergent_put) -> APIRouter:
+    router = APIRouter()
+    coll = db.phoneme_cards
+
+    async def load(card_id: str, init: bool = True) -> dict:
+        doc = await coll.find_one({"id": card_id}, {"_id": 0})
+        if not doc:
+            raise HTTPException(404, "Scheda non trovata")
+        if init and not doc.get("studio"):
+            await coll.update_one({"id": card_id}, {"$set": sm.normalize_legacy(doc)})
+            doc = await coll.find_one({"id": card_id}, {"_id": 0})
+        return doc
+
+    async def settings() -> dict:
+        s = (await db.lms_config.find_one({"key": SETTINGS_KEY}, {"_id": 0})) or {}
+        dv = os.environ["ELEVENLABS_DEFAULT_VOICE_ID"]
+        return {"voice_AmE": s.get("voice_AmE") or dv, "voice_RP": s.get("voice_RP") or dv}
+
+    def state(doc: dict) -> dict:
+        g = doc.get("pronunciationGuide") or {}
+        return {
+            "card": {"id": doc["id"], "ipa": doc.get("ipa"), "displayIpa": doc.get("displayIpa"), "examples": doc.get("examples") or [],
+                     "dialects": sm.card_dialects(doc), "published": bool(doc.get("published"))},
+            "texts": {"examples": [{"text": (e or {}).get("text") or "", "highlights": (e or {}).get("highlights") or []} for e in doc.get("exampleSentences") or []],
+                      "mnemonic": (doc.get("mnemonic") or {}).get("phrase") or "",
+                      "words": [{"w": (w or {}).get("w") or "", "ipa": (w or {}).get("ipa") or ""} for w in doc.get("commonWords") or []],
+                      "guide": g.get("body") or ""},
+            "clips": sm.annotated(doc), "images": sm.images(doc), "summary": sm.summary(doc),
+        }
+
+    async def link(card_id: str, slot: dict, state_: str, url: Optional[str] = None):
+        await coll.update_one({"id": card_id}, {"$set": {f"studio.clips.{slot['key']}": {
+            "url": url if url is not None else slot["url"], "text": slot["text"], "state": state_, "at": sm.now_iso()}}})
+
+    @router.get("/admin/studio/overview")
+    async def overview(_: dict = Depends(get_admin_user)):
+        docs = await coll.find({}, {"_id": 0}).sort([("order", 1), ("id", 1)]).to_list(500)
+        cards = [{"id": d["id"], "displayIpa": d.get("displayIpa") or f"/{d.get('ipa')}/", "examples": d.get("examples") or [],
+                  "published": bool(d.get("published")), "in_studio": bool(d.get("studio")), **sm.summary(d)} for d in docs]
+        return {"cards": cards, "verified": sum(c["verified"] for c in cards), "total": len(cards)}
+
+    @router.get("/admin/studio/settings")
+    async def get_settings(_: dict = Depends(get_admin_user)):
+        return await settings()
+
+    @router.put("/admin/studio/settings")
+    async def put_settings(body: Settings, _: dict = Depends(get_admin_user)):
+        await db.lms_config.update_one({"key": SETTINGS_KEY}, {"$set": body.model_dump()}, upsert=True)
+        return await settings()
+
+    @router.get("/admin/studio/{card_id}")
+    async def get_card(card_id: str, _: dict = Depends(get_admin_user)):
+        return state(await load(card_id))
+
+    @router.put("/admin/studio/{card_id}/texts")
+    async def put_texts(card_id: str, body: Texts, admin: dict = Depends(get_admin_user)):
+        doc = await load(card_id)
+        old_words, old_links = doc.get("commonWords") or [], (doc.get("studio") or {}).get("clips") or {}
+        words, links = [], {k: v for k, v in old_links.items() if not k.startswith("word-")}
+        for w in body.words:
+            if not sm.norm(w.w):
+                continue
+            j = len(words)
+            base = dict(old_words[w.orig]) if w.orig is not None and 0 <= w.orig < len(old_words) else {}
+            words.append({**base, "w": sm.norm(w.w), "ipa": w.ipa.strip()})
+            for d in sm.DIALECTS:
+                if w.orig is not None and f"word-{w.orig}-{d}" in old_links:
+                    links[f"word-{j}-{d}"] = old_links[f"word-{w.orig}-{d}"]
+        old_ex = doc.get("exampleSentences") or []
+        examples = [{**(old_ex[i] if i < len(old_ex) else {}), "text": sm.norm(e.text), "highlights": [h.strip() for h in e.highlights if h.strip()]}
+                    for i, e in enumerate(body.examples)]
+        await coll.update_one({"id": card_id}, {"$set": {
+            "exampleSentences": examples, "mnemonic.phrase": sm.norm(body.mnemonic), "commonWords": words,
+            "pronunciationGuide.body": body.guide.strip(), "studio.clips": links,
+            "updatedAt": sm.now_iso(), "updatedBy": admin.get("username")}})
+        return state(await load(card_id))
+
+    @router.post("/admin/studio/{card_id}/clips/mark")
+    async def mark(card_id: str, body: Mark, _: dict = Depends(get_admin_user)):
+        if body.state not in ("verified", "redo"):
+            raise HTTPException(400, "Stato non valido")
+        doc = await load(card_id)
+        by_key = {s["key"]: s for s in sm.slots(doc)}
+        for k in body.keys:
+            if k in by_key and by_key[k]["url"]:
+                await link(card_id, by_key[k], body.state)
+        return state(await load(card_id))
+
+    @router.post("/admin/studio/{card_id}/clips/generate")
+    async def generate(card_id: str, body: Gen, _: dict = Depends(get_admin_user)):
+        from routers.elevenlabs import synthesize_and_store
+        doc = await load(card_id)
+        voices = await settings()
+        by_key = {s["key"]: s for s in sm.slots(doc)}
+        errors = []
+        for k in body.keys[:6]:
+            s = by_key.get(k)
+            if not s:
+                continue
+            try:
+                res = await asyncio.to_thread(
+                    synthesize_and_store, text=s["text"], voice_id=voices[f"voice_{s['dialect']}"], emergent_put=emergent_put,
+                    uploads_dir=Path("/app/backend/uploads"), stability=0.42, similarity_boost=0.88, style=0.05, use_speaker_boost=True,
+                    model_id="eleven_multilingual_v2", output_format="mp3_44100_128",
+                    filename_hint=f"{card_id}_{k}", ipa_phoneme=s["text"] if s["group"] == "isolated" else None)
+                url = res["relative_url"]
+                cur = await coll.find_one({"id": card_id}, {"_id": 0})
+                await coll.update_one({"id": card_id}, {"$set": sm.set_slot_url(cur, k, url)})
+                await link(card_id, s, "verified", url)
+            except Exception as exc:  # noqa: BLE001 — one bad clip must not stop the others
+                errors.append({"key": k, "error": str(exc)[:200]})
+        return {**state(await load(card_id)), "errors": errors}
+
+    @router.post("/admin/studio/{card_id}/clips/{key}/upload")
+    async def upload_clip(card_id: str, key: str, file: UploadFile = File(...), _: dict = Depends(get_admin_user)):
+        doc = await load(card_id)
+        s = {x["key"]: x for x in sm.slots(doc)}.get(key)
+        if not s:
+            raise HTTPException(404, "Testo non trovato")
+        url = await store(file, AUDIO_EXT, f"manual/{card_id}_{key}", 8)
+        await coll.update_one({"id": card_id}, {"$set": sm.set_slot_url(doc, key, url)})
+        await link(card_id, s, "verified", url)
+        return state(await load(card_id))
+
+    async def store(file: UploadFile, allowed: dict, stem: str, max_mb: int) -> str:
+        raw = await file.read()
+        ext = (file.filename or "").rsplit(".", 1)[-1].lower()
+        if ext not in allowed:
+            raise HTTPException(415, f"Formato non supportato: .{ext}")
+        if not raw or len(raw) > max_mb * 1024 * 1024:
+            raise HTTPException(413, f"File vuoto o oltre {max_mb} MB")
+        return put(raw, allowed[ext], f"{stem}_{uuid.uuid4().hex[:8]}.{ext}")
+
+    def put(raw: bytes, mime: str, name: str) -> str:
+        name = re.sub(r"[^a-zA-Z0-9_./-]+", "_", name)
+        if not emergent_put(name, raw, mime):
+            raise HTTPException(502, "Salvataggio file non riuscito, riprova")
+        return f"/api/uploads/{name}"
+
+    def check_slot(slot: str):
+        if slot not in {s["slot"] for s in sm.IMAGE_SLOTS}:
+            raise HTTPException(404, "Posto immagine non valido")
+
+    @router.post("/admin/studio/{card_id}/images/{slot}/upload")
+    async def upload_image(card_id: str, slot: str, file: UploadFile = File(...), _: dict = Depends(get_admin_user)):
+        check_slot(slot)
+        await load(card_id)
+        url = await store(file, IMG_EXT, f"studio/{card_id}_{slot}", 10)
+        await coll.update_one({"id": card_id}, {"$set": {f"assets.{slot}": url, "updatedAt": sm.now_iso()}})
+        return state(await load(card_id))
+
+    @router.post("/admin/studio/{card_id}/images/{slot}/generate")
+    async def generate_image(card_id: str, slot: str, body: ImgGen, _: dict = Depends(get_admin_user)):
+        from emergentintegrations.llm.chat import LlmChat, UserMessage
+        check_slot(slot)
+        await load(card_id)
+        chat = LlmChat(api_key=os.environ["EMERGENT_LLM_KEY"], session_id=f"studio-{card_id}-{uuid.uuid4().hex[:6]}",
+                       system_message="You create clean, accurate educational phonetics illustrations.")
+        chat.with_model("gemini", "gemini-3.1-flash-image-preview").with_params(modalities=["image", "text"])
+        try:
+            _, imgs = await chat.send_message_multimodal_response(UserMessage(text=body.prompt))
+        except Exception as exc:  # noqa: BLE001
+            raise HTTPException(502, f"Generazione non riuscita: {str(exc)[:150]}")
+        if not imgs:
+            raise HTTPException(502, "L'AI non ha restituito un'immagine, riprova con un'altra descrizione")
+        mime = imgs[0].get("mime_type") or "image/png"
+        url = put(base64.b64decode(imgs[0]["data"]), mime, f"studio/{card_id}_{slot}_ai_{uuid.uuid4().hex[:8]}.{mime.split('/')[-1]}")
+        await coll.update_one({"id": card_id}, {"$set": {f"assets.{slot}": url, "updatedAt": sm.now_iso()}})
+        return state(await load(card_id))
+
+    @router.delete("/admin/studio/{card_id}/images/{slot}")
+    async def remove_image(card_id: str, slot: str, _: dict = Depends(get_admin_user)):
+        check_slot(slot)
+        await coll.update_one({"id": card_id}, {"$set": {f"assets.{slot}": "", "updatedAt": sm.now_iso()}})
+        return state(await load(card_id))
+
+    @router.post("/admin/studio/{card_id}/publish")
+    async def publish(card_id: str, body: dict = Body(...), admin: dict = Depends(get_admin_user)):
+        doc = await load(card_id)
+        want = bool(body.get("published"))
+        if want and not sm.summary(doc)["ready"]:
+            raise HTTPException(409, "La scheda non è pronta: " + "; ".join(sm.summary(doc)["blockers"]))
+        await coll.update_one({"id": card_id}, {"$set": {"published": want, "updatedAt": sm.now_iso(), "updatedBy": admin.get("username")}})
+        return state(await load(card_id))
+
+    return router

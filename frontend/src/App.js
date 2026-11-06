@@ -14,6 +14,7 @@ import SoundOfAuthorityPage from "./pages/SoundOfAuthorityPage";
 import AdminLecturesPage from "./pages/AdminLecturesPage";
 import PhonemeAdminPage from "./pages/PhonemeAdminPage";
 import PhonemeAdminEditorPage from "./pages/PhonemeAdminEditorPage";
+import PhonemeStudioPage from "./pages/PhonemeStudioPage";
 import PhonemeCmsHelpPage from "./pages/PhonemeCmsHelpPage";
 import PhonemeAudioStudioPage from "./pages/PhonemeAudioStudioPage";
 import LoginPage from "./pages/LoginPage";
@@ -103,6 +104,7 @@ function App() {
               <Route path="/admin/phonemes" element={<PhonemeAdminPage />} />
               <Route path="/admin/lectures" element={<AdminLecturesPage />} />
               <Route path="/admin/phonemes/new" element={<PhonemeAdminEditorPage />} />
+              <Route path="/admin/phonemes/:id/studio" element={<PhonemeStudioPage />} />
               <Route path="/admin/phonemes/:id" element={<PhonemeAdminEditorPage />} />
               <Route path="/admin/help/phoneme-cms" element={<PhonemeCmsHelpPage />} />
               <Route path="/admin/audio-studio" element={<PhonemeAudioStudioPage />} />

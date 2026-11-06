@@ -258,6 +258,12 @@ export default function PhonemeAdminPage() {
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <Link to="/admin/phonemes/ae-trap/studio" data-testid="phoneme-admin-studio-link">
+              <Button size="sm" className="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold">
+                Studio scheda · prova su /æ/ TRAP
+              </Button>
+            </Link>
+
             <Link to="/admin/help/phoneme-cms" data-testid="phoneme-admin-help-link">
               <Button variant="outline" size="sm" className="border-slate-600 text-slate-300 hover:bg-slate-800">
                 <HelpCircle className="w-3.5 h-3.5" />

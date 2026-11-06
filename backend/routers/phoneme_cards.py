@@ -2814,7 +2814,8 @@ def build_phoneme_cards_router(db, get_admin_user, get_optional_admin_user=None,
         if not await can_card(card_id, user):
             return PhonemeCardResponse(**card_preview(doc))
         await _inject_computed_chart(db, doc)
-        return _to_response(doc)
+        from utils.studio_model import public_filter
+        return _to_response(public_filter(doc))
 
     # ------------------------------------------------------------------ #
     # LMS Premium pricing + PayPal Subscriptions — editable content store #
