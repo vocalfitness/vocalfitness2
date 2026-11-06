@@ -97,7 +97,8 @@ def annotated(card: dict) -> list:
     for s in slots(card):
         link = links.get(s["key"]) or {}
         st = status(s, link)
-        res.append({**s, "status": st, "source": "tts" if is_tts(s["url"]) else ("upload" if s["url"] else ""),
+        src = link.get("source") if link.get("source") and link.get("url") == s["url"] else ("tts" if is_tts(s["url"]) else ("upload" if s["url"] else ""))
+        res.append({**s, "status": st, "source": src, "extracted": link.get("extracted") if src == "extracted" else None,
                     "made_from": link.get("text") if st == "redo" and norm(link.get("text")) != norm(s["text"]) else None})
     return res
 

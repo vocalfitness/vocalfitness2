@@ -46,6 +46,15 @@ class Gen(BaseModel):
     keys: List[str]
 
 
+class Extract(BaseModel):
+    from_key: str
+    start: float = 0.30
+    end: float = 0.85
+    duration: float = 0.6
+    fade_out: float = 0.12
+    install: bool = False
+
+
 class ImgGen(BaseModel):
     prompt: str
 
@@ -81,9 +90,9 @@ def build_phoneme_studio_router(db, get_admin_user, emergent_put) -> APIRouter:
             "clips": sm.annotated(doc), "images": sm.images(doc), "summary": sm.summary(doc),
         }
 
-    async def link(card_id: str, slot: dict, state_: str, url: Optional[str] = None):
+    async def link(card_id: str, slot: dict, state_: str, url: Optional[str] = None, **extra):
         await coll.update_one({"id": card_id}, {"$set": {f"studio.clips.{slot['key']}": {
-            "url": url if url is not None else slot["url"], "text": slot["text"], "state": state_, "at": sm.now_iso()}}})
+            "url": url if url is not None else slot["url"], "text": slot["text"], "state": state_, "at": sm.now_iso(), **extra}}})
 
     @router.get("/admin/studio/overview")
     async def overview(_: dict = Depends(get_admin_user)):
@@ -164,6 +173,33 @@ def build_phoneme_studio_router(db, get_admin_user, emergent_put) -> APIRouter:
             except Exception as exc:  # noqa: BLE001 — one bad clip must not stop the others
                 errors.append({"key": k, "error": str(exc)[:200]})
         return {**state(await load(card_id)), "errors": errors}
+
+    @router.post("/admin/studio/{card_id}/clips/{key}/extract")
+    async def extract_clip(card_id: str, key: str, body: Extract, _: dict = Depends(get_admin_user)):
+        """Isolated phoneme = vowel extracted from a word of the same voice (standard procedure)."""
+        from storage_helper import get_object
+        from utils.vowel_extract import deterding, extract
+        doc = await load(card_id)
+        by_key = {x["key"]: x for x in sm.slots(doc)}
+        s, src = by_key.get(key), by_key.get(body.from_key)
+        if not s or s["group"] != "isolated" or not src or not src["url"] or src["dialect"] != s["dialect"]:
+            raise HTTPException(400, "Serve un fonema isolato e una parola con audio dello stesso dialetto")
+        path = src["url"][len("/api/uploads/"):]
+        local = Path("/app/backend/uploads") / path
+        raw = local.read_bytes() if local.is_file() else (get_object(path) or (None,))[0]
+        if not raw:
+            raise HTTPException(404, "Audio della parola non trovato")
+        r = await asyncio.to_thread(extract, raw, path.rsplit(".", 1)[-1], body.start, body.end, body.duration, 0.02, body.fade_out)
+        url = await put(r["wav"], "audio/wav", f"studio/extracted/{card_id}_{key}_{uuid.uuid4().hex[:8]}.wav")
+        ref = deterding(doc.get("ipa") or "")
+        info = {"from": src["label"], "from_key": body.from_key, "f1": r["f1"], "f2": r["f2"], "duration": r["duration"],
+                "ref": {"f1": ref[0], "f2": ref[1], "source": "Deterding 1997, RP maschile"} if ref and s["dialect"] == "RP" else None}
+        if body.install:
+            cur = await coll.find_one({"id": card_id}, {"_id": 0})
+            await coll.update_one({"id": card_id}, {"$set": sm.set_slot_url(cur, key, url)})
+            await link(card_id, s, "verified", url, source="extracted", extracted=info)
+            return {**state(await load(card_id)), "candidate": {"url": url, **info}}
+        return {"candidate": {"url": url, **info}}
 
     @router.post("/admin/studio/{card_id}/clips/{key}/upload")
     async def upload_clip(card_id: str, key: str, file: UploadFile = File(...), _: dict = Depends(get_admin_user)):

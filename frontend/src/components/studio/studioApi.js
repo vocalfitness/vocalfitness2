@@ -18,6 +18,7 @@ export const studioApi = {
   voices: () => fetch(`${API}/api/admin/elevenlabs/voices`, { headers: auth() }).then((r) => r.json()),
   saveTexts: (id, body) => call(`/${id}/texts`, { method: 'PUT', body }),
   mark: (id, keys, state) => call(`/${id}/clips/mark`, { method: 'POST', body: { keys, state } }),
+  extract: (id, key, body) => call(`/${id}/clips/${key}/extract`, { method: 'POST', body }),
   generate: (id, keys) => call(`/${id}/clips/generate`, { method: 'POST', body: { keys } }),
   uploadClip: (id, key, file) => { const f = new FormData(); f.append('file', file); return call(`/${id}/clips/${key}/upload`, { method: 'POST', form: f }); },
   uploadImage: (id, slot, file) => { const f = new FormData(); f.append('file', file); return call(`/${id}/images/${slot}/upload`, { method: 'POST', form: f }); },

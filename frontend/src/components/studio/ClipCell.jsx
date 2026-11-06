@@ -1,12 +1,12 @@
 import React, { useEffect, useRef } from 'react';
-import { Check, X, RefreshCw, Upload, Loader2, Mic } from 'lucide-react';
+import { Check, X, RefreshCw, Upload, Loader2, Mic, Scissors } from 'lucide-react';
 import { StatusChip, PlayButton } from './StudioBits';
 
 const Icon = ({ onClick, title, children, tone = 'hover:text-cyan-300', testId, disabled }) => (
   <button onClick={onClick} disabled={disabled} title={title} className={`p-1.5 rounded-md text-slate-400 ${tone} hover:bg-slate-800 disabled:opacity-30 transition-colors`} data-testid={testId}>{children}</button>
 );
 
-export const ClipCell = ({ clip, busy, current, onMark, onGenerate, onUpload }) => {
+export const ClipCell = ({ clip, busy, current, onMark, onGenerate, onUpload, onExtract }) => {
   const file = useRef(null);
   const box = useRef(null);
   const k = clip.key;
@@ -17,6 +17,7 @@ export const ClipCell = ({ clip, busy, current, onMark, onGenerate, onUpload }) 
         <span className="text-[11px] font-bold text-slate-300">{clip.dialect}</span>
         <div className="flex items-center gap-1.5">
           {clip.source === 'upload' && <span title="Tua registrazione" className="text-fuchsia-300" data-testid={`clip-rec-${k}`}><Mic className="w-3.5 h-3.5" /></span>}
+          {clip.source === 'extracted' && <span title={clip.extracted ? `Estratto da «${clip.extracted.from}» · F1 ${clip.extracted.f1} · F2 ${clip.extracted.f2} Hz` : ''} className="text-[10px] font-semibold text-violet-300 whitespace-nowrap" data-testid={`clip-extracted-${k}`}>estratto da {clip.dialect === 'RP' ? 'George' : 'voce US'}{clip.extracted ? ` · «${clip.extracted.from}»` : ''}</span>}
           <StatusChip status={clip.status} testId={`clip-status-${k}`} />
         </div>
       </div>
@@ -28,7 +29,8 @@ export const ClipCell = ({ clip, busy, current, onMark, onGenerate, onUpload }) 
           <>
             {clip.url && clip.status !== 'ok' && <Icon onClick={() => onMark([k], 'verified')} title="Combacia: conferma" tone="hover:text-emerald-300" testId={`clip-ok-${k}`}><Check className="w-4 h-4" /></Icon>}
             {clip.url && clip.status !== 'redo' && <Icon onClick={() => onMark([k], 'redo')} title="Sbagliato: da rifare" tone="hover:text-rose-300" testId={`clip-redo-${k}`}><X className="w-4 h-4" /></Icon>}
-            <Icon onClick={() => onGenerate([k])} title={clip.url ? 'Rigenera con ElevenLabs' : 'Genera con ElevenLabs'} testId={`clip-gen-${k}`}><RefreshCw className="w-4 h-4" /></Icon>
+            {clip.group === 'isolated' && <Icon onClick={() => onExtract(k)} title="Estrai da una parola (procedura standard)" tone="hover:text-violet-300" testId={`clip-extract-${k}`}><Scissors className="w-4 h-4" /></Icon>}
+            {!(clip.group === 'isolated' && clip.dialect === 'RP') && <Icon onClick={() => onGenerate([k])} title={clip.url ? 'Rigenera con ElevenLabs' : 'Genera con ElevenLabs'} testId={`clip-gen-${k}`}><RefreshCw className="w-4 h-4" /></Icon>}
             <Icon onClick={() => file.current?.click()} title="Carica la tua registrazione" tone="hover:text-fuchsia-300" testId={`clip-upload-${k}`}><Upload className="w-4 h-4" /></Icon>
             <input ref={file} type="file" accept="audio/*" className="hidden" onChange={(e) => { if (e.target.files[0]) onUpload(k, e.target.files[0]); e.target.value = ''; }} data-testid={`clip-file-${k}`} />
           </>

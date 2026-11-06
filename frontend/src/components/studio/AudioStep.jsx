@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Headphones, Wand2, Loader2, Settings2, Lock } from 'lucide-react';
 import { PlayButton } from './StudioBits';
 import { OnlyBadge } from './TextsStep';
+import { ExtractPanel } from './ExtractPanel';
 import { toast } from 'sonner';
 import { Button } from '../ui/button';
 import { studioApi, STATUS } from './studioApi';
@@ -48,6 +49,7 @@ export const AudioStep = ({ data, setData, cardId }) => {
   const [current, setCurrent] = useState(null);
   const [progress, setProgress] = useState(null);
   const [showVoices, setShowVoices] = useState(true);
+  const [extractKey, setExtractKey] = useState(null);
   const clips = data.clips;
   const counts = data.summary.clips;
 
@@ -61,7 +63,9 @@ export const AudioStep = ({ data, setData, cardId }) => {
     return [...m.values()].filter((r) => filter === 'all' || r.clips.some((c) => c.status === filter));
   }, [clips, filter]);
 
-  const toGenerate = clips.filter((c) => c.status === 'missing' || (c.status === 'redo' && c.source !== 'upload'));
+  // Isolated RP phonemes are never TTS'd (ElevenLabs can't voice IPA alone): they are extracted (✂).
+  const noTts = (c) => c.group === 'isolated' && c.dialect === 'RP';
+  const toGenerate = clips.filter((c) => !noTts(c) && (c.status === 'missing' || (c.status === 'redo' && !['upload', 'extracted'].includes(c.source))));
   const recRedo = clips.filter((c) => c.status === 'redo' && c.source === 'upload').length;
   const chars = toGenerate.reduce((n, c) => n + c.text.length, 0);
 
@@ -135,9 +139,12 @@ export const AudioStep = ({ data, setData, cardId }) => {
                 {r.group === 'words' && <div className="mt-1"><OnlyBadge word={data.texts.words[r.index]} dialects={data.card.dialects} /></div>}
               </div>
               <div className={`grid gap-2 ${r.clips.length > 1 ? 'sm:grid-cols-2' : ''}`}>
-                {r.clips.map((c) => <ClipCell key={c.key} clip={c} busy={busy.has(c.key)} current={current === c.key} onMark={mark} onGenerate={generate} onUpload={upload} />)}
+                {r.clips.map((c) => <ClipCell key={c.key} clip={c} busy={busy.has(c.key)} current={current === c.key} onMark={mark} onGenerate={generate} onUpload={upload} onExtract={setExtractKey} />)}
               </div>
             </div>
+            {r.group === 'isolated' && extractKey && r.clips.some((c) => c.key === extractKey) && (
+              <div className="mt-2"><ExtractPanel data={data} clipKey={extractKey} cardId={cardId} setData={setData} onClose={() => setExtractKey(null)} /></div>
+            )}
           </div>
         ))}
         {!rows.length && <p className="text-slate-400 text-sm py-6 text-center" data-testid="studio-audio-empty">Nessun audio in questo stato.</p>}
