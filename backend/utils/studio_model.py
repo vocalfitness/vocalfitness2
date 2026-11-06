@@ -17,6 +17,13 @@ IMAGE_SLOTS = [
     {"slot": "articulatory", "label": "Immagine articolatoria", "required": True},
 ]
 MIN_WORDS = 20
+RP_VOICE_GEORGE = "JBFqnCBsd6RMkjVDRZzb"  # library-wide RP voice (George, British) — locked by the owner
+
+
+def voice_for(dialect: str) -> str:
+    """The ONLY voice allowed for a dialect. Locked by construction, never chosen by hand."""
+    import os
+    return os.environ["ELEVENLABS_VOICE_US"] if dialect == "AmE" else RP_VOICE_GEORGE
 MARKUP = re.compile(r"\[([^\]|]+)\|[^\]]*\]")
 
 

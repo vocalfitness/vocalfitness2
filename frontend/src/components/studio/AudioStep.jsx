@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Headphones, Wand2, Loader2, Settings2 } from 'lucide-react';
+import { Headphones, Wand2, Loader2, Settings2, Lock } from 'lucide-react';
+import { PlayButton } from './StudioBits';
 import { toast } from 'sonner';
 import { Button } from '../ui/button';
 import { studioApi, STATUS } from './studioApi';
@@ -10,21 +11,31 @@ const GROUP_LABEL = { isolated: 'Fonema isolato', examples: 'Frasi d\'esempio', 
 const FILTERS = ['all', 'unverified', 'redo', 'missing', 'ok'];
 
 const VoicePicker = ({ dialects }) => {
-  const [voices, setVoices] = useState([]);
+  const [names, setNames] = useState({});
   const [cfg, setCfg] = useState(null);
-  useEffect(() => { studioApi.voices().then((v) => setVoices(v.voices || [])); studioApi.settings().then(setCfg); }, []);
+  const [test, setTest] = useState({});
+  useEffect(() => {
+    studioApi.settings().then(setCfg);
+    studioApi.voices().then((v) => setNames(Object.fromEntries((v.voices || []).map((x) => [x.voice_id, x.name]))));
+  }, []);
   if (!cfg) return null;
-  const save = async (k, v) => { setCfg(await studioApi.saveSettings({ ...cfg, [k]: v })); toast.success('Voce salvata: vale per tutte le schede'); };
+  const tryVoice = async (d) => {
+    setTest((t) => ({ ...t, [d]: 'busy' }));
+    try { const r = await studioApi.voiceTest(d, 'cat'); setTest((t) => ({ ...t, [d]: r.url })); } catch (e) { toast.error(e.message); setTest((t) => ({ ...t, [d]: null })); }
+  };
   return (
     <div className="flex flex-wrap gap-4 rounded-xl border border-slate-800 bg-slate-900/50 p-3" data-testid="studio-voices">
       {dialects.map((d) => (
-        <label key={d} className="text-xs text-slate-400 flex items-center gap-2">Voce {d}
-          <select value={cfg[`voice_${d}`]} onChange={(e) => save(`voice_${d}`, e.target.value)} className="bg-slate-950 border border-slate-700 rounded px-2 py-1 text-sm text-white" data-testid={`studio-voice-${d}`}>
-            {voices.map((v) => <option key={v.voice_id} value={v.voice_id}>{v.name} {v.labels?.accent ? `· ${v.labels.accent}` : ''}</option>)}
-          </select>
-        </label>
+        <div key={d} className="flex items-center gap-2 text-sm" data-testid={`studio-voice-${d}`}>
+          <Lock className="w-3.5 h-3.5 text-emerald-300" />
+          <span className="text-slate-400">{d}:</span>
+          <span className="text-white font-semibold">{names[cfg[`voice_${d}`]] || (d === 'AmE' ? 'La tua voce US' : 'George')}</span>
+          {test[d] === 'busy' ? <Loader2 className="w-4 h-4 animate-spin text-cyan-300" />
+            : test[d] ? <PlayButton url={test[d]} testId={`studio-voice-test-play-${d}`} />
+            : <button onClick={() => tryVoice(d)} className="text-xs text-cyan-300 underline" data-testid={`studio-voice-test-${d}`}>prova «cat»</button>}
+        </div>
       ))}
-      <span className="text-[11px] text-slate-500 self-center">Una sola voce per dialetto, uguale per tutte le schede.</span>
+      <span className="text-[11px] text-slate-500 self-center">Voci bloccate per dialetto su tutta la libreria: ogni audio {dialects.join('/')} usa sempre questa voce.</span>
     </div>
   );
 };
@@ -35,7 +46,7 @@ export const AudioStep = ({ data, setData, cardId }) => {
   const [review, setReview] = useState(null);
   const [current, setCurrent] = useState(null);
   const [progress, setProgress] = useState(null);
-  const [showVoices, setShowVoices] = useState(false);
+  const [showVoices, setShowVoices] = useState(true);
   const clips = data.clips;
   const counts = data.summary.clips;
 

@@ -2090,11 +2090,9 @@ def build_phoneme_cards_router(db, get_admin_user, get_optional_admin_user=None,
         if not doc:
             raise HTTPException(status_code=404, detail="Fonema non trovato")
 
-        voice_map = {
-            "AmE":     (payload.voice_ame or "").strip(),
-            "RP":      (payload.voice_rp or "").strip(),
-            "default": (payload.voice_default or "").strip(),
-        }
+        from utils.studio_model import voice_for
+        # Voices are locked per dialect library-wide: whatever the caller sends is ignored.
+        voice_map = {"AmE": voice_for("AmE"), "RP": voice_for("RP"), "default": voice_for("AmE")}
         items = _compute_card_audio_items(
             doc, payload.words_limit, payload.include_words_rp
         )

@@ -14,7 +14,7 @@ export const studioApi = {
   get: (id) => call(`/${id}`),
   overview: () => call('/overview'),
   settings: () => call('/settings'),
-  saveSettings: (body) => call('/settings', { method: 'PUT', body }),
+  voiceTest: (dialect, text) => call('/voice-test', { method: 'POST', body: { dialect, text } }),
   voices: () => fetch(`${API}/api/admin/elevenlabs/voices`, { headers: auth() }).then((r) => r.json()),
   saveTexts: (id, body) => call(`/${id}/texts`, { method: 'PUT', body }),
   mark: (id, keys, state) => call(`/${id}/clips/mark`, { method: 'POST', body: { keys, state } }),

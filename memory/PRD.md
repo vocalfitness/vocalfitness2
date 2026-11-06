@@ -91,6 +91,11 @@ VocalFitness è un sito web per un servizio di formazione Business English per p
 - Testing agent iteration_63: backend 16/16, frontend OK; fix applicati (Fine contava i non ascoltati, toast doppi, made_from, emergent_put in thread).
 - PROSSIMO: dopo approvazione su TRAP → lista Studio per tutte le schede (semaforo + conteggio schede verificate), Roadmap → elenco Studio.
 
+### 06/11/2026 · Voci bloccate + ponte preview→produzione (FATTO ✅)
+- `studio_model.voice_for(dialect)`: AmE = env `ELEVENLABS_VOICE_US` (voce utente, "Quentin - Narrator and Educator"), RP = George `JBFqnCBsd6RMkjVDRZzb`. Nessuna scelta manuale: Studio e il vecchio `batch-audio` ignorano le voci inviate. Pannello Voci in sola lettura + "prova «cat»" (`POST /api/admin/studio/voice-test`). Rimosso `PUT /admin/studio/settings`. Il generico `/admin/elevenlabs/tts` (ElevenLabs Studio/BulkAudioGenerator, menu vecchi) resta libero.
+- `routers/studio_bridge.py`: `GET /admin/studio/{id}/export` (JSON con contenuti Studio + byte di ogni file + sha256; TRAP ≈ 14.6 MB, 76 file), `POST /admin/studio/import` (dry_run=1 anteprima/diff, dry_run=0 scrive file, li rilegge e verifica l'hash, backup in `phoneme_card_backups`, NON tocca `published`), `POST /admin/studio/{id}/restore-backup`. UI: `BridgePanel.jsx` (Esporta / Importa pacchetto / Annulla ultimo import). Testato su copia: import 18 s, 70/70 ok, ripristino ok.
+- TRAP preview: 70/70 ok, ma AmE generato con la voce vecchia (Steve) → da rigenerare con la voce US dopo conferma utente del test.
+
 ### BACKLOG · P1 — Dopo lo switch PayPal Live (richiede chiave segreta PayPal Live)
 - Disdette automatiche (webhook PayPal) · Rinnovo automatico della scadenza · **Verifica automatica del pagamento PayPal prima dell'attivazione** (oggi «Attiva» NON controlla il pagamento: l'admin verifica a mano su PayPal).
 - Switch sandbox→Live: da fare INSIEME all'utente con test finale. Non eseguire in autonomia.

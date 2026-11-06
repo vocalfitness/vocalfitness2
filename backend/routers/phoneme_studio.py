@@ -13,9 +13,9 @@ from pydantic import BaseModel
 from utils import studio_model as sm
 
 AUDIO_EXT = {"mp3": "audio/mpeg", "wav": "audio/wav", "ogg": "audio/ogg", "m4a": "audio/mp4", "flac": "audio/flac", "aac": "audio/aac"}
+TTS_ARGS = dict(uploads_dir=Path("/app/backend/uploads"), stability=0.42, similarity_boost=0.88, style=0.05, use_speaker_boost=True,
+                model_id="eleven_multilingual_v2", output_format="mp3_44100_128")
 IMG_EXT = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "webp": "image/webp"}
-SETTINGS_KEY = "studio_settings"
-RP_VOICE_GEORGE = "JBFqnCBsd6RMkjVDRZzb"  # library-wide RP voice (George, British), chosen by the owner
 
 
 class Word(BaseModel):
@@ -49,11 +49,6 @@ class ImgGen(BaseModel):
     prompt: str
 
 
-class Settings(BaseModel):
-    voice_AmE: str = ""
-    voice_RP: str = ""
-
-
 def build_phoneme_studio_router(db, get_admin_user, emergent_put) -> APIRouter:
     router = APIRouter()
     coll = db.phoneme_cards
@@ -67,9 +62,8 @@ def build_phoneme_studio_router(db, get_admin_user, emergent_put) -> APIRouter:
             doc = await coll.find_one({"id": card_id}, {"_id": 0})
         return doc
 
-    async def settings() -> dict:
-        s = (await db.lms_config.find_one({"key": SETTINGS_KEY}, {"_id": 0})) or {}
-        return {"voice_AmE": s.get("voice_AmE") or os.environ["ELEVENLABS_DEFAULT_VOICE_ID"], "voice_RP": s.get("voice_RP") or RP_VOICE_GEORGE}
+    def settings() -> dict:
+        return {"voice_AmE": sm.voice_for("AmE"), "voice_RP": sm.voice_for("RP"), "locked": True}
 
     def state(doc: dict) -> dict:
         g = doc.get("pronunciationGuide") or {}
@@ -96,12 +90,16 @@ def build_phoneme_studio_router(db, get_admin_user, emergent_put) -> APIRouter:
 
     @router.get("/admin/studio/settings")
     async def get_settings(_: dict = Depends(get_admin_user)):
-        return await settings()
+        return settings()
 
-    @router.put("/admin/studio/settings")
-    async def put_settings(body: Settings, _: dict = Depends(get_admin_user)):
-        await db.lms_config.update_one({"key": SETTINGS_KEY}, {"$set": body.model_dump()}, upsert=True)
-        return await settings()
+    @router.post("/admin/studio/voice-test")
+    async def voice_test(body: dict = Body(...), _: dict = Depends(get_admin_user)):
+        from routers.elevenlabs import synthesize_and_store
+        d = body.get("dialect") if body.get("dialect") in sm.DIALECTS else "AmE"
+        text = sm.norm(body.get("text") or "cat")[:120]
+        res = await asyncio.to_thread(synthesize_and_store, text=text, voice_id=sm.voice_for(d), emergent_put=emergent_put, **TTS_ARGS,
+                                      filename_hint=f"voice-test_{d}")
+        return {"url": res["relative_url"], "dialect": d, "text": text}
 
     @router.get("/admin/studio/{card_id}")
     async def get_card(card_id: str, _: dict = Depends(get_admin_user)):
@@ -145,7 +143,6 @@ def build_phoneme_studio_router(db, get_admin_user, emergent_put) -> APIRouter:
     async def generate(card_id: str, body: Gen, _: dict = Depends(get_admin_user)):
         from routers.elevenlabs import synthesize_and_store
         doc = await load(card_id)
-        voices = await settings()
         by_key = {s["key"]: s for s in sm.slots(doc)}
         errors = []
         for k in body.keys[:6]:
@@ -154,9 +151,7 @@ def build_phoneme_studio_router(db, get_admin_user, emergent_put) -> APIRouter:
                 continue
             try:
                 res = await asyncio.to_thread(
-                    synthesize_and_store, text=s["text"], voice_id=voices[f"voice_{s['dialect']}"], emergent_put=emergent_put,
-                    uploads_dir=Path("/app/backend/uploads"), stability=0.42, similarity_boost=0.88, style=0.05, use_speaker_boost=True,
-                    model_id="eleven_multilingual_v2", output_format="mp3_44100_128",
+                    synthesize_and_store, text=s["text"], voice_id=sm.voice_for(s["dialect"]), emergent_put=emergent_put, **TTS_ARGS,
                     filename_hint=f"{card_id}_{k}", ipa_phoneme=s["text"] if s["group"] == "isolated" else None)
                 url = res["relative_url"]
                 cur = await coll.find_one({"id": card_id}, {"_id": 0})

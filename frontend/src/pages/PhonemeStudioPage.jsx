@@ -9,6 +9,7 @@ import { TextsStep } from '../components/studio/TextsStep';
 import { AudioStep } from '../components/studio/AudioStep';
 import { ImagesStep } from '../components/studio/ImagesStep';
 import { PublishStep } from '../components/studio/PublishStep';
+import { BridgePanel } from '../components/studio/BridgePanel';
 
 const STEPS = [
   { id: 'texts', n: 1, label: 'Testi' },
@@ -55,6 +56,7 @@ export default function PhonemeStudioPage() {
         {!data ? <Loader2 className="w-8 h-8 animate-spin text-cyan-300" /> : (
           <>
             <StudioHeader data={data} overview={overview} />
+            <BridgePanel cardId={id} onImported={load} />
             <nav className="grid grid-cols-2 sm:grid-cols-4 gap-2" data-testid="studio-steps">
               {STEPS.map((s) => {
                 const n = stepBadge(s.id, data.summary);
