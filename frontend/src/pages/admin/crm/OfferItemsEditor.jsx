@@ -23,9 +23,9 @@ export const OfferItemsEditor = ({ value, onChange, testIdPrefix = 'items' }) =>
     <div className="space-y-2">
       <div className="space-y-1.5">
         {items.map((it, i) => (
-          <div key={i} className="flex items-center gap-2">
+          <div key={i} className="flex flex-wrap sm:flex-nowrap items-center gap-2">
             <input value={it.description} onChange={(e) => setItem(i, { description: e.target.value })} placeholder="Descrizione"
-              className="flex-1 px-2 py-1.5 bg-slate-900 border border-slate-700 rounded text-white text-sm" data-testid={`${testIdPrefix}-desc-${i}`} />
+              className="flex-1 min-w-0 basis-full sm:basis-auto px-2 py-1.5 bg-slate-900 border border-slate-700 rounded text-white text-sm" data-testid={`${testIdPrefix}-desc-${i}`} />
             <Num value={it.qty} onChange={(v) => setItem(i, { qty: v })} testId={`${testIdPrefix}-qty-${i}`} className="w-16" />
             <span className="text-slate-500 text-xs">×</span>
             <Num value={it.unit_price} onChange={(v) => setItem(i, { unit_price: v })} testId={`${testIdPrefix}-price-${i}`} className="w-24" />

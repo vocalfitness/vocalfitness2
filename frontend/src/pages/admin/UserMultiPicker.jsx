@@ -21,8 +21,8 @@ export const UserMultiPicker = ({ users, selected, onChange, testIdPrefix = 'ump
 
   return (
     <div className="space-y-2">
-      <div className="flex gap-2">
-        <div className="relative flex-1">
+      <div className="flex flex-wrap gap-2">
+        <div className="relative flex-1 min-w-[180px]">
           <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             value={q} onChange={(e) => setQ(e.target.value)}

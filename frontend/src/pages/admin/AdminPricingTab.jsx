@@ -117,12 +117,12 @@ export const AdminPricingTab = ({ backendUrl, token, showToast, onPendingChange 
 
       {/* PayPal environment switch — sandbox (test) vs live (reale) */}
       <div className="rounded-xl border border-slate-700 bg-slate-800/50 p-4 space-y-3" data-testid="admin-pricing-env">
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-white font-bold text-sm">Ambiente PayPal</p>
             <p className="text-xs text-slate-400">Sandbox = test senza addebiti reali · Live = pagamenti veri. Passa a Live solo prima del deploy.</p>
           </div>
-          <div className="flex rounded-lg overflow-hidden border border-slate-600" role="group">
+          <div className="flex shrink-0 rounded-lg overflow-hidden border border-slate-600" role="group">
             <button
               type="button"
               onClick={() => setEnvironment('sandbox')}

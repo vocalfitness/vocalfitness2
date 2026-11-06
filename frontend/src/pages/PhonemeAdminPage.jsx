@@ -245,7 +245,7 @@ export default function PhonemeAdminPage() {
     <div className="min-h-screen bg-slate-950 text-slate-100">
       {/* Top nav */}
       <div className="sticky top-0 z-30 backdrop-blur-md bg-slate-950/85 border-b border-cyan-500/15">
-        <div className="max-w-[1400px] mx-auto px-5 py-4 flex items-center justify-between gap-3">
+        <div className="max-w-[1400px] mx-auto px-5 py-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Link to="/admin" className="inline-flex items-center gap-2 text-cyan-300 hover:text-cyan-100 transition" data-testid="phoneme-admin-back-link">
               <ArrowLeft className="w-4 h-4" />
@@ -257,7 +257,7 @@ export default function PhonemeAdminPage() {
               <span className="text-sm font-bold uppercase tracking-wider">Phoneme CMS</span>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Link to="/admin/help/phoneme-cms" data-testid="phoneme-admin-help-link">
               <Button variant="outline" size="sm" className="border-slate-600 text-slate-300 hover:bg-slate-800">
                 <HelpCircle className="w-3.5 h-3.5" />

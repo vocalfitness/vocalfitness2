@@ -43,7 +43,7 @@ export const EmailComposeDialog = ({ open, onClose, api, lead, template, showToa
         {loading ? <Loader2 className="w-6 h-6 animate-spin text-slate-400 mx-auto my-10" /> : (
           <div className="space-y-3">
             <input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Oggetto" className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white text-sm font-semibold" data-testid="compose-subject-input" />
-            <div data-testid="compose-body-editor"><RichTextEditor key={`${template?.key || 'custom'}-${subject ? 1 : 0}`} value={body} onChange={setBody} placeholder="Scrivi il testo dell'email…" minHeight={220} /></div>
+            <div data-testid="compose-body-editor"><RichTextEditor key={`${template?.key || 'custom'}-${subject ? 1 : 0}`} value={body} onChange={setBody} placeholder="Scrivi il testo dell'email…" minHeight={220} maxHeight={380} /></div>
             <div className="sticky bottom-0 z-10 bg-slate-800 border-t border-slate-700 -mx-6 px-6 -mb-6 py-4 flex justify-end gap-2">
               <Button variant="ghost" onClick={onClose} className="text-slate-300 hover:bg-slate-700" data-testid="compose-cancel-btn">Annulla</Button>
               <Button onClick={send} disabled={sending || !subject.trim() || !body.replace(/<[^>]+>/g, '').trim()} className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold" data-testid="compose-send-btn">

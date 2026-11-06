@@ -36,7 +36,7 @@ export const EmailTemplatesDialog = ({ open, onClose, api, showToast, onChanged 
           <DialogTitle>Template email</DialogTitle>
           <DialogDescription className="text-slate-400">Crea e modifica i messaggi. Variabili sostituite in automatico: {VARS}</DialogDescription>
         </DialogHeader>
-        <div className="grid md:grid-cols-[220px_1fr] gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-[220px_minmax(0,1fr)] gap-4">
           <div className="space-y-1.5">
             {list.map((t) => (
               <button key={t.id} onClick={() => setSel(t)} className={`w-full text-left px-3 py-2 rounded-lg text-sm ${sel?.id === t.id ? 'bg-amber-500 text-slate-950 font-semibold' : 'bg-slate-900 text-slate-200 hover:bg-slate-700'}`} data-testid={`etpl-item-${t.key}`}>

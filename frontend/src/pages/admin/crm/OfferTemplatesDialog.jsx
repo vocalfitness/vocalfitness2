@@ -52,7 +52,7 @@ export const OfferTemplatesDialog = ({ open, onClose, api, showToast, isAdmin })
           <DialogTitle>Template offerte</DialogTitle>
           <DialogDescription className="text-slate-400">Un listino per ogni tipo di prospect. Dal lead generi l'offerta in un clic e la ritocchi prima dell'invio.</DialogDescription>
         </DialogHeader>
-        <div className="grid md:grid-cols-[220px_1fr] gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-[220px_minmax(0,1fr)] gap-4">
           <div className="space-y-1.5">
             {list.map((t) => (
               <button key={t.id} onClick={() => setSel(t)} className={`w-full text-left px-3 py-2 rounded-lg text-sm ${sel?.id === t.id ? 'bg-amber-500 text-slate-950 font-semibold' : 'bg-slate-900 text-slate-200 hover:bg-slate-700'}`} data-testid={`tpl-item-${t.id}`}>

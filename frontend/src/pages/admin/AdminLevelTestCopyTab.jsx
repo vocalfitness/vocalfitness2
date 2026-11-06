@@ -63,12 +63,12 @@ export const AdminLevelTestCopyTab = ({ backendUrl, token, showToast }) => {
 
   return (
     <div className="space-y-4" data-testid="admin-leveltest-copy-tab">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-2 text-white">
           <FileJson className="w-5 h-5 text-cyan-400" />
           <h2 className="text-lg font-bold">Copy Level Test (JSON)</h2>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button onClick={resetToDefaults} className="bg-slate-700 hover:bg-slate-600" data-testid="admin-lt-copy-reset">
             <RotateCcw className="w-4 h-4 mr-2" /> Default
           </Button>

@@ -27,9 +27,9 @@ export const AdminYouTubeTab = ({
 }) => {
   return (
     <div>
-      <div className="flex justify-between items-center mb-6">
+      <div className="flex flex-wrap justify-between items-center gap-3 mb-6">
         <h2 className="text-lg font-semibold text-white">{t.youtubeImport}</h2>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {youtubePlaylists.length > 0 && (
             <Button
               onClick={handleSyncAllPlaylists}

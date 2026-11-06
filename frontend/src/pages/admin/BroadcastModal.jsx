@@ -84,7 +84,7 @@ export const BroadcastModal = ({ open, onClose, preset, groups, users, backendUr
         </section>
         <section className="space-y-2">
           <p className="text-xs uppercase tracking-widest text-slate-400">Messaggio</p>
-          <RichTextEditor value={html} onChange={setHtml} onPlainTextChange={setPlain} placeholder="Scrivi il messaggio per tutti i destinatari…" minHeight={110} />
+          <RichTextEditor value={html} onChange={setHtml} onPlainTextChange={setPlain} placeholder="Scrivi il messaggio per tutti i destinatari…" minHeight={110} maxHeight={260} />
         </section>
         <section className="space-y-2">
           <p className="text-xs uppercase tracking-widest text-slate-400">Collega una risorsa (opzionale)</p>
