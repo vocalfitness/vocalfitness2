@@ -69,6 +69,11 @@ VocalFitness è un sito web per un servizio di formazione Business English per p
 - Colonna «Piano» mostra Mensile/Annuale anche per i record PayPal (mappa plan_id live/sandbox → tier). Verificato via screenshot. BLOCCO D COMPLETO.
 - NB: D2 è solo in preview finché non si ripubblica. `I-D2CHECK0001` esiste solo nel DB preview.
 
+### 06/11/2026 · Fix pre-deploy — Email offerta valutazione solo in finestra stretta (FATTO ✅)
+- `lecture_extras.offer_email_due()`: il cron `lecture-offers` (ogni giorno 10:00 Roma) invia solo a giorno evento +1 o +2. Mai dopo: un deploy tardivo non spedisce nulla. La sezione valutazione nella pagina lecture (`offer_open`) resta invariata.
+- Verifica dry-run (`tests/check_offer_window.py`, email stub, mai inviate): 4/11 → 7/11 ore 10 e 30/11 nessun destinatario; controllo 6/11 → 4 destinatari (prova che il test funziona). Nessun `offer_sent` scritto.
+- Checklist utente al deploy: (1) Utenti produzione: i "client" devono essere solo 3; (2) dopo pubblicazione nascondere I-SLG837US7FVY e I-3WA8PRDJ0RT2 (angolodibolgheri@). Poi verifica sicurezza in prod → switch PayPal insieme.
+
 ### BACKLOG · P1 — Dopo lo switch PayPal Live (richiede chiave segreta PayPal Live)
 - Disdette automatiche (webhook PayPal) · Rinnovo automatico della scadenza · **Verifica automatica del pagamento PayPal prima dell'attivazione** (oggi «Attiva» NON controlla il pagamento: l'admin verifica a mano su PayPal).
 - Switch sandbox→Live: da fare INSIEME all'utente con test finale. Non eseguire in autonomia.

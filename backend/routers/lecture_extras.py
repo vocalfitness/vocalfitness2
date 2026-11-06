@@ -46,6 +46,17 @@ def offer_open(d: dict) -> bool:
     return bool(ev) and datetime.now(ROME).date() >= date.fromisoformat(ev) + timedelta(days=1)
 
 
+OFFER_EMAIL_DAYS = (1, 2)  # email goes out only on day +1 or +2 after the event (Rome), never later
+
+
+def offer_email_due(d: dict, today: date = None) -> bool:
+    ev = d['meta'].get('event_date')
+    if not ev:
+        return False
+    delta = ((today or datetime.now(ROME).date()) - date.fromisoformat(ev)).days
+    return OFFER_EMAIL_DAYS[0] <= delta <= OFFER_EMAIL_DAYS[1]
+
+
 def _p(text: str) -> str:
     return f'<p style="margin:0 0 14px;line-height:1.6">{text}</p>'
 
@@ -249,7 +260,7 @@ def build_lecture_extras_router(db, get_current_user, get_crm_user, emergent_put
         sent = 0
         for p in sorted(DATA.glob('*.json')):
             d = _load(p.stem)
-            if not offer_open(d):
+            if not offer_email_due(d):
                 continue
             async for u in db.users.find({'role': 'lecture', 'lectures': d['slug'], f"offer_sent.{d['slug']}": {'$exists': False}}, {'_id': 0}):
                 subj, html = offer_html(d, u.get('full_name', ''), u.get('language', 'it'), site)
