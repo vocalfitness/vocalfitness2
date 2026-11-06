@@ -88,8 +88,8 @@ export const AdminUsersTab = ({
         )}
       </div>
 
-      <div className="bg-slate-800 rounded-xl overflow-hidden">
-        <table className="w-full">
+      <div className="bg-slate-800 rounded-xl overflow-x-auto" data-testid="users-table-scroll">
+        <table className="w-full min-w-[900px]">
           <thead className="bg-slate-700">
             <tr>
               <th className="px-3 py-3 w-8"><input type="checkbox" checked={allVisibleSelected} onChange={toggleAll} className="accent-amber-500" data-testid="users-select-all" /></th>
@@ -99,16 +99,16 @@ export const AdminUsersTab = ({
               <th className="px-4 py-3 text-left text-sm font-medium text-slate-300">{t.role}</th>
               <th className="px-4 py-3 text-left text-sm font-medium text-slate-300">{language === 'it' ? 'Tipo' : 'Type'}</th>
               <th className="px-4 py-3 text-left text-sm font-medium text-slate-300">{language === 'it' ? 'Gruppi' : 'Groups'}</th>
-              <th className="px-4 py-3 text-right text-sm font-medium text-slate-300">{language === 'it' ? 'Azioni' : 'Actions'}</th>
+              <th className="sticky right-0 z-10 bg-slate-700 px-4 py-3 text-right text-sm font-medium text-slate-300 shadow-[-8px_0_8px_-8px_rgba(0,0,0,0.6)]">{language === 'it' ? 'Azioni' : 'Actions'}</th>
             </tr>
           </thead>
           <tbody>
             {visible.map(u => (
-              <tr key={u.id} className="border-t border-slate-700 hover:bg-slate-700/50" data-testid={`user-row-${u.id}`}>
+              <tr key={u.id} className="group border-t border-slate-700 hover:bg-slate-700/50" data-testid={`user-row-${u.id}`}>
                 <td className="px-3 py-3"><input type="checkbox" checked={selected.includes(u.id)} onChange={() => toggle(u.id)} className="accent-amber-500" data-testid={`user-select-${u.id}`} /></td>
-                <td className="px-4 py-3 text-white">{u.username}</td>
+                <td className="px-4 py-3 text-white break-all max-w-[240px]">{u.username}</td>
                 <td className="px-4 py-3 text-slate-300">{u.full_name || '-'}</td>
-                <td className="px-4 py-3 text-slate-400">{u.email || '-'}</td>
+                <td className="px-4 py-3 text-slate-400 break-all max-w-[260px]">{u.email || '-'}</td>
                 <td className="px-4 py-3">
                   <RoleBadge user={u} />
                 </td>
@@ -129,8 +129,8 @@ export const AdminUsersTab = ({
                     ))}
                   </div>
                 </td>
-                <td className="px-4 py-3 text-right">
-                  <div className="flex gap-1 justify-end">
+                <td className="sticky right-0 z-10 bg-slate-800 group-hover:bg-slate-700 px-2 py-3 text-right shadow-[-8px_0_8px_-8px_rgba(0,0,0,0.6)]">
+                  <div className="flex gap-1 justify-end whitespace-nowrap">
                     {!['admin', 'manager', 'editor'].includes(u.role) && (
                       <Button
                         onClick={() => { openChat(u.id); setActiveTab('messaging'); fetchConversations(); }}
