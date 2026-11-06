@@ -81,6 +81,16 @@ VocalFitness è un sito web per un servizio di formazione Business English per p
 - Header con flex-wrap (Contenuti, YouTube, Copy Test, Copy Paywall, Phoneme CMS, toggle PayPal solo layout). Campanella notifiche z-40 (sotto i modali).
 - Testing agent iteration_61 + 62: tutte le pagine admin a 390/1366/1920 senza pulsanti tagliati.
 
+### 06/11/2026 · Studio scheda (prototipo su /æ/ TRAP) (FATTO ✅, in attesa approvazione utente)
+- Route `/admin/phonemes/:id/studio` (link "Studio scheda · prova su /æ/ TRAP" nell'header Phoneme CMS). Editor vecchio = "Avanzate".
+- Backend `utils/studio_model.py` + `routers/phoneme_studio.py` (`/api/admin/studio/...`): slot audio per testo×dialetto (isolato, 3 frasi, mnemonica AmE/RP, parole), `card.studio.clips[key] = {url,text,state}`. Stati: ok/redo/unverified/missing. Primo accesso → `normalize_legacy` (audio legacy mnemonic/parole → campo dialetto; registrazioni utente vincono su TTS; TTS sostituiti salvati in `studio.replaced_tts`). Public GET `/api/phonemes/{id}` → `public_filter` svuota gli URL "redo".
+- Generazione: un solo endpoint (3 clip per chiamata dal frontend), voce per dialetto unica globale (`lms_config.studio_settings`). Nota: finora AmE e RP erano generati con la STESSA voce (mIrm7gNC).
+- Immagini: 4 slot (sideView, frontView, frontViewClean facoltativi; frontView + articulatory obbligatori), upload o Gemini `gemini-3.1-flash-image-preview` (EMERGENT_LLM_KEY).
+- Pubblica: bloccata se mancano testi/audio/immagini obbligatorie o ci sono audio da rifare; "da verificare" = solo avviso.
+- Verifica in sequenza (ReviewPlayer): X = sbagliato, R = riascolta, Fine → conta solo i clip ascoltati.
+- Testing agent iteration_63: backend 16/16, frontend OK; fix applicati (Fine contava i non ascoltati, toast doppi, made_from, emergent_put in thread).
+- PROSSIMO: dopo approvazione su TRAP → lista Studio per tutte le schede (semaforo + conteggio schede verificate), Roadmap → elenco Studio.
+
 ### BACKLOG · P1 — Dopo lo switch PayPal Live (richiede chiave segreta PayPal Live)
 - Disdette automatiche (webhook PayPal) · Rinnovo automatico della scadenza · **Verifica automatica del pagamento PayPal prima dell'attivazione** (oggi «Attiva» NON controlla il pagamento: l'admin verifica a mano su PayPal).
 - Switch sandbox→Live: da fare INSIEME all'utente con test finale. Non eseguire in autonomia.

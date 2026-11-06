@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Toaster, toast } from 'sonner';
+import { toast } from 'sonner';
 import { ArrowLeft, Loader2, Settings } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { studioApi } from '../components/studio/studioApi';
@@ -47,8 +47,7 @@ export default function PhonemeStudioPage() {
 
   return (
     <div className="min-h-screen bg-[#070b14] text-slate-200" data-testid="phoneme-studio-page">
-      <Toaster richColors position="top-center" />
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-28 space-y-6">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <Link to="/admin/phonemes" className="inline-flex items-center gap-1.5 text-sm text-slate-400 hover:text-white" data-testid="studio-back-link"><ArrowLeft className="w-4 h-4" /> Schede</Link>
           <Link to={`/admin/phonemes/${id}`} className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-300" data-testid="studio-advanced-link"><Settings className="w-3.5 h-3.5" /> Avanzate (editor completo)</Link>

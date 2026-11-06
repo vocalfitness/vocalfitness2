@@ -75,10 +75,12 @@ export const AudioStep = ({ data, setData, cardId }) => {
     setProgress((p) => { if (p?.errors) toast.error(`${p.errors} audio non generati: riprova su quelle righe`); else toast.success('Audio generati'); return null; });
   };
   const applyReview = async (right, wrong) => {
-    if (right.length) setData(await studioApi.mark(cardId, right, 'verified'));
-    if (wrong.length) setData(await studioApi.mark(cardId, wrong, 'redo'));
-    toast.success(`${right.length} confermati · ${wrong.length} da rifare`);
-    setReview(null);
+    try {
+      if (right.length) setData(await studioApi.mark(cardId, right, 'verified'));
+      if (wrong.length) setData(await studioApi.mark(cardId, wrong, 'redo'));
+      toast.success(`${right.length} confermati · ${wrong.length} da rifare`);
+      setReview(null); setCurrent(null);
+    } catch (e) { toast.error(e.message); }
   };
 
   return (

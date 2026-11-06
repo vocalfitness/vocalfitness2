@@ -1,0 +1,43 @@
+{
+  "summary": "Phoneme Studio (Testi → Audio → Immagini → Pubblica) tested on ae-trap-copy only. Backend: 16/16 pytest pass (auth guard admin/client/no-token, GET card/overview, mark verified/redo, text change → redo + made_from, restoring text → ok again, word swap keeps url+verification, public GET blanks redo URL and has no 'studio' key, publish 409 with blockers, unpublish, image upload/delete + bad slot 404 + bad ext 415, clip wav upload → ok/source upload, unknown key 404, ONE ElevenLabs clip mnemonic-AmE → ok/tts, ONE Gemini image articulatory → saved). Frontend: header stats, traffic light, step badges, filters, per-clip buttons, Texts edit/save → 'Da rifare' chips and 'Audio creato da: «old»', Images slots + AI prompt toggle, Publish blockers + disabled button, Avanzate link, 390px mobile all work. ONE HIGH bug in ReviewPlayer: 'Fine' (stop) counts every unplayed clip as 'giusto' and verifies them in bulk.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/admin/studio/{id}/clips/mark (state=redo, manual flag)", "issue": "For manual flags made_from equals the current text, so UI shows 'Audio creato da: «æ»' identical to the current text — confusing. Only return made_from when norm(link.text) != norm(slot.text)."},
+      {"endpoint": "phoneme_studio.store/put", "issue": "emergent_put (sync network IO) is called directly inside async handlers (upload clip/image, AI image) → blocks the event loop; wrap in asyncio.to_thread like generate does."},
+      {"endpoint": "POST /publish", "issue": "409 detail is a single joined string; blockers not returned as a list (fine for UI because button is disabled, but less structured)."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "ReviewPlayer 'Fine' button", "issue": "REPRODUCED: start review (16 unverified), press X on 1st, 'Giusto, avanti' on 2nd, click Fine → summary 'Ascoltati 16: 15 giusti · 1 sbagliati'; apply → 15 clips marked verified though only 2 were heard. Expected 1 ok + 1 redo. RCA: review-stop-btn does setI(queue.length) and `right = queue.filter((c,j) => j < i && !wrong.has(c.key))`, so all unheard clips become 'right'. Fix: keep a separate `stopped` flag (done = stopped || i >= queue.length) and do not move i, or store `heard = i` on stop and compute right with j < heard.", "selector": "[data-testid='review-stop-btn']", "priority": "HIGH"},
+      {"component": "Toasts", "issue": "Every toast renders twice (top-center from page <Toaster/> and top-right from the global app Toaster). Remove the page-level <Toaster/> in PhonemeStudioPage.jsx or the duplicate.", "selector": "[data-sonner-toast]", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Studio mobile 390px", "issues": ["Floating notification bell (bottom-left) overlaps the 'Ascolta in sequenza' button and the Texts savebar text 'Nessuna modifica'", "Header stat cards wrap raggedly (min-w 150px flex-wrap) — consider grid-cols-2 on mobile"]},
+      {"screen": "AudioStep applyReview", "issues": ["No try/catch: if mark fails the player stays open with no error toast"]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_phoneme_studio_iter63.py", "/app/test_reports/pytest/iter63_studio.xml"],
+  "action_items": [
+    "Fix ReviewPlayer 'Fine' so unheard clips are NOT counted as verified (HIGH — defeats the verification purpose)",
+    "Remove duplicate Toaster in PhonemeStudioPage (double toasts)",
+    "Return made_from only when the stored text differs from current text",
+    "Run emergent_put via asyncio.to_thread in studio upload/image handlers",
+    "Wrap applyReview in try/catch with toast.error"
+  ],
+  "critical_code_review_comments": [
+    "ReviewPlayer stop logic bug (above)",
+    "Sync emergent_put inside async endpoints blocks the event loop",
+    "Example audio is index-based: deleting/reordering examples in Texts does not move audio (words have orig mapping, examples don't) — reordering examples will mark both as redo rather than move audio; acceptable but inconsistent with words",
+    "Paid ElevenLabs 'Genera mancanti e da rifare' sends batches of 3 sequentially; confirm prompt shows chars only when >1 key — ok"
+  ],
+  "updated_files": ["/app/backend/tests/test_phoneme_studio_iter63.py"],
+  "success_rate": {"backend": "100% (16/16)", "frontend": "~90% (review stop flow wrong; rest OK)"},
+  "seed_data_creation": "None. Data changed only on ae-trap-copy: many clips now 'verified' (via the buggy Fine flow), isolated-RP flagged redo, example-1 text changed to 'Jack can grab the black bag and pass it back.' (both clips redo), mnemonic-RP = uploaded silent wav (manual/), mnemonic-AmE generated via ElevenLabs (1 call), articulatory image AI-generated (1 call), frontViewClean uploaded then removed. ae-trap not touched by tests (it already shows in_studio=true from earlier activity).",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: REACT_APP_BACKEND_URL=... pytest /app/backend/tests/test_phoneme_studio_iter63.py (paid tests only with STUDIO_PAID=1). ae-trap-copy now has 0 unverified clips — to retest ReviewPlayer, first create unverified clips (e.g. upload not possible → upload sets verified; consider resetting studio.clips links on the copy via mongo for that card id only). Retest: X on 1st, next on 2nd, Fine → must show '2 ascoltati: 1 giusti · 1 sbagliati'.",
+  "rca of the issue": "ReviewPlayer.jsx line 50: onClick={() => setI(queue.length)}; line 36 computes right as all j < i not in wrong → after stop every clip index < queue.length counts as heard and right; applyReview then POSTs them as verified."
+}

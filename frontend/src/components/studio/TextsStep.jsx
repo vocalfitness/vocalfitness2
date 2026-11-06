@@ -80,7 +80,7 @@ export const TextsStep = ({ data, onSave, saving }) => {
       <Block title="Guida alla pronuncia" hint="Solo testo, senza audio.">
         <Textarea value={d.guide} onChange={(e) => setD({ ...d, guide: e.target.value })} rows={5} className="bg-slate-950 border-slate-700 text-white" data-testid="studio-guide" />
       </Block>
-      <div className="sticky bottom-0 z-20 -mx-1 px-4 py-3 rounded-xl bg-slate-900/95 backdrop-blur border border-slate-700 flex flex-wrap items-center justify-between gap-3" data-testid="studio-texts-savebar">
+      <div className="sticky bottom-0 z-20 -mx-1 pl-16 sm:pl-4 pr-4 py-3 rounded-xl bg-slate-900/95 backdrop-blur border border-slate-700 flex flex-wrap items-center justify-between gap-3" data-testid="studio-texts-savebar">
         <span className="text-xs text-slate-300 flex items-center gap-1.5"><Info className="w-3.5 h-3.5 text-cyan-300" />
           {changed ? `${changed} modifiche non salvate. Gli audio dei testi cambiati diventeranno "Da rifare".` : 'Nessuna modifica.'}</span>
         <Button onClick={save} disabled={!changed || saving} className="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold" data-testid="studio-texts-save">

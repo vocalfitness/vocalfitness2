@@ -2,7 +2,7 @@ import React from 'react';
 import { CheckCircle2, AlertTriangle, Type, Volume2, Image as ImageIcon, ShieldCheck } from 'lucide-react';
 
 const Stat = ({ icon, label, value, tone, testId }) => (
-  <div className="rounded-xl border border-slate-800 bg-slate-900/60 px-4 py-3 min-w-[150px]" data-testid={testId}>
+  <div className="rounded-xl border border-slate-800 bg-slate-900/60 px-4 py-3 sm:min-w-[150px]" data-testid={testId}>
     <div className="flex items-center gap-2 text-[11px] uppercase tracking-widest text-slate-400 font-semibold">{icon}{label}</div>
     <div className={`mt-1 text-xl font-bold ${tone}`}>{value}</div>
   </div>
@@ -31,7 +31,7 @@ export const StudioHeader = ({ data, overview }) => {
           {s.ready ? 'Pronta da pubblicare' : `Mancano ${s.blockers.length} cose`}
         </div>
       </div>
-      <div className="flex flex-wrap gap-3">
+      <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-3">
         <Stat icon={<Type className="w-3.5 h-3.5" />} label="Testi" value={`${textsOk}/4`} tone={textsOk === 4 ? 'text-emerald-300' : 'text-amber-200'} testId="studio-stat-texts" />
         <Stat icon={<Volume2 className="w-3.5 h-3.5" />} label="Audio combaciano" value={`${c.ok}/${s.clips_total}`} tone={c.ok === s.clips_total ? 'text-emerald-300' : 'text-white'} testId="studio-stat-audio" />
         <Stat icon={<ShieldCheck className="w-3.5 h-3.5" />} label="Da verificare" value={c.unverified} tone={c.unverified ? 'text-amber-200' : 'text-emerald-300'} testId="studio-stat-unverified" />

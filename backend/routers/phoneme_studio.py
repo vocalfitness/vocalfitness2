@@ -184,11 +184,11 @@ def build_phoneme_studio_router(db, get_admin_user, emergent_put) -> APIRouter:
             raise HTTPException(415, f"Formato non supportato: .{ext}")
         if not raw or len(raw) > max_mb * 1024 * 1024:
             raise HTTPException(413, f"File vuoto o oltre {max_mb} MB")
-        return put(raw, allowed[ext], f"{stem}_{uuid.uuid4().hex[:8]}.{ext}")
+        return await put(raw, allowed[ext], f"{stem}_{uuid.uuid4().hex[:8]}.{ext}")
 
-    def put(raw: bytes, mime: str, name: str) -> str:
+    async def put(raw: bytes, mime: str, name: str) -> str:
         name = re.sub(r"[^a-zA-Z0-9_./-]+", "_", name)
-        if not emergent_put(name, raw, mime):
+        if not await asyncio.to_thread(emergent_put, name, raw, mime):
             raise HTTPException(502, "Salvataggio file non riuscito, riprova")
         return f"/api/uploads/{name}"
 
@@ -219,7 +219,7 @@ def build_phoneme_studio_router(db, get_admin_user, emergent_put) -> APIRouter:
         if not imgs:
             raise HTTPException(502, "L'AI non ha restituito un'immagine, riprova con un'altra descrizione")
         mime = imgs[0].get("mime_type") or "image/png"
-        url = put(base64.b64decode(imgs[0]["data"]), mime, f"studio/{card_id}_{slot}_ai_{uuid.uuid4().hex[:8]}.{mime.split('/')[-1]}")
+        url = await put(base64.b64decode(imgs[0]["data"]), mime, f"studio/{card_id}_{slot}_ai_{uuid.uuid4().hex[:8]}.{mime.split('/')[-1]}")
         await coll.update_one({"id": card_id}, {"$set": {f"assets.{slot}": url, "updatedAt": sm.now_iso()}})
         return state(await load(card_id))
 

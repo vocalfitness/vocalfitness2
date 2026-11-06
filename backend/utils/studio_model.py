@@ -89,7 +89,7 @@ def annotated(card: dict) -> list:
         link = links.get(s["key"]) or {}
         st = status(s, link)
         res.append({**s, "status": st, "source": "tts" if is_tts(s["url"]) else ("upload" if s["url"] else ""),
-                    "made_from": link.get("text") if st == "redo" else None})
+                    "made_from": link.get("text") if st == "redo" and norm(link.get("text")) != norm(s["text"]) else None})
     return res
 
 

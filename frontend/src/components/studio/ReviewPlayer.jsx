@@ -8,7 +8,8 @@ export const ReviewPlayer = ({ queue, onCurrent, onApply, onClose }) => {
   const audio = useRef(null);
   const [i, setI] = useState(0);
   const [wrong, setWrong] = useState(() => new Set());
-  const done = i >= queue.length;
+  const [stopped, setStopped] = useState(false);
+  const done = stopped || i >= queue.length;
   const cur = queue[i];
 
   useEffect(() => { onCurrent(done ? null : cur?.key); }, [cur, done, onCurrent]);
@@ -18,7 +19,7 @@ export const ReviewPlayer = ({ queue, onCurrent, onApply, onClose }) => {
     audio.current.play().catch(() => {});
   }, [i, cur, done]);
 
-  const next = useCallback(() => setI((x) => x + 1), []);
+  const next = useCallback(() => setI((x) => Math.min(x + 1, queue.length)), [queue.length]);
   const flag = useCallback(() => { if (!done) { setWrong((w) => new Set(w).add(cur.key)); next(); } }, [cur, done, next]);
   const replay = () => { if (audio.current) { audio.current.currentTime = 0; audio.current.play().catch(() => {}); } };
 
@@ -33,6 +34,7 @@ export const ReviewPlayer = ({ queue, onCurrent, onApply, onClose }) => {
     return () => window.removeEventListener('keydown', onKey);
   }, [flag, next]);
 
+  // Only clips actually heard (before the current one) count as right.
   const right = queue.filter((c, j) => j < i && !wrong.has(c.key)).map((c) => c.key);
   return (
     <div className="sticky top-2 z-30 rounded-2xl border border-cyan-500/50 bg-slate-950/95 backdrop-blur p-4 shadow-2xl shadow-cyan-500/10" data-testid="review-player">
@@ -47,12 +49,12 @@ export const ReviewPlayer = ({ queue, onCurrent, onApply, onClose }) => {
           <Button onClick={flag} className="bg-rose-500 hover:bg-rose-400 text-white font-bold" data-testid="review-wrong-btn"><X className="w-4 h-4 mr-1" /> Sbagliato (X)</Button>
           <Button variant="outline" onClick={replay} className="border-slate-600 text-slate-200" data-testid="review-replay-btn"><RotateCcw className="w-4 h-4 mr-1" /> Riascolta (R)</Button>
           <Button variant="outline" onClick={next} className="border-slate-600 text-slate-200" data-testid="review-next-btn"><SkipForward className="w-4 h-4 mr-1" /> Giusto, avanti</Button>
-          <Button variant="ghost" onClick={() => setI(queue.length)} className="text-slate-400" data-testid="review-stop-btn"><Square className="w-4 h-4 mr-1" /> Fine</Button>
+          <Button variant="ghost" onClick={() => { audio.current?.pause(); setStopped(true); }} className="text-slate-400" data-testid="review-stop-btn"><Square className="w-4 h-4 mr-1" /> Fine</Button>
         </div>
       ) : (
         <div className="flex flex-wrap items-center gap-3">
           <CheckCheck className="w-5 h-5 text-emerald-300" />
-          <div className="flex-1 text-white" data-testid="review-summary">Ascoltati {right.length + wrong.size}: <b className="text-emerald-300">{right.length} giusti</b> · <b className="text-rose-300">{wrong.size} sbagliati</b></div>
+          <div className="flex-1 text-white" data-testid="review-summary">Ascoltati {right.length + wrong.size} su {queue.length}: <b className="text-emerald-300">{right.length} giusti</b> · <b className="text-rose-300">{wrong.size} sbagliati</b></div>
           <Button onClick={() => onApply(right, [...wrong])} disabled={!right.length && !wrong.size} className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold" data-testid="review-apply-btn">Conferma giusti e segna sbagliati</Button>
           <Button variant="ghost" onClick={onClose} className="text-slate-400" data-testid="review-close-btn">Annulla</Button>
         </div>
