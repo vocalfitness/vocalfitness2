@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { Button } from '../../components/ui/button';
-import { Zap, FlaskConical, Loader2, EyeOff } from 'lucide-react';
+import { Zap, FlaskConical, Loader2, EyeOff, Link2 } from 'lucide-react';
+import { SubscriptionMatchDialog } from './SubscriptionMatchDialog';
 
 export const usePendingSubs = (backendUrl, token) => {
   const [n, setN] = useState(0);
@@ -35,7 +36,7 @@ export const HideSubButton = ({ s, backendUrl, token, showToast, onDone }) => {
 const fmt = (d) => (d ? d.slice(0, 10).split('-').reverse().join('/') : '');
 const PLAN = { monthly: 'Mensile', annual: 'Annuale' };
 
-const ActivateButton = ({ s, backendUrl, token, showToast, onDone }) => {
+const TestActivateButton = ({ s, backendUrl, token, showToast, onDone }) => {
   const [busy, setBusy] = useState(false);
   const go = async () => {
     const plan = PLAN[s.tier_id] || s.tier_id || s.plan_id;
@@ -54,9 +55,22 @@ const ActivateButton = ({ s, backendUrl, token, showToast, onDone }) => {
   );
 };
 
+const MatchButton = ({ s, mode, ...p }) => {
+  const [open, setOpen] = useState(false);
+  const activate = mode === 'activate';
+  return (
+    <>
+      <button onClick={() => setOpen(true)} title={activate ? undefined : 'Collega a un altro account'} className={activate ? 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500 text-slate-950 font-bold hover:bg-emerald-400' : 'ml-2 inline-flex items-center text-slate-500 hover:text-cyan-300 align-middle'} data-testid={`admin-sub-${activate ? 'activate' : 'link'}-${s.subscription_id}`}>
+        {activate ? <><Zap className="w-3 h-3" /> Attiva</> : <Link2 className="w-3.5 h-3.5" />}
+      </button>
+      {open && <SubscriptionMatchDialog s={s} mode={mode} open={open} onClose={() => setOpen(false)} {...p} />}
+    </>
+  );
+};
+
 export const SubStatus = ({ s, ...p }) => (s.status === 'pending_activation'
-  ? <span className="inline-flex items-center gap-2"><span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300">da attivare</span><ActivateButton s={s} {...p} /></span>
-  : <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300" data-testid={`admin-sub-active-${s.subscription_id}`}>attivo · scade {fmt(s.access_expires_at)}{s.activation_email_sent === false ? ' · email non inviata' : ''}</span>);
+  ? <span className="inline-flex items-center gap-2"><span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300">da attivare</span>{s.test ? <TestActivateButton s={s} {...p} /> : <MatchButton s={s} mode="activate" {...p} />}</span>
+  : <span className="inline-flex items-center"><span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300" data-testid={`admin-sub-active-${s.subscription_id}`}>attivo · scade {fmt(s.access_expires_at)}{s.activation_email_sent === false ? ' · email non inviata' : ''}</span>{!s.test && <MatchButton s={s} mode="link" {...p} />}</span>);
 
 export const TestSubCreator = ({ backendUrl, token, showToast, onDone }) => {
   const [email, setEmail] = useState('admissions@vocalfitness.org');

@@ -4,6 +4,7 @@ import {
   Lock, Check, Crown, Sparkles, X, Volume2, BookOpen, GraduationCap,
   Mail, MessageCircle, ShieldCheck, AlertTriangle
 } from 'lucide-react';
+import { suggestEmail } from '../lib/emailTypo';
 import { PayPalScriptProvider, PayPalButtons } from '@paypal/react-paypal-js';
 import { BACKEND_URL } from '../lib/backend';
 import { getLmsContent, mergeLmsContent } from '../data/lmsContent';
@@ -113,6 +114,7 @@ const LMSPremiumPaywall = ({
 
   const selected = tiers.find((t) => t.id === selectedTier) || tiers[0];
   const cleanEmail = (email || '').trim();
+  const emailHint = suggestEmail(cleanEmail);
   const emailValid = /^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$/.test(cleanEmail);
   const formValid = emailValid && consent;
 
@@ -351,6 +353,11 @@ const LMSPremiumPaywall = ({
                     data-testid="lms-paywall-email-input"
                   />
                 </div>
+                {emailHint && (
+                  <button type="button" onClick={() => setEmail(emailHint)} className="mb-3 -mt-1 text-sm text-amber-200 hover:text-white text-left" data-testid="lms-paywall-email-suggestion">
+                    Intendevi <span className="font-semibold underline underline-offset-2">{emailHint}</span>? Tocca per correggere
+                  </button>
+                )}
 
                 {/* Privacy consent — unchecked by default + link to policy */}
                 <label className="flex items-start gap-2.5 mb-4 cursor-pointer select-none" data-testid="lms-paywall-consent-label">

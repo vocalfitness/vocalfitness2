@@ -1,10 +1,12 @@
 """PayPal subscriptions: one-click activation (subscriber account + expiry + credentials email)."""
 import asyncio
+import difflib
 import html as _html
 import re
 import secrets
 import uuid
 from datetime import datetime, timezone
+from typing import Optional
 from zoneinfo import ZoneInfo
 
 from dateutil.relativedelta import relativedelta
@@ -15,6 +17,8 @@ from utils.access_rules import RESOURCE_ROLES, STAFF_ROLES
 from utils.security import get_password_hash
 
 PERIODS = {"monthly": relativedelta(months=1), "annual": relativedelta(years=1)}
+USER_FIELDS = {"_id": 0, "id": 1, "username": 1, "email": 1, "full_name": 1, "role": 1, "access_expires_at": 1}
+SIMILAR = 0.85
 KEEP_ROLES = STAFF_ROLES | {"group", "individual", "lead_manager"}  # already have library + Lab: never downgrade
 _ALPHABET = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
@@ -97,11 +101,44 @@ def build_paywall_activation_router(db, get_admin_user, site: str) -> APIRouter:
             raise HTTPException(404, "Abbonamento non trovato")
         return {"ok": True}
 
-    @router.post("/admin/lms/subscriptions/{subscription_id}/activate")
-    async def activate(subscription_id: str, _: dict = Depends(get_admin_user)):
+    async def get_sub(subscription_id: str) -> dict:
         sub = await db.paywall_subscriptions.find_one({"subscription_id": subscription_id}, {"_id": 0})
         if not sub:
             raise HTTPException(404, "Abbonamento non trovato")
+        return sub
+
+    async def exact_user(email: str) -> Optional[dict]:
+        return await db.users.find_one({"$or": [{"email": {"$regex": f"^{re.escape(email)}$", "$options": "i"}}, {"username": email}]}, USER_FIELDS)
+
+    @router.get("/admin/lms/subscriptions/{subscription_id}/matches")
+    async def matches(subscription_id: str, _: dict = Depends(get_admin_user)):
+        email = ((await get_sub(subscription_id)).get("email") or "").strip().lower()
+        exact = await exact_user(email) if email else None
+        similar = []
+        async for u in db.users.find({"role": {"$ne": "admin"}}, USER_FIELDS):
+            score = max(difflib.SequenceMatcher(None, email, (u.get(k) or "").lower()).ratio() for k in ("email", "username"))
+            if u["id"] != (exact or {}).get("id") and score >= SIMILAR:
+                similar.append({**u, "score": round(score, 2)})
+        similar.sort(key=lambda u: -u["score"])
+        return {"email": email, "exact": exact, "similar": similar[:5]}
+
+    @router.post("/admin/lms/subscriptions/{subscription_id}/link")
+    async def link(subscription_id: str, body: dict = Body(...), _: dict = Depends(get_admin_user)):
+        sub = await get_sub(subscription_id)
+        user = await db.users.find_one({"id": (body or {}).get("user_id")}, USER_FIELDS)
+        if not user:
+            raise HTTPException(404, "Account non trovato")
+        email = (user.get("email") or user["username"]).strip().lower()
+        upd = {"user_id": user["id"], "email": email, "linked_at": datetime.now(timezone.utc).isoformat(), "updated_at": datetime.now(timezone.utc).isoformat()}
+        if (sub.get("email") or "") != email:
+            upd["email_original"] = sub.get("email_original") or sub.get("email")
+        await db.paywall_subscriptions.update_one({"subscription_id": subscription_id}, {"$set": upd})
+        return {**sub, **upd, "username": user["username"]}
+
+    @router.post("/admin/lms/subscriptions/{subscription_id}/activate")
+    async def activate(subscription_id: str, body: Optional[dict] = Body(None), _: dict = Depends(get_admin_user)):
+        body = body or {}
+        sub = await get_sub(subscription_id)
         if sub.get("status") != "pending_activation":
             raise HTTPException(409, "Abbonamento già attivato")
         email = (sub.get("email") or "").strip().lower()
@@ -112,8 +149,17 @@ def build_paywall_activation_router(db, get_admin_user, site: str) -> APIRouter:
             raise HTTPException(422, "Piano non riconosciuto (né mensile né annuale)")
 
         today = datetime.now(ZoneInfo("Europe/Rome")).date()
-        q = {"username": email} if sub.get("test") else {"$or": [{"email": {"$regex": f"^{re.escape(email)}$", "$options": "i"}}, {"username": email}]}
-        user = await db.users.find_one(q, {"_id": 0})  # test subs never touch the account that owns the test inbox
+        if body.get("user_id"):
+            user = await db.users.find_one({"id": body["user_id"]}, {"_id": 0})
+            if not user:
+                raise HTTPException(404, "Account scelto non trovato")
+            email = (user.get("email") or user["username"]).strip().lower()
+        elif sub.get("test"):  # test subs never touch the account that owns the test inbox
+            user = await db.users.find_one({"username": email}, {"_id": 0})
+        else:
+            user = await exact_user(email)
+            if not user and not body.get("create_new"):
+                raise HTTPException(409, "Nessun account con questa email: scegli un account simile o conferma la creazione di uno nuovo")
         password = _password()
         now = datetime.now(timezone.utc).isoformat()
         if user and user.get("role") in KEEP_ROLES:
@@ -133,7 +179,9 @@ def build_paywall_activation_router(db, get_admin_user, site: str) -> APIRouter:
         plan = "mensile" if tier == "monthly" else "annuale"
         subj, body = activation_html(sub.get("name", ""), username, password, expires, plan, site)
         sent = await asyncio.to_thread(safe_send, email, subj, body)
-        upd = {"status": "active", "user_id": user_id, "activated_at": now, "access_expires_at": expires, "activation_email_sent": sent, "updated_at": now}
+        upd = {"status": "active", "user_id": user_id, "email": email, "activated_at": now, "access_expires_at": expires, "activation_email_sent": sent, "updated_at": now}
+        if email != (sub.get("email") or ""):
+            upd["email_original"] = sub.get("email")
         await db.paywall_subscriptions.update_one({"subscription_id": subscription_id}, {"$set": upd})
         await db.leads.update_many({"subscription_id": subscription_id}, {"$set": {"subscription_status": "active", "updated_at": now}})
         return {**sub, **upd, "account": action, "username": username, "plan": plan}

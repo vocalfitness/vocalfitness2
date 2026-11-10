@@ -271,7 +271,7 @@ export const AdminPricingTab = ({ backendUrl, token, showToast, onPendingChange 
               <tbody>
                 {subs.map((s) => (
                   <tr key={s.subscription_id} className="border-t border-slate-700/60 text-slate-200">
-                    <td className="py-1.5 pr-3">{s.email || '—'}</td>
+                    <td className="py-1.5 pr-3" data-testid={`admin-sub-email-${s.subscription_id}`}>{s.email || '—'}{s.email_original && <span className="block text-[10px] text-slate-500">digitata: {s.email_original}</span>}</td>
                     <td className="py-1.5 pr-3" data-testid={`admin-sub-plan-${s.subscription_id}`}>{planLabel(s)}</td>
                     <td className="py-1.5 pr-3 font-mono">{s.subscription_id}</td>
                     <td className="py-1.5 pr-3"><SubStatus s={s} backendUrl={backendUrl} token={token} showToast={showToast} onDone={fetchSubs} />{s.test && <span className="ml-2 text-[10px] text-violet-300">TEST</span>}<HideSubButton s={s} backendUrl={backendUrl} token={token} showToast={showToast} onDone={fetchSubs} /></td>
