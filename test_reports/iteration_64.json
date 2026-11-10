@@ -1,0 +1,29 @@
+{
+  "summary": "Frontend tests for the subscription email-typo safeguards. Found and fixed a BLOCKING compile error: SubscriptionMatchDialog.jsx had '// eslint-disable-line react-hooks/exhaustive-deps', but the react-hooks ESLint plugin is not configured, so CRA showed 'Definition for rule ... was not found' as a full-screen webpack overlay. The overlay blocked every click in the app and would probably also break the production build. After the fix, every requested flow passed: UI-TYPO-1 Attiva opens the dialog with the none-note and the similar account (Lecture, 98%) -> 'Collega e attiva' shows the toast 'Account promosso (ui.typo.student@gmail.com) · scade il 10/12/2026 · email inviata' and the row shows the gmail email with 'digitata: ...@gmai.com' and status attivo. UI-NEW-1 'Crea un account nuovo' activated it (API confirms active with a new user_id; the toast text was not captured because the script crashed afterwards). Link icon shows only on non-TEST active subs (2 icons, 0 on TEST-*); the link dialog is titled 'Collega a un account' and the toast reads 'Abbonamento collegato a ui.typo.student@gmail.com'. The TEST sub Attiva still uses window.confirm (I dismissed it; no dialog opened). Paywall suggestion: gmai.com->gmail.com (clicking fixes the input and hides the hint), hotmial.it->hotmail.it, yaho.it->yahoo.it, outlok.com->outlook.com; gmail.com and vocalfitness.org show no hint. No PayPal payment was attempted.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "SubscriptionMatchDialog.jsx line 30", "issue": "eslint-disable comment for an unconfigured rule (react-hooks/exhaustive-deps) caused a compile error overlay that blocked the whole app. FIXED by the testing agent (comment removed).", "selector": "#webpack-dev-server-client-overlay", "priority": "CRITICAL (fixed)"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Link dialog (mode link)", "issues": ["The account the subscription is already linked to is listed with a 'Collega' button and no 'current account' marker, so admin can't tell which account is already linked"]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Do not use 'eslint-disable-line react-hooks/...' comments in this project (the plugin is not configured); check the other new files and the production build",
+    "Optional: in link mode, mark or disable the account that is already linked (s.user_id)",
+    "Optional: emailTypo distance <=2 can wrongly flag real domains (e.g. gmx.com -> me.com, tin.it -> tim.it, live.ie -> live.it). Consider whitelisting common real domains (gmx.*, tin.it) or using distance 1 for short domains. The hint is advisory only, so impact is low"
+  ],
+  "critical_code_review_comments": [
+    "SubscriptionMatchDialog: if the /matches call fails, the dialog shows a spinner forever (m stays null). Add an error state",
+    "emailTypo.suggestEmail: false positives on short real domains (see action items)"
+  ],
+  "updated_files": ["/app/frontend/src/pages/admin/SubscriptionMatchDialog.jsx"],
+  "success_rate": {"backend": "N/A (not requested)", "frontend": "100% of requested flows (after the eslint fix)"},
+  "seed_data_creation": "None created. Main-agent seeded subs were used: UI-TYPO-1 is now active, linked to ui.typo.student@gmail.com (promoted lecture->subscriber). UI-NEW-1 is now active with a new account ui.brand.new@example.org. TEST-579DC15B is still pending (confirm dismissed).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Admin login redirects to /lms; go to /admin then data-testid tab-pricing. UI-TYPO-1 and UI-NEW-1 are already activated, so reseed them to retest the activate flow. Paywall: /lms/phonemes, click a card that has phoneme-library-badge-premium."
+}

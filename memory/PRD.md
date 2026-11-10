@@ -3066,3 +3066,9 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 
 ## Regola utente (vincolante)
 - Operazioni irreversibili (deploy, switch PayPal Live, modifiche dati prod): controllo -> mostra esito all utente -> attendi il suo "vai" esplicito. Mai avviare in autonomia.
+
+## 2026-11-10 — Deploy + PayPal LIVE + typo safeguards
+- Deploy to production done (atomic). PayPal switched to LIVE by user in prod admin (verified: env live, client BAAmbrHa…NOQxh4, plans P-7SD9…/P-9YW9…).
+- Prod incident: sub I-CN8VWR5JUF8N typed stefano.tarantola@gmai.com → Attiva created orphan account. User fixed account manually; orphan sub must be relinked via new "Collega" action AFTER next deploy.
+- Added (PREVIEW, not yet deployed): GET /admin/lms/subscriptions/{id}/matches, POST .../link, activate now 409s when no exact email match unless {user_id} or {create_new}; admin dialog SubscriptionMatchDialog.jsx; paywall email typo hint (lib/emailTypo.js). Tested iteration_64.
+- Note: no eslint-disable comments for react-hooks (plugin not configured → compile overlay).
