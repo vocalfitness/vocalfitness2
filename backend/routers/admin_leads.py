@@ -17,6 +17,7 @@ mustache form ``{{name}}`` — kept intentionally simple; no template engine.
 
 from __future__ import annotations
 
+import html as _html
 import logging
 import os
 import re
@@ -122,11 +123,12 @@ _TEMPLATES: Dict[str, Dict[str, Dict[str, str]]] = {
 }
 
 
-def _render(template: str, variables: Dict[str, str]) -> str:
+def _render(template: str, variables: Dict[str, str], html: bool = True) -> str:
     """Very small mustache-style replacement — good enough for our fixed keys."""
     out = template
     for k, v in variables.items():
-        out = out.replace("{{" + k + "}}", str(v))
+        val = _html.escape(str(v)) if html else " ".join(str(v).split())  # lead data is user-submitted
+        out = out.replace("{{" + k + "}}", val)
     return out
 
 
@@ -335,7 +337,7 @@ def build_admin_leads_router(db, get_crm_user: Callable) -> APIRouter:
         if payload.get("template") and not tpl:
             raise HTTPException(status_code=404, detail="Template non trovato")
         v = _vars(lead)
-        return {"to": lead.get("email", ""), "subject": _render((tpl or {}).get("subject", ""), v),
+        return {"to": lead.get("email", ""), "subject": _render((tpl or {}).get("subject", ""), v, html=False),
                 "body": _render((tpl or {}).get("body", ""), v), "name": (tpl or {}).get("name", "Email personalizzata")}
 
     @router.post("/admin/leads/{lead_id}/email")
@@ -351,7 +353,7 @@ def build_admin_leads_router(db, get_crm_user: Callable) -> APIRouter:
             raise HTTPException(status_code=400, detail="Template non trovato o testo mancante")
         label = tpl["name"] if tpl else "Email personalizzata"
         v = _vars(lead)
-        subject_raw = _render(custom_subject or (tpl or {}).get("subject", "VocalFitness"), v)
+        subject_raw = _render(custom_subject or (tpl or {}).get("subject", "VocalFitness"), v, html=False)
         body_raw    = _render(custom_body or (tpl or {}).get("body", ""), v)
 
         if not os.environ.get("SMTP_PASSWORD"):

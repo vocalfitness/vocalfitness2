@@ -69,7 +69,7 @@ def _notify(lead: dict, title: str) -> None:
     body = (f"Nuova registrazione alla lecture \"{title}\"\n\nNome: {lead['name']}\nEmail: {lead['email']}\n"
             f"Corso di laurea: {lead['degree_course']}\nAteneo: {lead['university']}\n")
     msg = MIMEText(body, 'plain', 'utf-8')
-    msg['Subject'] = f"Nuova registrazione Lecture · {lead['name']}"
+    msg['Subject'] = "Nuova registrazione Lecture · " + " ".join(str(lead['name']).split())
     msg['From'] = user
     msg['To'] = 'admissions@vocalfitness.org'
     with smtplib.SMTP(os.environ.get('SMTP_SERVER'), int(os.environ.get('SMTP_PORT', '587'))) as srv:

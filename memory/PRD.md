@@ -3058,3 +3058,8 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 ### D1 follow-up — "Le mie risorse" dashboard (DONE, awaiting verification)
 - /lms = MyResourcesPage: tiles from GET /api/resources/mine (registry status open|upsell, cards excluded) + account box (role, expiry, Area Clienti link only for individual/group/staff, Esci). New registry resources appear automatically.
 - UserBar (Le mie risorse · name · expiry · Esci) on library, card, Lab, lessons (hidden inside iframes). Login default → /lms; Navbar "Le mie risorse" → /lms; useBackendHome non-admin → /lms; subscriber at /area-clienti → /lms. /ʊ/ first-time CTA hidden when library access.
+
+### Strada B · go-live PayPal (in corso)
+- Passo 1 FATTO: escaping HTML email. Le email Lectures erano già protette (handoff superato). Chiusi i buchi reali: `leads_forms.py` (MES, contatto, valutazione gratuita, onboarding, corporate: `_esc()` + oggetti su una riga con `_one_line()`), `admin_leads._render` (variabili escape nel corpo, oggetto testo semplice), oggetto notifica `lectures.py`. Test: form contatto con `<img onerror>` e un link → email solo ad admissions@, contatto di test cancellato.
+- Passo 2: deployment_agent → unico "blocker" = `.env` in .gitignore (presente dal 09/09, deploy precedenti riusciti, valori dai secrets live) → NON rimosso (committerebbe segreti). `memory/test_credentials.md` messo in .gitignore e tolto dal tracking git.
+- Prossimo: deploy SOLO su "vai" dell'utente → prove in produzione (lead, lecture, individual, collaboratore) → nascondere I-SLG837US7FVY / I-3WA8PRDJ0RT2 → switch PayPal Live insieme → abbonamento vero mensile €19 → rimborso.
