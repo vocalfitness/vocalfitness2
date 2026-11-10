@@ -3063,3 +3063,6 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - Passo 1 FATTO: escaping HTML email. Le email Lectures erano già protette (handoff superato). Chiusi i buchi reali: `leads_forms.py` (MES, contatto, valutazione gratuita, onboarding, corporate: `_esc()` + oggetti su una riga con `_one_line()`), `admin_leads._render` (variabili escape nel corpo, oggetto testo semplice), oggetto notifica `lectures.py`. Test: form contatto con `<img onerror>` e un link → email solo ad admissions@, contatto di test cancellato.
 - Passo 2: deployment_agent → unico "blocker" = `.env` in .gitignore (presente dal 09/09, deploy precedenti riusciti, valori dai secrets live) → NON rimosso (committerebbe segreti). `memory/test_credentials.md` messo in .gitignore e tolto dal tracking git.
 - Prossimo: deploy SOLO su "vai" dell'utente → prove in produzione (lead, lecture, individual, collaboratore) → nascondere I-SLG837US7FVY / I-3WA8PRDJ0RT2 → switch PayPal Live insieme → abbonamento vero mensile €19 → rimborso.
+
+## Regola utente (vincolante)
+- Operazioni irreversibili (deploy, switch PayPal Live, modifiche dati prod): controllo -> mostra esito all utente -> attendi il suo "vai" esplicito. Mai avviare in autonomia.
