@@ -29,6 +29,7 @@ import OfferPublicPage from "./pages/OfferPublicPage";
 import PrivacyPolicyPage from "./pages/PrivacyPolicyPage";
 import MesPianoLanding from "./pages/MesPianoLanding";
 import MesAdmin from "./pages/MesAdmin";
+import AssessmentMagnetPage from "./pages/AssessmentMagnetPage";
 import { AdminNotificationCenter } from "./components/admin/AdminNotificationCenter";
 import { ReturnToLecture } from "./components/lecture/ReturnToLecture";
 
@@ -118,6 +119,7 @@ function App() {
               <Route path="/privacy" element={<PrivacyPolicyPage />} />
               <Route path="/mes-pianoforte" element={<MesPianoLanding />} />
               <Route path="/mes-admin" element={<MesAdmin />} />
+              <Route path="/valutazione-gratuita" element={<AssessmentMagnetPage />} />
             </Routes>
           </BrowserRouter>
         </LanguageProvider>

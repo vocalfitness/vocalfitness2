@@ -388,7 +388,7 @@ def build_leads_forms_router(
 
             # Create message
             msg = MIMEMultipart('alternative')
-            msg['Subject'] = _one_line(f"Nuova Richiesta Valutazione Gratuita - {input.name}" if input.language == 'it' else f"New Free Assessment Request - {input.name}")
+            msg['Subject'] = _one_line(("[Instagram] " if input.source == 'instagram' else "") + (f"Nuova Richiesta Valutazione Gratuita - {input.name}" if input.language == 'it' else f"New Free Assessment Request - {input.name}"))
             msg['From'] = smtp_user
             msg['To'] = 'admissions@vocalfitness.org'
 
@@ -499,7 +499,7 @@ def build_leads_forms_router(
 
         # ===== Onboarding wizard: create a LEAD account + thank-you email (no access link) =====
         welcome_sent = False
-        if input.source == 'onboarding_wizard' and input.email:
+        if input.source in ('onboarding_wizard', 'instagram') and input.email:
             try:
                 existing_user = await db.users.find_one({"email": input.email})
                 user_doc = existing_user
@@ -544,12 +544,14 @@ def build_leads_forms_router(
                     if lang == 'it':
                         subj = "Grazie — abbiamo ricevuto la tua richiesta | VocalFitness"
                         greet = f"Ciao {_html.escape(input.name)},"
-                        intro = "Grazie per aver completato l'onboarding di VocalFitness. Abbiamo ricevuto le tue informazioni e ti ricontatteremo a breve per i prossimi passi della tua valutazione diagnostica."
+                        intro = ("Grazie per aver richiesto la valutazione gratuita con Steve Dapper. Abbiamo ricevuto le tue informazioni e ti ricontatteremo a breve per fissarla." if input.source == 'instagram'
+                                 else "Grazie per aver completato l'onboarding di VocalFitness. Abbiamo ricevuto le tue informazioni e ti ricontatteremo a breve per i prossimi passi della tua valutazione diagnostica.")
                         note = "Non è richiesta alcuna azione da parte tua: ti scriveremo noi. Se hai domande, puoi rispondere direttamente a questa email."
                     else:
                         subj = "Thank you — we've received your request | VocalFitness"
                         greet = f"Hi {_html.escape(input.name)},"
-                        intro = "Thank you for completing the VocalFitness onboarding. We've received your information and will be in touch shortly with the next steps for your diagnostic assessment."
+                        intro = ("Thank you for requesting a free assessment with Steve Dapper. We've received your information and will be in touch shortly to schedule it." if input.source == 'instagram'
+                                 else "Thank you for completing the VocalFitness onboarding. We've received your information and will be in touch shortly with the next steps for your diagnostic assessment.")
                         note = "No action is needed on your side — we'll reach out to you. If you have any questions, just reply to this email."
 
                     welcome_msg = MIMEMultipart('alternative')

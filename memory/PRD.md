@@ -3072,3 +3072,8 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - Prod incident: sub I-CN8VWR5JUF8N typed stefano.tarantola@gmai.com → Attiva created orphan account. User fixed account manually; orphan sub must be relinked via new "Collega" action AFTER next deploy.
 - Added (PREVIEW, not yet deployed): GET /admin/lms/subscriptions/{id}/matches, POST .../link, activate now 409s when no exact email match unless {user_id} or {create_new}; admin dialog SubscriptionMatchDialog.jsx; paywall email typo hint (lib/emailTypo.js). Tested iteration_64.
 - Note: no eslint-disable comments for react-hooks (plugin not configured → compile overlay).
+
+## 2026-11-10 — Instagram lead magnet (PREVIEW, deploy pending user "vai")
+- New public page /valutazione-gratuita (AssessmentMagnetPage.jsx + components/magnet/*): story-style hero (Steve portrait), 4-step form (nome, email w/ typo hint, livello CEFR, obiettivo + consenso), success screen. ?lang=en|it supported; utm_* saved in lead message.
+- Posts to POST /api/booking with source="instagram": saved in bookings (CRM), admin email subject "[Instagram] ...", lead account + thank-you email (instagram-specific copy).
+- Subscription safeguards deployed to prod 2026-11-10 (user to relink I-CN8VWR5JUF8N via Collega).
