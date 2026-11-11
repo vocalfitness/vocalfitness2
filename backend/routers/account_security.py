@@ -4,6 +4,7 @@ import hashlib
 import html as _html
 import re
 import secrets
+import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
@@ -16,6 +17,8 @@ RESET_MINUTES = 30
 MAX_REQUESTS_PER_HOUR = 5
 GENERIC = {"success": True, "message": "Se l'account esiste, abbiamo inviato un'email con il link per reimpostare la password."}
 _pool = ThreadPoolExecutor(max_workers=8)
+_jobs: set = set()
+CHUNK = 40
 USER_FIELDS = {"_id": 0, "id": 1, "username": 1, "email": 1, "full_name": 1, "role": 1}
 
 
@@ -110,10 +113,32 @@ def build_account_security_router(db, get_admin_user, site: str) -> APIRouter:
         if not pw or not verify_password(pw, (me or {}).get("hashed_password", "")):
             raise HTTPException(400, "La password inserita non è la tua password admin attuale")
         users = await db.users.find({"id": {"$ne": admin["id"]}},
-                                    {"_id": 0, "id": 1, "username": 1, "email": 1, "full_name": 1, "role": 1, "hashed_password": 1}).to_list(5000)
+                                    {"_id": 0, "id": 1, "username": 1, "email": 1, "full_name": 1, "role": 1, "hashed_password": 1}).to_list(10000)
+        job_id = str(uuid.uuid4())
+        await db.security_jobs.insert_one({"id": job_id, "admin_id": admin["id"], "status": "running", "checked": 0, "total": len(users),
+                                           "matches": [], "created_at": datetime.now(timezone.utc)})
+        _jobs.add(asyncio.create_task(_run_check(job_id, pw, users)))  # pw lives only in this task's memory
+        return {"job_id": job_id, "total": len(users)}
+
+    async def _run_check(job_id: str, pw: str, users: list):
         loop = asyncio.get_running_loop()
-        hits = await asyncio.gather(*[loop.run_in_executor(_pool, verify_password, pw, u.get("hashed_password") or "") for u in users])
-        matches = [{k: u.get(k) for k in ("id", "username", "email", "full_name", "role")} for u, hit in zip(users, hits) if hit]
-        return {"checked": len(users), "matches": matches}
+        try:
+            for i in range(0, len(users), CHUNK):
+                part = users[i:i + CHUNK]
+                hits = await asyncio.gather(*[loop.run_in_executor(_pool, verify_password, pw, u.get("hashed_password") or "") for u in part])
+                found = [{k: u.get(k) for k in ("id", "username", "email", "full_name", "role")} for u, hit in zip(part, hits) if hit]
+                await db.security_jobs.update_one({"id": job_id}, {"$inc": {"checked": len(part)}, "$push": {"matches": {"$each": found}}})
+            await db.security_jobs.update_one({"id": job_id}, {"$set": {"status": "done"}})
+        except Exception as e:  # surface failure to the polling admin
+            await db.security_jobs.update_one({"id": job_id}, {"$set": {"status": "error", "error": str(e)[:200]}})
+        finally:
+            _jobs.discard(asyncio.current_task())
+
+    @router.get("/admin/security/password-reuse-check/{job_id}")
+    async def password_reuse_status(job_id: str, admin: dict = Depends(get_admin_user)):
+        job = await db.security_jobs.find_one({"id": job_id, "admin_id": admin["id"]}, {"_id": 0, "admin_id": 0})
+        if not job:
+            raise HTTPException(404, "Controllo non trovato")
+        return job
 
     return router

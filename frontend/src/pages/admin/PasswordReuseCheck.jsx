@@ -11,11 +11,22 @@ export const PasswordReuseCheck = ({ backendUrl, token, showToast }) => {
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState(null);
   const [sent, setSent] = useState({});
+  const [progress, setProgress] = useState(null);
   const h = { headers: { Authorization: `Bearer ${token}` } };
   const run = async (e) => {
     e.preventDefault(); setBusy(true);
-    try { setRes((await axios.post(`${backendUrl}/api/admin/security/password-reuse-check`, { password: pw }, h)).data); setPw(''); }
-    catch (x) { showToast('error', x.response?.data?.detail || 'Controllo non riuscito'); } finally { setBusy(false); }
+    try {
+      const { job_id: id, total } = (await axios.post(`${backendUrl}/api/admin/security/password-reuse-check`, { password: pw }, h)).data;
+      setPw(''); setProgress({ checked: 0, total });
+      for (let i = 0; ; i += 1) {
+        if (i > 400) throw new Error('Il controllo non risponde: riprova');
+        await new Promise((r) => setTimeout(r, 1500));
+        const job = (await axios.get(`${backendUrl}/api/admin/security/password-reuse-check/${id}`, h)).data;
+        setProgress(job);
+        if (job.status === 'error') throw new Error(job.error || 'Controllo interrotto');
+        if (job.status === 'done') { setRes(job); break; }
+      }
+    } catch (x) { showToast('error', x.response?.data?.detail || x.message || 'Controllo non riuscito'); } finally { setBusy(false); setProgress(null); }
   };
   const sendReset = async (u) => {
     try { const r = await axios.post(`${backendUrl}/api/admin/security/send-reset/${u.id}`, {}, h); setSent((s) => ({ ...s, [u.id]: true })); showToast('success', `Link inviato a ${r.data.email}`); }
@@ -39,11 +50,17 @@ export const PasswordReuseCheck = ({ backendUrl, token, showToast }) => {
               <button disabled={busy || !pw} className="w-full py-2 rounded-lg bg-rose-600 hover:bg-rose-500 font-semibold disabled:opacity-50 inline-flex items-center justify-center gap-2" data-testid="password-reuse-run">
                 {busy && <Loader2 className="w-4 h-4 animate-spin" />} {busy ? 'Controllo in corso…' : 'Controlla tutti gli account'}
               </button>
+              {progress && (
+                <div data-testid="password-reuse-progress">
+                  <div className="h-2 rounded-full bg-slate-700 overflow-hidden"><div className="h-full bg-rose-500 transition-[width] duration-500" style={{ width: `${progress.total ? (100 * progress.checked) / progress.total : 0}%` }} /></div>
+                  <p className="mt-1 text-xs text-slate-400">{progress.checked} / {progress.total} account controllati — lascia aperta questa finestra</p>
+                </div>
+              )}
             </form>
           ) : (
             <div className="space-y-3" data-testid="password-reuse-result">
               <p className="text-sm" data-testid="password-reuse-summary">
-                Controllati <b>{res.checked}</b> account · {res.matches.length ? <span className="text-rose-300 font-semibold">{res.matches.length} hanno la tua password</span> : <span className="text-emerald-300 font-semibold">nessuno ha la tua password</span>}
+                Controllati <b>{res.total}</b> account · {res.matches.length ? <span className="text-rose-300 font-semibold">{res.matches.length} hanno la tua password</span> : <span className="text-emerald-300 font-semibold">nessuno ha la tua password</span>}
               </p>
               <div className="space-y-2 max-h-80 overflow-y-auto">
                 {res.matches.map((u) => (
