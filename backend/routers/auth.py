@@ -32,6 +32,7 @@ import jwt
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from pydantic import BaseModel
 
+from routers.account_security import find_login_candidates_query
 from utils.access import clear_media_cookie, set_media_cookie
 from utils.security import (
     ALGORITHM,
@@ -117,13 +118,16 @@ def build_auth_router(
     @router.post("/auth/login", response_model=TokenResponse)
     async def login(credentials: UserLogin, response: Response):
         """Login and get access token."""
-        user = await db.users.find_one(
-            {"$or": [{"username": credentials.username}, {"email": credentials.username.strip().lower(), "role": "lecture"}]},
-            {"_id": 0},
-        )
-        if not user or not verify_password(
-            credentials.password, user.get("hashed_password", ""),
-        ):
+        # Exact username first, then username/email ignoring case and surrounding spaces.
+        ident = credentials.username.strip()
+        user = await db.users.find_one({"username": ident}, {"_id": 0})
+        if not (user and verify_password(credentials.password, user.get("hashed_password", ""))):
+            user = None
+            async for cand in db.users.find(find_login_candidates_query(ident), {"_id": 0}).limit(5):
+                if verify_password(credentials.password, cand.get("hashed_password", "")):
+                    user = cand
+                    break
+        if not user:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Username o password non corretti",

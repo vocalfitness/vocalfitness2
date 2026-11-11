@@ -273,14 +273,25 @@ export const AdminEditorModal = ({
                   </div>
                   <div>
                     <label className="block text-sm text-slate-300 mb-1">Password *</label>
-                    <input type="password" value={formData.password || ''} onChange={e => setFormData({ ...formData, password: e.target.value })} className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white" data-testid="user-password-input" />
+                    <input type="text" name="vf-admin-new-user-pw" autoComplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" spellCheck={false} value={formData.password || ''} onChange={e => setFormData({ ...formData, password: e.target.value })} className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white font-mono" data-testid="user-password-input" />
                   </div>
                 </div>
               )}
               {showModal === 'edit-user' && (
-                <div>
-                  <label className="block text-sm text-slate-300 mb-1">{language === 'it' ? 'Nuova Password (lascia vuoto per non cambiare)' : 'New Password (leave empty to keep)'}</label>
-                  <input type="password" value={formData.password || ''} onChange={e => setFormData({ ...formData, password: e.target.value })} className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white" placeholder="••••••••" />
+                <div data-testid="user-password-section">
+                  {!formData.set_password ? (
+                    <button type="button" onClick={() => setFormData({ ...formData, set_password: true, password: '' })} className="text-sm text-cyan-300 hover:text-white underline underline-offset-4" data-testid="user-change-password-btn">
+                      {language === 'it' ? 'Cambia password' : 'Change password'}
+                    </button>
+                  ) : (
+                    <>
+                      <label className="block text-sm text-slate-300 mb-1">{language === 'it' ? 'Nuova password (min. 8 caratteri)' : 'New password (min. 8 chars)'}</label>
+                      <div className="flex gap-2">
+                        <input type="text" name="vf-admin-set-pw" autoComplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" spellCheck={false} value={formData.password || ''} onChange={e => setFormData({ ...formData, password: e.target.value })} className="flex-1 px-3 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white font-mono" data-testid="user-new-password-input" />
+                        <button type="button" onClick={() => { const { password, set_password, ...rest } = formData; setFormData(rest); }} className="px-3 py-2 rounded-lg border border-slate-600 text-slate-300 text-sm" data-testid="user-change-password-cancel">{language === 'it' ? 'Annulla' : 'Cancel'}</button>
+                      </div>
+                    </>
+                  )}
                 </div>
               )}
 

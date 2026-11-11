@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { Lock, User, Eye, EyeOff, ArrowLeft, Loader2, Sparkles } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { useAuth } from '../context/AuthContext';
@@ -133,7 +133,7 @@ const LoginPage = () => {
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
               <label className="block text-blue-200 text-sm font-medium mb-2">
-                Username
+                Username o email
               </label>
               <div className="relative">
                 <User className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-blue-400" />
@@ -142,7 +142,11 @@ const LoginPage = () => {
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   className="w-full pl-11 pr-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white placeholder-blue-300/50 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent transition-all"
-                  placeholder="Inserisci username"
+                  placeholder="Username o email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  autoComplete="username"
                   required
                   data-testid="login-username-input"
                 />
@@ -161,6 +165,7 @@ const LoginPage = () => {
                   onChange={(e) => setPassword(e.target.value)}
                   className="w-full pl-11 pr-12 py-3 bg-white/10 border border-white/20 rounded-lg text-white placeholder-blue-300/50 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent transition-all"
                   placeholder="Inserisci password"
+                  autoComplete="current-password"
                   required
                   data-testid="login-password-input"
                 />
@@ -189,6 +194,9 @@ const LoginPage = () => {
                 'Accedi'
               )}
             </Button>
+            <div className="text-right -mt-2">
+              <Link to="/password-dimenticata" className="text-sm text-blue-300 hover:text-white hover:underline underline-offset-4" data-testid="login-forgot-password-link">Password dimenticata?</Link>
+            </div>
           </form>
 
           {/* Help Text */}

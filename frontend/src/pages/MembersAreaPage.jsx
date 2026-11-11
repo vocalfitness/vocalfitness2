@@ -393,6 +393,11 @@ const MembersAreaPage = () => {
           </div>
           
           <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-4">
+            {!isAdmin() && (
+              <Button onClick={() => navigate('/lms')} variant="outline" className="border-cyan-500/50 text-cyan-300 hover:bg-cyan-500/20" data-testid="members-area-back-resources">
+                <ArrowLeft className="w-4 h-4 mr-1" /> Le mie risorse
+              </Button>
+            )}
             <div className="hidden sm:flex items-center gap-2 text-blue-200">
               <User className="w-4 h-4" />
               <span className="text-sm">{user?.full_name || user?.username}</span>

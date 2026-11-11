@@ -4,6 +4,7 @@ import { Plus, Send, Edit, Trash2, Search, UserPlus } from 'lucide-react';
 import { GROUP_COLORS } from './GroupEditorDialog';
 import { Button } from '../../components/ui/button';
 import { RoleBadge } from './roleLabels';
+import { PasswordReuseCheck } from './PasswordReuseCheck';
 
 /**
  * AdminUsersTab — user list with role/type badges + inline actions.
@@ -56,6 +57,8 @@ export const AdminUsersTab = ({
     <div>
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-lg font-semibold text-white">{language === 'it' ? 'Gestione Utenti' : 'User Management'}</h2>
+        <div className="flex items-center gap-2">
+        <PasswordReuseCheck backendUrl={backendUrl} token={token} showToast={showToast} />
         <Button
           onClick={() => { setFormData({ role: 'individual' }); setShowModal('create-user'); }}
           className="bg-green-600 hover:bg-green-700"
@@ -63,6 +66,7 @@ export const AdminUsersTab = ({
         >
           <Plus className="w-4 h-4 mr-2" /> {t.newUser}
         </Button>
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-2 mb-3">

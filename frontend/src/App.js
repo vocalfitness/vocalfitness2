@@ -30,6 +30,7 @@ import PrivacyPolicyPage from "./pages/PrivacyPolicyPage";
 import MesPianoLanding from "./pages/MesPianoLanding";
 import MesAdmin from "./pages/MesAdmin";
 import AssessmentMagnetPage from "./pages/AssessmentMagnetPage";
+import { ForgotPasswordPage, ResetPasswordPage } from "./pages/PasswordResetPages";
 import { AdminNotificationCenter } from "./components/admin/AdminNotificationCenter";
 import { ReturnToLecture } from "./components/lecture/ReturnToLecture";
 
@@ -100,6 +101,8 @@ function App() {
               <Route path="/lms/phoneme/:id" element={<PhonemeCardPage />} />
               <Route path="/lms/phoneme" element={<PhonemeCardPage />} />
               <Route path="/login" element={<LoginPage />} />
+              <Route path="/password-dimenticata" element={<ForgotPasswordPage />} />
+              <Route path="/reimposta-password" element={<ResetPasswordPage />} />
               <Route path="/area-clienti" element={<MembersAreaPage />} />
               <Route path="/admin" element={<AdminPage />} />
               <Route path="/admin/phonemes" element={<PhonemeAdminPage />} />

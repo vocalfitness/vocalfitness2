@@ -54,6 +54,9 @@ async def create_indexes():
         await db.users.create_index("id", unique=True)
         await db.users.create_index("email")
         await db.users.create_index("role")
+        await db.password_reset_tokens.create_index("token_hash", unique=True)
+        await db.password_reset_tokens.create_index("expires_at", expireAfterSeconds=86400)
+        await db.password_reset_requests.create_index("at", expireAfterSeconds=86400)
         
         # Member content indexes
         await db.member_content.create_index("id", unique=True)
@@ -375,6 +378,7 @@ class UserUpdate(BaseModel):
     notes: Optional[str] = None
     purchase_history: Optional[str] = None
     password: Optional[str] = None
+    set_password: Optional[bool] = None
     role: Optional[str] = None  # lead, subscriber, group, individual, collaborator, editor, manager, admin
     access_expires_at: Optional[str] = None
 
@@ -890,12 +894,15 @@ async def update_user(user_id: str, update: UserUpdate, admin: dict = Depends(ge
         raise HTTPException(status_code=404, detail="Utente non trovato")
     
     update_data = {k: v for k, v in update.model_dump().items() if v is not None}
-    
-    # Hash password if being updated
-    if "password" in update_data and update_data["password"]:
-        update_data["hashed_password"] = get_password_hash(update_data.pop("password"))
-    else:
-        update_data.pop("password", None)
+    new_password = update_data.pop("password", None)
+    set_password = update_data.pop("set_password", False)
+    now = datetime.now(timezone.utc).isoformat()
+    update_data.update(updated_at=now, updated_by=admin["username"])
+    # Password changes only on explicit intent: a stray (autofilled) value is ignored.
+    if set_password and new_password:
+        if len(new_password) < 8:
+            raise HTTPException(status_code=400, detail="La password deve avere almeno 8 caratteri")
+        update_data.update(hashed_password=get_password_hash(new_password), password_changed_at=now, password_changed_by=admin["username"])
     
     if update_data:
         await db.users.update_one({"id": user_id}, {"$set": update_data})
@@ -1946,6 +1953,7 @@ from routers.lectures import build_lectures_router
 from routers.lecture_extras import build_lecture_extras_router
 from routers.lecture_window import build_lecture_window_router
 from routers.paywall_activation import build_paywall_activation_router
+from routers.account_security import build_account_security_router
 from routers.phoneme_studio import build_phoneme_studio_router
 from routers.studio_bridge import build_studio_bridge_router
 from routers.lecture_rcount import build_lecture_rcount_router
@@ -1977,6 +1985,7 @@ api_router.include_router(build_lectures_router(db, get_current_user, get_admin_
 api_router.include_router(build_lecture_extras_router(db, get_current_user, get_crm_user, emergent_put, emergent_get, os.environ['FRONTEND_URL']))
 api_router.include_router(build_lecture_window_router(db, get_crm_user, os.environ['FRONTEND_URL']))
 api_router.include_router(build_paywall_activation_router(db, get_admin_user, os.environ['FRONTEND_URL']))
+api_router.include_router(build_account_security_router(db, get_admin_user, os.environ['FRONTEND_URL']))
 api_router.include_router(build_studio_bridge_router(db, get_admin_user, emergent_put, emergent_get, UPLOADS_DIR))
 api_router.include_router(build_phoneme_studio_router(db, get_admin_user, emergent_put))
 api_router.include_router(build_lecture_rcount_router(db, get_current_user, get_crm_user, os.environ['FRONTEND_URL']))
