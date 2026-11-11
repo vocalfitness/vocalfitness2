@@ -3077,3 +3077,7 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - New public page /valutazione-gratuita (AssessmentMagnetPage.jsx + components/magnet/*): story-style hero (Steve portrait), 4-step form (nome, email w/ typo hint, livello CEFR, obiettivo + consenso), success screen. ?lang=en|it supported; utm_* saved in lead message.
 - Posts to POST /api/booking with source="instagram": saved in bookings (CRM), admin email subject "[Instagram] ...", lead account + thank-you email (instagram-specific copy).
 - Subscription safeguards deployed to prod 2026-11-10 (user to relink I-CN8VWR5JUF8N via Collega).
+
+## 2026-11-10 — P0 fix: premium cards empty for non-admins (PREVIEW, deploy pending "vai")
+- Cause: PhonemeCardPage fetched /api/phonemes/{id} without JWT unless admin → server returned locked preview while access map said open (no paywall, empty card). Fix: send token whenever logged in. Verified via real UI, iteration_65 (group/individual/subscriber full; anon/lead paywall; logout re-locks). Prod CDN: cf-cache-status DYNAMIC (not cached).
+- LESSON: always verify gated content via real UI navigation, not direct API with token.

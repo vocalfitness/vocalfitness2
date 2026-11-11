@@ -1,0 +1,28 @@
+{
+  "summary": "Tested the fix for empty premium phoneme cards through the real UI: logged in on /login, opened /lms/phonemes and clicked a card from the library, while recording the /api/phonemes/{id} network calls. FIX VERIFIED: qa_group, qa_individual and qa_subscriber all get full content on ae-trap and i-kit: 30 common words shown, 3 example sentences and the real mnemonic, with no paywall. The network request carries 'Authorization: Bearer' and the response has locked=false, commonWords=30, exampleSentences=3. Admin sees full content and can open an unpublished draft (a temporary TEST card, deleted afterwards). Security still holds: anonymous visitors get the LMSPremiumPaywall on ae-trap and i-kit, with locked=true and 0 commonWords/exampleSentences/mnemonic in the response; u-foot stays open (locked=false, 30 words). In the library, anonymous users see the card as data-locked=true and clicking it opens the paywall. qa_lead cannot log in at all (backend returns 'Il tuo account non è ancora attivo', by design), so a lead user is effectively anonymous: paywall, locked=true. After logging out of qa_group with the user-bar 'Esci' button, the token is removed and ae-trap shows the paywall again with locked=true and no Authorization header, so nothing leaks from the previous session. A group user opening a draft gets 404 / 'Scheda non trovata'.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "PhonemeCardPage hotspot stage (e.g. i-kit)", "issues": ["48 of 52 cards have no assets.sideView, so the anatomy stage shows hotspots and labels on an empty dark background. This is a content/data gap that existed before and is unrelated to this fix."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "None for this bug: the fix works and the security gate holds.",
+    "Optional: upload the sagittal (sideView) images for the 48 cards that lack them (e.g. i-kit, e-dress, ah-strut), or show a placeholder image."
+  ],
+  "critical_code_review_comments": [
+    "PhonemeCardPage fetch now sends the Bearer token whenever one exists, and the effect re-runs when the token changes (deps [id, isAdmin, token]). On logout the token becomes null and the fetch re-runs without auth. Correct.",
+    "Server public_get gates content per user (can_card -> card_preview) and restricts drafts to admin. Correct and remains the source of truth.",
+    "The catch fallback to the hardcoded PHONEMES map only contains u-foot, which is public, so it cannot leak premium content.",
+    "PhonemeCardPage.jsx is well over 700 lines; consider splitting it."
+  ],
+  "updated_files": ["/app/test_reports/iteration_65.json"],
+  "success_rate": {"backend": "N/A (UI-driven, network inspected)", "frontend": "100%"},
+  "seed_data_creation": "Created a temporary draft card 'test-draft-qa' (published=false) through the admin API to test draft access, then deleted it (confirmed 404). No other data changed.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "qa_lead cannot log in (backend rejects role=lead), so testing a lead user is the same as testing anonymous. Library card testid: phoneme-library-card-{id} (data-locked attribute). Paywall testid: lms-paywall. Content testids: phoneme-word-{i}, phoneme-example-{i}, phoneme-mnemonic-phrase. Logout testid: user-bar-logout. All 52 cards are published; there are no drafts in the DB."
+}
