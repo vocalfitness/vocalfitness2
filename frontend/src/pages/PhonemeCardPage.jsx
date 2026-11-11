@@ -412,10 +412,8 @@ const PhonemeCardPage = () => {
     let cancelled = false;
     setPhonemeLoading(!PHONEMES[id]);
     const API = process.env.REACT_APP_BACKEND_URL;
-    // Public endpoint. When the caller is a signed-in admin we pass the
-    // JWT so the backend also returns draft (published=false) cards —
-    // otherwise anonymous users can only see published cards.
-    const headers = isAdmin && token ? { Authorization: `Bearer ${token}` } : {};
+    // Server decides full card vs locked preview from the JWT; drafts stay admin-only server-side.
+    const headers = token ? { Authorization: `Bearer ${token}` } : {};
     fetch(`${API}/api/phonemes/${id}`, { headers })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
       .then((data) => {
