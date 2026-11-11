@@ -72,9 +72,12 @@ export const ResetPasswordPage = () => {
       ) : (
         <form onSubmit={submit} className="space-y-4">
           {[[pw, setPw, 'Nuova password (min. 8 caratteri)', 'reset-password-new'], [pw2, setPw2, 'Ripeti la nuova password', 'reset-password-confirm']].map(([v, set, ph, id]) => (
-            <div key={id} className="relative">
-              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-blue-400" />
-              <input type="password" value={v} onChange={(e) => set(e.target.value)} placeholder={ph} autoComplete="new-password" minLength={8} required className={field} data-testid={id} />
+            <div key={id}>
+              <label htmlFor={id} className="block text-blue-200 text-sm mb-1">{ph}</label>
+              <div className="relative">
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-blue-400" />
+                <input id={id} type="password" value={v} onChange={(e) => set(e.target.value)} autoComplete="new-password" minLength={8} required className={field} data-testid={id} />
+              </div>
             </div>
           ))}
           {mismatch && <p className="text-amber-300 text-sm" data-testid="reset-password-mismatch">Le due password non coincidono</p>}

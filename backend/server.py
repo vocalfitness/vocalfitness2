@@ -57,6 +57,8 @@ async def create_indexes():
         await db.password_reset_tokens.create_index("token_hash", unique=True)
         await db.password_reset_tokens.create_index("expires_at", expireAfterSeconds=86400)
         await db.password_reset_requests.create_index("at", expireAfterSeconds=86400)
+        await db.login_attempts.create_index("at", expireAfterSeconds=3600)
+        await db.login_attempts.create_index("key")
         
         # Member content indexes
         await db.member_content.create_index("id", unique=True)

@@ -1,0 +1,38 @@
+{
+  "summary": "Frontend tests through the real UI of the password lockout fixes and the self-service reset. All 7 requested flows PASS. (1) Admin edit-user modal: no password input and no type=password input by default, only the 'Cambia password' button (user-change-password-btn). Changed qa_individual's expiry and saved, then qa_individual logged in with QaTest2026! (password kept). Expiry restored to 2026-12-26. (2) 'Cambia password' shows user-new-password-input (type=text) and an Annulla button; Annulla removes the input. Set qa_subscriber to NuovaQa2026!: the new password works and the old one is rejected. Restored to QaTest2026! through the same modal and checked by logging in. (3) /login: label 'Username o email', autocapitalize=none, and the forgot link goes to /password-dimenticata. Login works with QA_GROUP, ' qa_group ', qa_group@example.com and QA_Group@Example.com. A wrong password shows 'Username o password non corretti'. (4) /password-dimenticata shows the same generic message for qa_group and for ghost@example.com (2 requests used), and the back link is present. (5) /reimposta-password without a token shows reset-password-no-token. With ?token=bogus, mismatched passwords show reset-password-mismatch and keep submit disabled; matching passwords give the error 'Link non valido o scaduto: richiedine uno nuovo' with a 'Nuovo link' link. (6) Controllo password: the run button is disabled when the field is empty; a wrong admin password shows an error toast; the correct one shows 'Controllati 14 account · nessuno ha la tua password' with 0 matches. (7) qa_group: the 'Area Clienti' link on /lms opens /area-clienti; the members-area-back-resources button ('Le mie risorse') goes back to /lms on desktop and mobile (390px). Admin does not see the button.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/auth/login", "issue": "Playbook check: there is no brute-force lockout or throttle on login (only forgot-password is rate limited). Login now also matches by email/case, which slightly widens the guessing surface."},
+      {"endpoint": "CORS (server.py:2001)", "issue": "If CORS_ORIGINS is unset, it falls back to '*' while allow_credentials=True. Use explicit origins with no default."},
+      {"endpoint": "POST /api/auth/reset-password", "issue": "After a reset or an admin password change, sessions that already exist (old JWTs) stay valid. Consider adding a password_changed_at check in token validation."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Admin edit-user modal", "issues": ["The expiry field uses the browser's native date picker (input type=date), not the shadcn calendar. Not a regression."]},
+      {"screen": "/reimposta-password", "issues": ["The two password fields have only placeholders and no visible labels (minor accessibility issue)."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Optional: add per-IP/username throttling to /api/auth/login (playbook brute-force check).",
+    "Optional: remove the CORS '*' default when allow_credentials=True.",
+    "Optional: invalidate existing JWTs after a password reset or change."
+  ],
+  "critical_code_review_comments": [
+    "update_user only hashes the password when set_password is true and a password is given (min 8); a stray autofilled value is ignored. Correct.",
+    "Login checks the exact username first, then tries up to 5 case-insensitive username/email matches with re.escape. Safe against regex injection.",
+    "Reset tokens are stored as sha256 hashes and are single-use via an atomic find_one_and_update, with a 30-min expiry; older tokens are superseded. Good.",
+    "The password-reuse check runs bcrypt in a thread pool and excludes the admin's own account (14 checked out of 15 users). OK.",
+    "MembersAreaPage.jsx is 1012 lines and AdminEditorModal.jsx is 829 lines, both over the 700-line guideline. Consider splitting them."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "not in scope (backend already verified by main agent)", "frontend": "100% (7/7 flows)"},
+  "seed_data_creation": "None. qa_individual's expiry was changed and restored to 2026-12-26. qa_subscriber's password was changed to NuovaQa2026! and restored to QaTest2026! (password_changed_by=admin). 2 forgot-password requests were sent (qa_group, ghost@example.com).",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "The members area shows 3 queued admin popups (popup-overlay) that block clicks. Close them in a loop with popup-close-button before clicking header buttons. The edit button for a user is found via a tr containing the username, then [data-testid^=edit-user-]. qa_individual id c042f0b2-3def-46b0-b5ed-05230c8c2ab0, qa_subscriber id dea09878-e2f2-4754-8340-e257b6bc3e80. Forgot-password is limited to 5 requests per hour per IP or identifier."
+}

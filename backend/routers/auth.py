@@ -25,14 +25,14 @@ from __future__ import annotations
 
 import re
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Callable, Type
 
 import jwt
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel
 
-from routers.account_security import find_login_candidates_query
+from routers.account_security import _client_ip as _ip, find_login_candidates_query
 from utils.access import clear_media_cookie, set_media_cookie
 from utils.security import (
     ALGORITHM,
@@ -116,10 +116,14 @@ def build_auth_router(
 
     # ---- AUTH ------------------------------------------------------------ #
     @router.post("/auth/login", response_model=TokenResponse)
-    async def login(credentials: UserLogin, response: Response):
+    async def login(credentials: UserLogin, response: Response, request: Request):
         """Login and get access token."""
         # Exact username first, then username/email ignoring case and surrounding spaces.
         ident = credentials.username.strip()
+        key = f"{_ip(request)}:{ident.lower()}"
+        since = datetime.now(timezone.utc) - timedelta(minutes=15)
+        if await db.login_attempts.count_documents({"key": key, "at": {"$gte": since}}) >= 8:
+            raise HTTPException(status_code=429, detail="Troppi tentativi: riprova tra 15 minuti oppure usa «Password dimenticata?»")
         user = await db.users.find_one({"username": ident}, {"_id": 0})
         if not (user and verify_password(credentials.password, user.get("hashed_password", ""))):
             user = None
@@ -128,6 +132,7 @@ def build_auth_router(
                     user = cand
                     break
         if not user:
+            await db.login_attempts.insert_one({"key": key, "at": datetime.now(timezone.utc)})
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Username o password non corretti",

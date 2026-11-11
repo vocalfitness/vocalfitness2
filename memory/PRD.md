@@ -3081,3 +3081,10 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 ## 2026-11-10 — P0 fix: premium cards empty for non-admins (PREVIEW, deploy pending "vai")
 - Cause: PhonemeCardPage fetched /api/phonemes/{id} without JWT unless admin → server returned locked preview while access map said open (no paywall, empty card). Fix: send token whenever logged in. Verified via real UI, iteration_65 (group/individual/subscriber full; anon/lead paywall; logout re-locks). Prod CDN: cf-cache-status DYNAMIC (not cached).
 - LESSON: always verify gated content via real UI navigation, not direct API with token.
+
+## 2026-11-11 — Password lockout fix (PREVIEW, deploy pending "vai")
+- Root cause B: admin edit-user password input autofilled by browser with admin pw → overwrote customer pw. Fix: field hidden behind "Cambia password" (type text, pw-manager ignore attrs); server update_user changes pw only with set_password=true (min 8), logs updated_at/by, password_changed_at/by.
+- Cause A: login exact/case-sensitive (email fallback only lecture). Fix: exact username, then username/email case-insensitive trimmed, any role; login throttle 8 fails/15min per ip:identifier (login_attempts TTL).
+- New routers/account_security.py: POST /auth/forgot-password (generic reply, 5/h per ip|identifier), POST /auth/reset-password (sha256 token, 30 min, single use), POST /admin/security/password-reuse-check (admin re-enters own pw, lists accounts with same pw), POST /admin/security/send-reset/{user_id}.
+- Pages: /password-dimenticata, /reimposta-password; Login "Password dimenticata?", autocapitalize off. Area Clienti "← Le mie risorse". Tested iteration_66 + script.
+- Not done (backlog): invalidate old JWTs after password change; CORS '*' fallback when CORS_ORIGINS unset.
