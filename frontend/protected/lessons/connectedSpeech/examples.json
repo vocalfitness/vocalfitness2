@@ -1,0 +1,62 @@
+[
+  {"id": "ln1", "ph": "linking", "text": "an apple", "cit": "/ən ˈæpl̩/", "conn": "/ə.ˈnæpl̩/", "at": 0},
+  {"id": "ln2", "ph": "linking", "text": "pick it up", "cit": "/pɪk ɪt ʌp/", "conn": "/ˈpɪ.kɪ.ˈtʌp/", "at": 0},
+  {"id": "ln3", "ph": "linking", "text": "turn it off", "cit": "/tɜːn ɪt ɒf/", "conn": "/ˈtɜː.nɪ.ˈtɒf/", "at": 0},
+  {"id": "ln4", "ph": "linking", "text": "what is it?", "cit": "/wɒt ɪz ɪt/", "conn": "/ˈwɒ.tɪ.ˈzɪt/", "at": 1},
+
+  {"id": "lr1", "ph": "linking-r", "text": "for a doctor", "cit": "/fɔː ə ˈdɒktə/", "conn": "/fər‿ə ˈdɒktə/", "at": 0},
+  {"id": "lr2", "ph": "linking-r", "text": "in your eye", "cit": "/ɪn jɔː aɪ/", "conn": "/ɪn jɔːr‿ˈaɪ/", "at": 1},
+  {"id": "lr3", "ph": "linking-r", "text": "War and Peace", "cit": "/wɔː ənd piːs/", "conn": "/ˈwɔːr‿ən ˈpiːs/", "at": 0},
+  {"id": "lr4", "ph": "linking-r", "text": "father-in-law", "cit": "/ˈfɑːðə ɪn lɔː/", "conn": "/ˈfɑːðər‿ɪn.lɔː/", "at": null},
+
+  {"id": "ir1", "ph": "intrusive-r", "text": "law and order", "cit": "/lɔː ənd ˈɔːdə/", "conn": "/ˈlɔːr‿ənd‿ˈɔːdə/", "at": 0},
+  {"id": "ir2", "ph": "intrusive-r", "text": "the media are to blame", "cit": "/ðə ˈmiːdiə ɑː tə bleɪm/", "conn": "/ðə ˈmiːdiər‿ɑː tə ˈbleɪm/", "at": 1},
+  {"id": "ir3", "ph": "intrusive-r", "text": "draw a card", "cit": "/drɔː ə kɑːd/", "conn": "/ˈdrɔːr‿ə ˈkɑːd/", "at": 0},
+  {"id": "ir4", "ph": "intrusive-r", "text": "I saw a film", "cit": "/aɪ sɔː ə fɪlm/", "conn": "/aɪ ˈsɔːr‿ə ˈfɪlm/", "at": 1},
+
+  {"id": "gl1", "ph": "glides", "text": "go away", "cit": "/ɡəʊ əˈweɪ/", "conn": "/ˈɡəʊ‿wə.ˈweɪ/", "at": 0},
+  {"id": "gl2", "ph": "glides", "text": "do it", "cit": "/duː ɪt/", "conn": "/ˈduː‿wɪt/", "at": 0},
+  {"id": "gl3", "ph": "glides", "text": "he asked", "cit": "/hiː ɑːskt/", "conn": "/hiː‿ˈjɑːskt/", "at": 0},
+  {"id": "gl4", "ph": "glides", "text": "I am not", "cit": "/aɪ æm nɒt/", "conn": "/aɪ‿jəm ˈnɒt/", "at": 0},
+
+  {"id": "el1", "ph": "elision-td", "text": "next week", "cit": "/nekst wiːk/", "conn": "/neks ˈwiːk/", "at": 0},
+  {"id": "el2", "ph": "elision-td", "text": "I must leave", "cit": "/aɪ mʌst liːv/", "conn": "/aɪ məs ˈliːv/", "at": 1},
+  {"id": "el3", "ph": "elision-td", "text": "my friend Larry", "cit": "/maɪ frend ˈlæri/", "conn": "/maɪ ˈfren ˈlæri/", "at": 1},
+  {"id": "el4", "ph": "elision-td", "text": "the Gold Coast", "cit": "/ðə ɡəʊld kəʊst/", "conn": "/ðə ˈɡəʊl ˈkəʊst/", "at": 1},
+  {"id": "el5", "ph": "elision-td", "text": "I can't stand it", "cit": "/aɪ kɑːnt stænd ɪt/", "conn": "/aɪ ˈkɑːn ˈstænd‿ɪt/", "at": 1},
+
+  {"id": "eh1", "ph": "elision-h", "text": "tell him", "cit": "/tel hɪm/", "conn": "/ˈtel‿ɪm/", "at": 0},
+  {"id": "eh2", "ph": "elision-h", "text": "I think he's gone", "cit": "/aɪ θɪŋk hiːz ɡɒn/", "conn": "/aɪ ˈθɪŋk‿iz ˈɡɒn/", "at": 1},
+  {"id": "eh3", "ph": "elision-h", "text": "she missed her bus", "cit": "/ʃiː mɪst hɜː bʌs/", "conn": "/ʃi ˈmɪst‿ə ˈbʌs/", "at": 1},
+  {"id": "eh4", "ph": "elision-h", "text": "I like his coat", "cit": "/aɪ laɪk hɪz kəʊt/", "conn": "/aɪ ˈlaɪk‿ɪz ˈkəʊt/", "at": 1},
+
+  {"id": "as1", "ph": "assim-place", "text": "ten pairs", "cit": "/ten peəz/", "conn": "/tem ˈpeəz/", "at": 0},
+  {"id": "as2", "ph": "assim-place", "text": "Green Park", "cit": "/ɡriːn pɑːk/", "conn": "/ˈɡriːm ˈpɑːk/", "at": 0},
+  {"id": "as3", "ph": "assim-place", "text": "ten cups", "cit": "/ten kʌps/", "conn": "/teŋ ˈkʌps/", "at": 0},
+  {"id": "as4", "ph": "assim-place", "text": "white paint", "cit": "/waɪt peɪnt/", "conn": "/waɪp ˈpeɪnt/", "at": 0},
+  {"id": "as5", "ph": "assim-place", "text": "that car", "cit": "/ðæt kɑː/", "conn": "/ðæk ˈkɑː/", "at": 0},
+  {"id": "as6", "ph": "assim-place", "text": "a good boy", "cit": "/ə ɡʊd bɔɪ/", "conn": "/ə ɡʊb ˈbɔɪ/", "at": 1},
+  {"id": "as7", "ph": "assim-place", "text": "the red carpet", "cit": "/ðə red ˈkɑːpɪt/", "conn": "/ðə reɡ ˈkɑːpɪt/", "at": 1},
+
+  {"id": "co1", "ph": "coalescence", "text": "would you", "cit": "/wʊd juː/", "conn": "/ˈwʊdʒu/", "at": 0},
+  {"id": "co2", "ph": "coalescence", "text": "don't you", "cit": "/dəʊnt juː/", "conn": "/ˈdəʊntʃu/", "at": 0},
+  {"id": "co3", "ph": "coalescence", "text": "I've got you", "cit": "/aɪv ɡɒt juː/", "conn": "/aɪv ˈɡɒtʃu/", "at": 1},
+  {"id": "co4", "ph": "coalescence", "text": "bless you", "cit": "/bles juː/", "conn": "/ˈbleʃu/", "at": 0},
+  {"id": "co5", "ph": "coalescence", "text": "this year", "cit": "/ðɪs jɪə/", "conn": "/ðɪ.ˈʃɪə/", "at": 0},
+
+  {"id": "ge1", "ph": "gemination", "text": "social life", "cit": "/ˈsəʊʃl̩ laɪf/", "conn": "/ˈsəʊʃə.ˈlːaɪf/", "at": 0},
+  {"id": "ge2", "ph": "gemination", "text": "a pet turtle", "cit": "/ə pet ˈtɜːtl̩/", "conn": "/ə pe.ˈtːɜːtl̩/", "at": 1},
+  {"id": "ge3", "ph": "gemination", "text": "it took ages", "cit": "/ɪt tʊk ˈeɪdʒɪz/", "conn": "/ɪ.ˈtːʊk‿ˈeɪdʒɪz/", "at": 0},
+  {"id": "ge4", "ph": "gemination", "text": "he looks sad", "cit": "/hiː lʊks sæd/", "conn": "/hi ˈlʊk.ˈsːæd/", "at": 1},
+
+  {"id": "ur1", "ph": "unreleased", "text": "a quick chat", "cit": "/ə kwɪk tʃæt/", "conn": "/ə ˈkwɪk̚ ˈtʃæt/", "at": 1},
+  {"id": "ur2", "ph": "unreleased", "text": "a sad time", "cit": "/ə sæd taɪm/", "conn": "/ə ˈsæd̚ ˈtaɪm/", "at": 1},
+  {"id": "ur3", "ph": "unreleased", "text": "sit down", "cit": "/sɪt daʊn/", "conn": "/ˈsɪt̚ ˈdaʊn/", "at": 0},
+  {"id": "ur4", "ph": "unreleased", "text": "a big game", "cit": "/ə bɪɡ ɡeɪm/", "conn": "/ə ˈbɪɡ̚ ˈɡeɪm/", "at": 1},
+
+  {"id": "wf1", "ph": "weak-forms", "text": "a cup of tea", "cit": "/eɪ kʌp ɒv tiː/", "conn": "/ə ˈkʌp‿əv ˈtiː/", "at": 1},
+  {"id": "wf2", "ph": "weak-forms", "text": "fish and chips", "cit": "/fɪʃ ænd tʃɪps/", "conn": "/ˈfɪʃ‿n̩ ˈtʃɪps/", "at": 0},
+  {"id": "wf3", "ph": "weak-forms", "text": "I can swim", "cit": "/aɪ kæn swɪm/", "conn": "/aɪ kən ˈswɪm/", "at": null},
+  {"id": "wf4", "ph": "weak-forms", "text": "I have to go", "cit": "/aɪ hæv tuː ɡəʊ/", "conn": "/aɪ ˈhæftə ˈɡəʊ/", "at": 1},
+  {"id": "wf5", "ph": "weak-forms", "text": "eggs for breakfast", "cit": "/eɡz fɔː ˈbrekfəst/", "conn": "/ˈeɡz fə ˈbrekfəst/", "at": null}
+]

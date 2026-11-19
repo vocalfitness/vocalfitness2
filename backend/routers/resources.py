@@ -9,6 +9,8 @@ from pydantic import BaseModel, Field
 from utils.resource_registry import ACCESS_TYPES, parse_dt
 
 BUNDLES_DIR = Path(__file__).resolve().parent.parent / "protected_bundles"
+AUDIO_DIRS = {"lesson-connected-speech": Path(__file__).resolve().parent.parent / "lesson_audio" / "connected-speech"}
+_AUDIO_RE = re.compile(r"^[a-z0-9]{2,8}-(nat|slow)\.mp3$")
 _ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,60}$")
 
 
@@ -56,6 +58,19 @@ def build_resources_router(registry, get_admin_user, get_optional_user) -> APIRo
         if not f.is_file():
             raise HTTPException(404, "Contenuto non disponibile")
         return Response(f.read_bytes(), media_type="application/javascript", headers={"Cache-Control": "private, no-store"})
+
+    @router.get("/resources/{resource_id}/audio/{name}")
+    async def lesson_audio(resource_id: str, name: str, user: Optional[dict] = Depends(get_optional_user)):
+        res = (await registry.all()).get(resource_id)
+        folder = AUDIO_DIRS.get(resource_id)
+        if not res or not folder or not _AUDIO_RE.match(name):
+            raise HTTPException(404, "Audio non trovato")
+        if not registry.allowed(res, user):
+            raise HTTPException(403, "Contenuto riservato agli abbonati")
+        f = folder / name
+        if not f.is_file():
+            raise HTTPException(404, "Audio non trovato")
+        return Response(f.read_bytes(), media_type="audio/mpeg", headers={"Cache-Control": "private, max-age=3600"})
 
     @router.get("/admin/resource-registry")
     async def list_resources(_: dict = Depends(get_admin_user)):

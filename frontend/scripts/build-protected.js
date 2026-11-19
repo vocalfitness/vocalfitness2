@@ -8,6 +8,7 @@ const OUT = path.resolve(__dirname, '../../backend/protected_bundles');
 const ENTRIES = {
   'lesson-vowels': 'protected/lessons/VowelTourPage.jsx',
   'lesson-consonants': 'protected/lessons/ConsonantTourPage.jsx',
+  'lesson-connected-speech': 'protected/lessons/ConnectedSpeechPage.jsx',
 };
 // Modules shared with the host app (same React / router / language context instance).
 const SHARED = { react: 'react', 'react/jsx-runtime': 'react/jsx-runtime', 'react-router-dom': 'react-router-dom' };

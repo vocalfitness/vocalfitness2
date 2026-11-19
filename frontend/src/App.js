@@ -117,6 +117,7 @@ function App() {
               <Route path="/scopri-il-tuo-livello" element={<LevelTestPage />} />
               <Route path="/lezioni/vocali-rp-us" element={<ProtectedBundle id="lesson-vowels" label="Vocali RP e US" />} />
               <Route path="/lezioni/consonanti-rp-us" element={<ProtectedBundle id="lesson-consonants" label="Consonanti RP e US" />} />
+              <Route path="/lezioni/connected-speech" element={<ProtectedBundle id="lesson-connected-speech" label="Connected Speech" />} />
               <Route path="/crm" element={<CrmPage />} />
               <Route path="/offerta/:token" element={<OfferPublicPage />} />
               <Route path="/privacy" element={<PrivacyPolicyPage />} />

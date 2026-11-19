@@ -21,6 +21,7 @@ DEFAULT_RESOURCES: List[dict] = [
     {"id": "vocal-lab", "label": "Vocal Lab", "kind": "tool", "path": "/lms/vocal-lab", "access": "premium", "roles": PREMIUM_DEFAULT, **GRANT_LEGACY},
     {"id": "lesson-vowels", "label": "Lezione · Vocali RP e US", "kind": "lesson", "path": "/lezioni/vocali-rp-us", "access": "premium", "roles": PREMIUM_DEFAULT, "bundle": "lesson-vowels.js", **GRANT_LEGACY},
     {"id": "lesson-consonants", "label": "Lezione · Consonanti RP e US", "kind": "lesson", "path": "/lezioni/consonanti-rp-us", "access": "premium", "roles": PREMIUM_DEFAULT, "bundle": "lesson-consonants.js", **GRANT_LEGACY},
+    {"id": "lesson-connected-speech", "label": "Lezione · Connected Speech", "kind": "lesson", "path": "/lezioni/connected-speech", "access": "premium", "roles": PREMIUM_DEFAULT, "bundle": "lesson-connected-speech.js", **GRANT_LEGACY},
     {"id": "card-u-foot", "label": "Scheda /ʊ/ FOOT", "kind": "card", "path": "/lms/phoneme/u-foot", "access": "public", "roles": []},
     {"id": "lecture-sound-of-authority", "label": "Lecture · The Sound of Authority", "kind": "lecture", "path": "/sound-of-authority", "slug": "sound-of-authority", **LECTURE_RULE},
 ]
