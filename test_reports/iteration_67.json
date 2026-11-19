@@ -1,0 +1,36 @@
+{
+  "summary": "Connected Speech lesson tested end-to-end in the real UI (desktop 1920 + mobile 390) as qa_subscriber, qa_group and qa_individual, plus a pytest access suite (9/9 pass). Everything requested works: the /lms card, the lesson page (hero, 5 family cards, 11 sections with a rule each, 50 examples), audio for both modes (all 200, playing state shown), map scroll, quiz (8 questions, green/red feedback, score matches, reset), find-the-spot (6 items, feedback, score), record & compare (getUserMedia worked in headless: stop -> playback shown, no crash), summary (11 rows; cs-print calls window.print once; the print layout shows only the summary in black on white), IT/EN toggle, and the back link to /lms. Anonymous visitors see the lms-paywall and the bundle is never requested. Bundle and audio return 403 without a token, and qa_lead cannot log in. No page errors. Problems found: the U+031A 'no audible release' mark shows as empty boxes, some text stays Italian in EN mode, and some find-the-spot items have more than one valid gap.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Unreleased-plosive notation (section 'unreleased', summary row, legend, examples ur1-ur4)", "issue": "The combining diacritic U+031A (p̚ t̚ k̚ ...) shows as empty boxes. The Google Fonts Noto Sans css2 subsets do not cover U+031A in any unicode-range, so the browser falls back to system fonts. Seen in headless Chromium; may also happen on Android, Linux and some Windows systems. Also, the legend '· ̚ nessun rilascio' puts the combining mark on a space.", "selector": "[data-testid=cs-rule-unreleased], [data-testid=cs-summary]", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "EN mode", "issues": ["Rule strings are not translated: 'senza r grafica', '+ r grafica', '(non accentati)', 'parole grammaticali non accentate → forma debole' stay Italian (cs-rule-intrusive-r, linking-r, elision-h, weak-forms and the summary)", "The record select uses p.t.it for its optgroup labels, so they stay Italian in EN"]},
+      {"screen": "Summary table (desktop)", "issues": ["Each family is a separate table with auto column widths, so the example column starts at a different x in each family (looks uneven). Use table-fixed or set column widths."]},
+      {"screen": "Exercise 2 content", "issues": ["Some items have more than one valid gap but only one counts as correct: 'pick it up' and 'turn it off' (catenation also at it|up, it|off), 'it took ages' (took|ages also catenation), 'I am not' (am|not has no glide, fine). Users who click the other valid link are marked wrong. Exclude these items or accept several gaps."]},
+      {"screen": "Audio playback", "issues": ["When fetching or playing fails, play() emits 'error' but no message is shown. The button just goes back to idle. Consider a small error toast or state."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_connected_speech_access.py", "/app/test_reports/pytest/pytest_connected_speech.xml"],
+  "action_items": [
+    "Make U+031A render: self-host a font that has the combining marks (e.g. Charis SIL / Gentium / full Noto Sans) or add it via @font-face, then rebuild the protected bundle",
+    "Translate rule strings for EN (make the rule an {it,en} object or move the Italian words out) and the optgroup labels (use L(p.t))",
+    "Fix ambiguous find-the-spot items (ln2, ln3, ge3) or support several correct gaps",
+    "Optional: align the summary columns across families; show an audio error state"
+  ],
+  "critical_code_review_comments": [
+    "Phenomenon.jsx: object URLs in the blobs Map are never revoked (fine for 100 small files, but note it)",
+    "Exercises.jsx RecordCompare: the stream is not stopped if the component unmounts while recording (mic stays on after navigating away). Add an effect cleanup",
+    "Exercises.jsx onstop closure uses a stale 'url', so the previous blob URL may not be revoked",
+    "Backend lesson_audio: the regex whitelist plus the registry.allowed check are correct; traversal and unknown names return 404 and unauthenticated requests 403"
+  ],
+  "updated_files": ["/app/backend/tests/test_connected_speech_access.py"],
+  "success_rate": {"backend": "100%", "frontend": "95%"},
+  "test_credentials": "qa_subscriber/qa_group/qa_individual QaTest2026!, admin VocalFitness2026!, qa_lead blocked by design",
+  "seed_data_creation": "None",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Lesson at /lezioni/connected-speech is loaded from the protected bundle /api/resources/lesson-connected-speech/bundle. Audio is fetched with a Bearer token from localStorage vf_token. Note: page.evaluate('...; window.print=()=>{}') with a string expression that returns a function makes Playwright call that function, so the print count looks doubled. Set the override inside an arrow function instead. Do not regenerate audio (ElevenLabs credits)."
+}

@@ -3089,3 +3089,10 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - Pages: /password-dimenticata, /reimposta-password; Login "Password dimenticata?", autocapitalize off. Area Clienti "← Le mie risorse". Tested iteration_66 + script.
 - Not done (backlog): invalidate old JWTs after password change; CORS '*' fallback when CORS_ORIGINS unset.
 - 2026-11-11: password-reuse-check failed in prod (proxy timeout, too many accounts for one request). Now background job: POST returns job_id, GET /admin/security/password-reuse-check/{job_id} polls progress (db.security_jobs, TTL 1d, pw only in task memory, chunks of 40). Tested 314 accounts ~36s. Deploy pending "vai".
+
+## 2026-11-19 — New lesson: Connected Speech (PREVIEW, deploy pending "vai")
+- Source: user PDF "Connected Speech ITA" (Speak Right 2019). Rebuilt with standard terminology (Roach/Cruttenden), corrections NOT flagged (user choice).
+- Protected bundle lesson-connected-speech (frontend/protected/lessons/ConnectedSpeechPage.jsx + connectedSpeech/{data.js,examples.json,Phenomenon,Exercises,Summary}); build: `cd /app/frontend && yarn build:protected`. Route /lezioni/connected-speech; registry entry (premium, PREMIUM_DEFAULT roles, GRANT_LEGACY) → appears in Le mie risorse.
+- 11 processes in 5 families, 50 examples with citation vs connected IPA; RP audio George, natural + word-by-word (100 mp3 in backend/lesson_audio/connected-speech, script backend/scripts/gen_connected_speech_audio.py). Served gated: GET /api/resources/{rid}/audio/{name} (bearer; frontend fetches blob).
+- Exercises: quiz (8), find-the-spot (6, multi-gap allowed), record & compare (local only), printable summary. IPA font: Charis SIL subset via Google text= param (U+031A).
+- Tested iteration_67 (all pass) + fixes (EN rules, U+031A font, multi-gap, audio error msg, summary columns).

@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight, Link2, Scissors, Shuffle, Combine, Feather, Spar
 import { usePageMeta } from '../hooks/usePageMeta';
 import { useT, useL, LangToggle } from '../lib/lessonI18n';
 import { STYLES, Reveal, Kicker, Head } from './consonantTour/ui';
-import { FAMILIES, PHENOMENA } from './connectedSpeech/data';
+import { FAMILIES, PHENOMENA, IPA_FONT } from './connectedSpeech/data';
 import { PhenomenonSection } from './connectedSpeech/Phenomenon';
 import { Quiz, FindThePoint, RecordCompare } from './connectedSpeech/Exercises';
 import { Summary, PRINT_CSS } from './connectedSpeech/Summary';
@@ -84,7 +84,7 @@ export default function ConnectedSpeechPage() {
   const ordered = FAMILIES.flatMap((f) => PHENOMENA.filter((p) => p.family === f.id));
   return (
     <div className="relative min-h-screen bg-slate-950 text-white" data-testid="connected-speech-page">
-      <style>{STYLES + PRINT_CSS}</style>
+      <style>{STYLES}</style><style>{IPA_FONT}</style><style>{PRINT_CSS}</style>
       <nav className="cs-noprint sticky top-0 z-40 border-b border-cyan-500/15 bg-slate-950/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
           <Link to="/lms" data-testid="cs-back-resources" className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-cyan-300/70 hover:text-orange-300"><ArrowLeft size={14} /> {T('Le mie risorse', 'My resources')}</Link>

@@ -2,7 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { Check, X, RotateCcw, Mic, Square, Play, Headphones } from 'lucide-react';
 import { useT, useL } from '../../lib/lessonI18n';
 import { Reveal, Head } from '../consonantTour/ui';
-import { EXAMPLES, PHENOMENA, phenomenon } from './data';
+import { EXAMPLES, PHENOMENA, phenomenon, ruleText, gaps } from './data';
 import { play } from './Phenomenon';
 
 const shuffle = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
@@ -59,7 +59,7 @@ export const Quiz = () => {
             {pick && (
               <div className="mt-5 rounded-xl border border-orange-400/20 bg-orange-500/[0.05] p-4 text-sm text-slate-300" data-testid="cs-quiz-feedback">
                 <p className="ipa text-orange-300">{q.ex.cit} → {q.ex.conn}</p>
-                <p className="mt-1">{L(phenomenon(q.ex.ph).t)} · <span className="ipa text-cyan-200">{phenomenon(q.ex.ph).rule}</span></p>
+                <p className="mt-1">{L(phenomenon(q.ex.ph).t)} · <span className="ipa text-cyan-200">{ruleText(phenomenon(q.ex.ph), L)}</span></p>
                 <button onClick={() => { setI(i + 1); setPick(null); }} className={`${btn} mt-3`} data-testid="cs-quiz-next">{T('Avanti', 'Next')}</button>
               </div>
             )}
@@ -81,7 +81,7 @@ export const FindThePoint = () => {
   const [ok, setOk] = useState(0);
   const ex = items[i];
   const words = useMemo(() => (ex ? ex.text.split(' ') : []), [ex]);
-  const choose = (g) => { if (pick !== null) return; setPick(g); if (g === ex.at) setOk((n) => n + 1); };
+  const choose = (g) => { if (pick !== null) return; setPick(g); if (gaps(ex).includes(g)) setOk((n) => n + 1); };
   const reset = () => { setItems(makeFind()); setI(0); setPick(null); setOk(0); };
   return (
     <section className="py-10" id="cs-find">
@@ -93,20 +93,21 @@ export const FindThePoint = () => {
               <span className="font-mono text-xs text-slate-500">{i + 1} / {items.length}</span>
               <button onClick={() => play(ex.id, 'nat')} className={btn} data-testid="cs-find-listen"><Headphones size={12} /> {T('Ascolta', 'Listen')}</button>
             </div>
-            <div className="mt-6 flex flex-wrap items-center gap-y-3 text-2xl font-black text-white">
+            <p className="mt-4 text-sm text-slate-400" data-testid="cs-find-target">{T('Trova', 'Find')}: <b className="text-orange-300">{L(phenomenon(ex.ph).t)}</b></p>
+            <div className="mt-4 flex flex-wrap items-center gap-y-3 text-2xl font-black text-white">
               {words.map((w, k) => (
                 <React.Fragment key={k}>
                   <span>{w}</span>
                   {k < words.length - 1 && (
                     <button onClick={() => choose(k)} data-testid={`cs-find-gap-${k}`} aria-label={`${w} | ${words[k + 1]}`}
-                      className={`mx-1.5 h-9 w-7 rounded-lg border-2 border-dashed transition-colors ${pick === null ? 'border-cyan-500/40 hover:border-orange-400 hover:bg-orange-500/10' : k === ex.at ? 'border-lime-400 bg-lime-500/20' : k === pick ? 'border-rose-400 bg-rose-500/20' : 'border-slate-700'}`} />
+                      className={`mx-1.5 h-9 w-7 rounded-lg border-2 border-dashed transition-colors ${pick === null ? 'border-cyan-500/40 hover:border-orange-400 hover:bg-orange-500/10' : gaps(ex).includes(k) ? 'border-lime-400 bg-lime-500/20' : k === pick ? 'border-rose-400 bg-rose-500/20' : 'border-slate-700'}`} />
                   )}
                 </React.Fragment>
               ))}
             </div>
             {pick !== null && (
               <div className="mt-5 rounded-xl border border-orange-400/20 bg-orange-500/[0.05] p-4 text-sm text-slate-300" data-testid="cs-find-feedback">
-                <p className="font-bold">{pick === ex.at ? T('Esatto.', 'Correct.') : T('Non qui.', 'Not here.')} {L(phenomenon(ex.ph).t)}</p>
+                <p className="font-bold">{gaps(ex).includes(pick) ? T('Esatto.', 'Correct.') : T('Non qui.', 'Not here.')} {L(phenomenon(ex.ph).t)}</p>
                 <p className="ipa mt-1 text-orange-300">{ex.conn}</p>
                 <button onClick={() => { setI(i + 1); setPick(null); }} className={`${btn} mt-3`} data-testid="cs-find-next">{T('Avanti', 'Next')}</button>
               </div>
@@ -120,6 +121,7 @@ export const FindThePoint = () => {
 
 export const RecordCompare = () => {
   const T = useT();
+  const L = useL();
   const [id, setId] = useState(EXAMPLES[0].id);
   const [rec, setRec] = useState(null);
   const [url, setUrl] = useState('');
@@ -142,7 +144,7 @@ export const RecordCompare = () => {
       <Head kicker={T('Esercizio 3', 'Exercise 3')} title={T('Registrati e confronta', 'Record and compare')} sub={T('Ascolta il modello, ripeti la frase collegata e riascoltati. La registrazione resta sul tuo dispositivo.', 'Listen to the model, repeat the connected phrase and play yourself back. The recording stays on your device.')} />
       <Card testid="cs-record">
         <select value={id} onChange={(e) => { setId(e.target.value); setUrl(''); }} className="w-full rounded-xl border border-cyan-500/30 bg-slate-950 px-4 py-3 text-white" data-testid="cs-record-select">
-          {PHENOMENA.map((p) => <optgroup key={p.id} label={p.t.it}>{EXAMPLES.filter((e) => e.ph === p.id).map((e) => <option key={e.id} value={e.id}>{e.text}</option>)}</optgroup>)}
+          {PHENOMENA.map((p) => <optgroup key={p.id} label={L(p.t)}>{EXAMPLES.filter((e) => e.ph === p.id).map((e) => <option key={e.id} value={e.id}>{e.text}</option>)}</optgroup>)}
         </select>
         <p className="ipa mt-3 text-orange-300">{ex.conn}</p>
         <div className="mt-5 flex flex-wrap gap-3">

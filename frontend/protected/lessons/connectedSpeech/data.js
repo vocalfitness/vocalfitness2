@@ -20,14 +20,14 @@ export const PHENOMENA = [
     tip: { it: "L'italiano tende a staccare le parole con un piccolo colpo di glottide davanti alla vocale: eliminalo.", en: 'Italian speakers often insert a glottal catch before the vowel: remove it.' },
   },
   {
-    id: 'linking-r', family: 'linking', rule: 'ə, ɑː, ɔː, ɜː (+ r grafica) # V → r',
+    id: 'linking-r', family: 'linking', rule: { it: 'ə, ɑː, ɔː, ɜː (+ <r> grafica) # V → r', en: 'ə, ɑː, ɔː, ɜː (+ spelt <r>) # V → r' },
     t: { it: '/r/ di collegamento', en: 'Linking /r/' },
     d: { it: "L'RP non è rotico: la <r> finale non si pronuncia davanti a consonante o pausa (for /fɔː/). Davanti a vocale invece la /r/ ricompare: for a /fər‿ə/.", en: 'RP is non-rhotic: final <r> is silent before a consonant or pause (for /fɔː/). Before a vowel the /r/ reappears: for a /fər‿ə/.' },
     why: { it: 'È la /r/ etimologica, presente nella grafia, che emerge solo quando segue una vocale.', en: 'It is the etymological /r/, present in the spelling, surfacing only before a vowel.' },
     tip: { it: "È un'approssimante postalveolare [ɹ], mai la vibrante italiana.", en: 'It is a post-alveolar approximant [ɹ], never a trill.' },
   },
   {
-    id: 'intrusive-r', family: 'linking', rule: 'ə, ɑː, ɔː, ɪə (senza r grafica) # V → r',
+    id: 'intrusive-r', family: 'linking', rule: { it: 'ə, ɑː, ɔː, ɪə (senza <r> grafica) # V → r', en: 'ə, ɑː, ɔː, ɪə (no spelt <r>) # V → r' },
     t: { it: '/r/ intrusiva', en: 'Intrusive /r/' },
     d: { it: "Per analogia con la /r/ di collegamento, molti parlanti RP inseriscono una /r/ anche dove la grafia non ha <r>: law and order /ˈlɔːr‿ənd‿ˈɔːdə/, the media are /ˈmiːdiər‿ɑː/.", en: 'By analogy with linking /r/, many RP speakers insert /r/ where the spelling has no <r>: law and order /ˈlɔːr‿ənd‿ˈɔːdə/, the media are /ˈmiːdiər‿ɑː/.' },
     why: { it: "Dopo le vocali non alte la /r/ è la transizione più naturale per il sistema non rotico. È diffusissima, anche se a volte stigmatizzata nella lettura formale.", en: 'After non-high vowels /r/ is the most natural transition in a non-rhotic system. It is very common, though sometimes stigmatised in formal reading.' },
@@ -48,7 +48,7 @@ export const PHENOMENA = [
     tip: { it: "Attenzione al senso: in «I can't stand it» la negazione resta chiara grazie alla vocale lunga /ɑː/ di can't.", en: 'Meaning is preserved: in "I can\'t stand it" the negative stays clear thanks to the long /ɑː/ of can\'t.' },
   },
   {
-    id: 'elision-h', family: 'elision', rule: '/h/ → ∅ in he, him, his, her, have (non accentati)',
+    id: 'elision-h', family: 'elision', rule: { it: '/h/ → ∅ in he, him, his, her, have (non accentati)', en: '/h/ → ∅ in unstressed he, him, his, her, have' },
     t: { it: 'Caduta della /h/ nelle forme deboli', en: 'H-dropping in weak forms' },
     d: { it: "Nei pronomi e ausiliari non accentati (he, him, his, her, have, has, had) la /h/ cade dopo una parola, specie se termina in consonante: tell him /ˈtel‿ɪm/. In inizio di frase o sotto accento la /h/ resta: Harold and Hannah.", en: 'In unstressed pronouns and auxiliaries (he, him, his, her, have, has, had) /h/ drops after another word, especially after a consonant: tell him /ˈtel‿ɪm/. At the start of an utterance or under stress /h/ is kept: Harold and Hannah.' },
     why: { it: 'È una caratteristica delle forme deboli, non una caduta libera: le parole lessicali conservano sempre la /h/.', en: 'It belongs to weak forms, not free dropping: content words always keep their /h/.' },
@@ -83,7 +83,7 @@ export const PHENOMENA = [
     tip: { it: 'Non aggiungere la vocale di appoggio tipica italiana (quick-a chat).', en: 'Do not add a supporting vowel (quick-a chat).' },
   },
   {
-    id: 'weak-forms', family: 'reduction', rule: 'parole grammaticali non accentate → forma debole (ə, n̩, …)',
+    id: 'weak-forms', family: 'reduction', rule: { it: 'parole grammaticali non accentate → forma debole (ə, n̩, …)', en: 'unstressed function words → weak form (ə, n̩, …)' },
     t: { it: 'Forme deboli e schwa', en: 'Weak forms and schwa' },
     d: { it: "Articoli, preposizioni, congiunzioni, ausiliari e pronomi non accentati hanno una forma debole, quasi sempre con /ə/: a /ə/, of /əv/, for /fə/, and /ən, n̩/, can /kən/. In have to la /v/ si desonorizza davanti a /t/: /ˈhæftə/.", en: 'Unstressed articles, prepositions, conjunctions, auxiliaries and pronouns have a weak form, usually with /ə/: a /ə/, of /əv/, for /fə/, and /ən, n̩/, can /kən/. In have to, /v/ devoices before /t/: /ˈhæftə/.' },
     why: { it: "L'inglese è a isocronia accentuale: le sillabe non accentate si comprimono tra un accento e l'altro, e la vocale si centralizza in /ə/.", en: 'English is stress-timed: unstressed syllables are compressed between stresses and their vowel centralises to /ə/.' },
@@ -92,3 +92,8 @@ export const PHENOMENA = [
 ];
 
 export const phenomenon = (id) => PHENOMENA.find((p) => p.id === id);
+export const ruleText = (p, L) => (typeof p.rule === 'string' ? p.rule : L(p.rule));
+export const gaps = (ex) => (Array.isArray(ex.at) ? ex.at : [ex.at]);
+const CHARS = encodeURIComponent([...new Set(JSON.stringify([EXAMPLES, PHENOMENA, FAMILIES]) + ' abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,;:!?\'"()[]/«»—–·…→∅‿#_+<>{}%')].join('')).replace(/'/g, '%27').replace(/\(/g, '%28').replace(/\)/g, '%29');
+// Charis SIL subset built from the lesson's own text: covers U+031A (no audible release) on every OS.
+export const IPA_FONT = `@import url('https://fonts.googleapis.com/css2?family=Charis+SIL:wght@400;700&text=${CHARS}');.ipa{font-family:'Charis SIL','Noto Sans','Doulos SIL','Gentium Plus','DejaVu Sans',sans-serif}`;

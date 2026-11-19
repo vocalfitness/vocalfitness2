@@ -1,8 +1,8 @@
 [
   {"id": "ln1", "ph": "linking", "text": "an apple", "cit": "/ən ˈæpl̩/", "conn": "/ə.ˈnæpl̩/", "at": 0},
-  {"id": "ln2", "ph": "linking", "text": "pick it up", "cit": "/pɪk ɪt ʌp/", "conn": "/ˈpɪ.kɪ.ˈtʌp/", "at": 0},
-  {"id": "ln3", "ph": "linking", "text": "turn it off", "cit": "/tɜːn ɪt ɒf/", "conn": "/ˈtɜː.nɪ.ˈtɒf/", "at": 0},
-  {"id": "ln4", "ph": "linking", "text": "what is it?", "cit": "/wɒt ɪz ɪt/", "conn": "/ˈwɒ.tɪ.ˈzɪt/", "at": 1},
+  {"id": "ln2", "ph": "linking", "text": "pick it up", "cit": "/pɪk ɪt ʌp/", "conn": "/ˈpɪ.kɪ.ˈtʌp/", "at": [0, 1]},
+  {"id": "ln3", "ph": "linking", "text": "turn it off", "cit": "/tɜːn ɪt ɒf/", "conn": "/ˈtɜː.nɪ.ˈtɒf/", "at": [0, 1]},
+  {"id": "ln4", "ph": "linking", "text": "what is it?", "cit": "/wɒt ɪz ɪt/", "conn": "/ˈwɒ.tɪ.ˈzɪt/", "at": [0, 1]},
 
   {"id": "lr1", "ph": "linking-r", "text": "for a doctor", "cit": "/fɔː ə ˈdɒktə/", "conn": "/fər‿ə ˈdɒktə/", "at": 0},
   {"id": "lr2", "ph": "linking-r", "text": "in your eye", "cit": "/ɪn jɔː aɪ/", "conn": "/ɪn jɔːr‿ˈaɪ/", "at": 1},

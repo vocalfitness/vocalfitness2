@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Play, Snail, Volume2 } from 'lucide-react';
 import { useT, useL } from '../../lib/lessonI18n';
 import { Reveal } from '../consonantTour/ui';
-import { EXAMPLES } from './data';
+import { EXAMPLES, ruleText } from './data';
 
 const BASE = `${window.location.origin}/api/resources/lesson-connected-speech/audio`;
 const player = typeof Audio !== 'undefined' ? new Audio() : null;
@@ -76,12 +76,13 @@ export const PhenomenonSection = ({ p, n }) => {
           <span className="font-mono text-sm text-orange-400">{String(n).padStart(2, '0')}</span>
           <h3 className="text-2xl font-black tracking-tight sm:text-3xl">{L(p.t)}</h3>
         </div>
-        <p className="ipa mt-3 inline-block rounded-lg border border-cyan-500/20 bg-slate-950/70 px-3 py-1.5 text-sm text-cyan-200" data-testid={`cs-rule-${p.id}`}>{p.rule}</p>
+        <p className="ipa mt-3 inline-block rounded-lg border border-cyan-500/20 bg-slate-950/70 px-3 py-1.5 text-sm text-cyan-200" data-testid={`cs-rule-${p.id}`}>{ruleText(p, L)}</p>
         <p className="ipa mt-4 max-w-3xl text-base leading-relaxed text-slate-200">{L(p.d)}</p>
         <div className="mt-5 grid gap-3 md:grid-cols-2">
           <Box label={T('Perché succede', 'Why it happens')}>{L(p.why)}</Box>
           <Box label={T('Per chi parla italiano', 'For Italian speakers')} tone="orange">{L(p.tip)}</Box>
         </div>
+        {playing === 'error' && <p className="mt-4 text-sm text-rose-300" data-testid={`cs-audio-error-${p.id}`}>{T('Audio non disponibile: ricarica la pagina o accedi di nuovo.', 'Audio unavailable: reload the page or sign in again.')}</p>}
         <div className="mt-6 space-y-2">
           {EXAMPLES.filter((e) => e.ph === p.id).map((ex) => <ExampleRow key={ex.id} ex={ex} playing={playing} />)}
         </div>
