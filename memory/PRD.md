@@ -3096,3 +3096,8 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - 11 processes in 5 families, 50 examples with citation vs connected IPA; RP audio George, natural + word-by-word (100 mp3 in backend/lesson_audio/connected-speech, script backend/scripts/gen_connected_speech_audio.py). Served gated: GET /api/resources/{rid}/audio/{name} (bearer; frontend fetches blob).
 - Exercises: quiz (8), find-the-spot (6, multi-gap allowed), record & compare (local only), printable summary. IPA font: Charis SIL subset via Google text= param (U+031A).
 - Tested iteration_67 (all pass) + fixes (EN rules, U+031A font, multi-gap, audio error msg, summary columns).
+
+## 2026-11-25 — Landing corso di gruppo /corso-gruppo (PREVIEW, step A of 4 done)
+- User copy file landing-corso-gruppo-copy.md used verbatim. Page: pages/GroupCoursePage.jsx + components/groupCourse/{copy.jsx,Sections.jsx,Offer.jsx}. noindex, not in nav. Fraunces font added to index.html.
+- Offer box has name/email (typo hint) + PaymentPlaceholder (step B) + WhatsApp bonifico button (wa.me/393515765749, no IBAN).
+- Approved plan: B) one-time €189 PayPal order created+captured SERVER-SIDE (needs PAYPAL_SECRET_SANDBOX / PAYPAL_SECRET_LIVE via secrets card, client IDs from pricing DB) → auto create/promote user role group, NO expiry (blank = unlimited until admin sets), existing group/individual left untouched + admin notified, no password regen for existing accounts, email credentials/instructions; C) admin panel entry + manual bonifico activation; D) deploy + Live switch together. Also: expired group sees "corso terminato" + subscription CTA (approved).
