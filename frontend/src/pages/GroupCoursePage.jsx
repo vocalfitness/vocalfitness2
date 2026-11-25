@@ -1,28 +1,46 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { Hero, Problem, Method, Includes, Audience, Teacher, Testimonials, Comparison } from '../components/groupCourse/Sections';
 import { Offer, Faq, Closing } from '../components/groupCourse/Offer';
+import { GC_CSS, Cta } from '../components/groupCourse/ui';
+import { PRICE } from '../components/groupCourse/copy';
 
-const CSS = '@keyframes gc-rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}.gc-rise{animation:gc-rise .7s cubic-bezier(.2,.8,.2,1) both}@media (prefers-reduced-motion:reduce){.gc-rise{animation:none}}';
+// Step B replaces this with the real checkout.
+const onPay = () => 'Anteprima: il pagamento verrà attivato nel prossimo passo.';
 
-// Payment buttons arrive in step B; until then the box shows a neutral placeholder.
-const PaymentPlaceholder = ({ ready }) => (
-  <button disabled className="w-full rounded-full bg-[#B4471F] py-4 text-base font-bold text-white opacity-50" data-testid="gc-pay-placeholder">
-    {ready ? 'Iscriviti ora a €189' : 'Inserisci nome ed email per iscriverti'}
-  </button>
-);
+const MobileBar = () => {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const offer = document.getElementById('gc-offer');
+    let offerVisible = false;
+    const obs = new IntersectionObserver(([e]) => { offerVisible = e.isIntersecting; update(); });
+    const update = () => setShow(window.scrollY > 650 && !offerVisible);
+    if (offer) obs.observe(offer);
+    window.addEventListener('scroll', update, { passive: true });
+    return () => { obs.disconnect(); window.removeEventListener('scroll', update); };
+  }, []);
+  return (
+    <div className={`fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/90 p-3 backdrop-blur-xl transition-transform duration-500 md:hidden ${show ? 'translate-y-0' : 'translate-y-full'}`} data-testid="gc-mobile-bar">
+      <Cta testid="gc-mobile-cta" className="w-full">Accedi al corso a €{PRICE}</Cta>
+    </div>
+  );
+};
 
 export default function GroupCoursePage() {
   useEffect(() => {
     document.title = 'Speak Right 101 · Corso di gruppo — Vocal Fitness®';
-    const m = document.createElement('meta');
-    m.name = 'robots'; m.content = 'noindex';
-    document.head.appendChild(m);
-    return () => m.remove();
+    let m = document.head.querySelector('meta[name="robots"]');
+    const prev = m?.getAttribute('content');
+    if (!m) { m = document.createElement('meta'); m.name = 'robots'; document.head.appendChild(m); }
+    m.setAttribute('content', 'noindex, nofollow');
+    window.scrollTo(0, 0);
+    return () => { if (prev) m.setAttribute('content', prev); else m.remove(); };
   }, []);
   return (
-    <main className="min-h-screen bg-[#FBF6EE]" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }} data-testid="group-course-page">
-      <style>{CSS}</style>
+    <div className="min-h-screen overflow-x-hidden bg-white text-slate-900" data-testid="group-course-page">
+      <style>{GC_CSS}</style>
+      <Navbar />
       <Hero />
       <Problem />
       <Method />
@@ -31,10 +49,11 @@ export default function GroupCoursePage() {
       <Teacher />
       <Testimonials />
       <Comparison />
-      <Offer payment={(p) => <PaymentPlaceholder {...p} />} />
+      <Offer onPay={onPay} />
       <Faq />
       <Closing />
       <Footer />
-    </main>
+      <MobileBar />
+    </div>
   );
 }
