@@ -27,8 +27,10 @@ def _sha(token: str) -> str:
 
 
 def _client_ip(request: Request) -> str:
+    """Real visitor IP: Cloudflare header, else first forwarded hop (the last hops are shared load balancers)."""
+    cf = request.headers.get("cf-connecting-ip", "").strip()
     hops = [h.strip() for h in request.headers.get("x-forwarded-for", "").split(",") if h.strip()]
-    return hops[-1] if hops else (request.client.host if request.client else "")
+    return cf or (hops[0] if hops else (request.client.host if request.client else ""))
 
 
 def find_login_candidates_query(identifier: str) -> dict:

@@ -7,6 +7,7 @@ import os
 import re
 import smtplib
 import uuid
+from routers.account_security import _client_ip
 from datetime import datetime, timedelta, timezone
 from email.mime.text import MIMEText
 from pathlib import Path
@@ -127,8 +128,7 @@ def build_lectures_router(db, get_current_user, get_admin_user) -> APIRouter:
         d = _load(slug)
         if not (await rr.registry.all()).get(f'lecture-{slug}', {}).get('active'):
             raise HTTPException(403, 'Le iscrizioni a questa lecture sono chiuse')
-        hops = [h.strip() for h in request.headers.get('x-forwarded-for', '').split(',') if h.strip()]
-        ip = hops[-1] if hops else (request.client.host if request.client else '')
+        ip = _client_ip(request)
         since = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
         if await db.lecture_signup_attempts.count_documents({'ip': ip, 'at': {'$gte': since}}) >= 10:
             raise HTTPException(429, 'Troppi tentativi, riprova tra un\'ora')
