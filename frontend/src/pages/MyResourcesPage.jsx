@@ -46,6 +46,7 @@ export default function MyResourcesPage() {
           <div className="grid sm:grid-cols-2 gap-4" data-testid="my-resources-grid">
             {!items && <Loader2 className="w-6 h-6 animate-spin text-cyan-300" />}
             {items && items.map((r, i) => <Tile key={r.id} r={r} i={i} />)}
+            {items && <Tile r={{ id: 'transcriber', label: 'Trascrittore fonetico IPA', kind: 'tool', path: '/trascrizione-fonetica' }} i={items.length} />}
             {items && !items.length && <p className="text-slate-400 text-sm" data-testid="my-resources-empty">Al momento non hai risorse attive. Scrivi a admissions@vocalfitness.org.</p>}
           </div>
           <aside className="rounded-3xl border border-slate-800 bg-slate-900/60 p-6 space-y-4" data-testid="my-account-box">

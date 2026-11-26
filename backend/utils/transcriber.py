@@ -11,7 +11,11 @@ from pathlib import Path
 from utils.dialect_rule import BRITFONE_NOTATION, _britfone_raw, _is_vowel, _render
 
 WEAK_FILE = Path(__file__).resolve().parent.parent / "data" / "weak_forms.json"
-TOKEN_RE = re.compile(r"[A-Za-z]+(?:['’][A-Za-z]+)*|\d[\d.,]*|[^A-Za-z\d]+")
+EXCEPTIONS_FILE = Path(__file__).resolve().parent.parent / "data" / "rp_exceptions.json"
+RP_LETTERS = {"a": "eɪ", "b": "biː", "c": "siː", "d": "diː", "e": "iː", "f": "ef", "g": "dʒiː", "h": "eɪtʃ", "i": "aɪ", "j": "dʒeɪ",
+              "k": "keɪ", "l": "el", "m": "em", "n": "en", "o": "əʊ", "p": "piː", "q": "kjuː", "r": "ɑː", "s": "es", "t": "tiː",
+              "u": "juː", "v": "viː", "w": "dʌbəljuː", "x": "eks", "y": "waɪ", "z": "zed"}
+TOKEN_RE = re.compile(r"[A-Za-z]+(?:['’][A-Za-z]+)*|\d+(?:[.,]\d+)*|[^A-Za-z\d]+")
 VOWEL_RE = re.compile(r"[aeiouy]+")
 VOWEL_Y_RE = re.compile(r"[aeiou]*y|[aeiou]+")
 KEEP_ABBR = {"mrs", "ms"}
@@ -46,11 +50,31 @@ def cmu_pron(word: str):
     if not prons:
         return None
     pron = prons[0]
-    if len(pron) > len(word) + 1 and word not in KEEP_ABBR and (len(word) <= 4 or not re.search(r"[aeiouy]", word)):
-        names = [["EY"] if ch == "a" else _strip(_cmu()[ch][0]) for ch in word if ch in _cmu()]
-        if _strip(pron) != [x for n in names for x in n]:
-            return None
+    if len(pron) > len(word) + 1 and word not in KEEP_ABBR and (len(word) <= 4 or not re.search(r"[aeiouy]", word)) and not spelled(word):
+        return None
     return pron
+
+
+def _letters_us(word: str) -> list:
+    return [x for ch in word for x in (["EY1"] if ch == "a" else _cmu()[ch][0])]
+
+
+def spelled(word: str) -> bool:
+    """CMUdict reads the word letter by letter (tv, bbc, usa)."""
+    prons = _cmu().get(word)
+    return bool(prons) and len(word) > 1 and word.isalpha() and _strip(prons[0]) == _strip(_letters_us(word))
+
+
+def spell(word: str, rp: bool) -> str:
+    if rp:
+        names = [RP_LETTERS[ch] for ch in word]
+        return "".join(("ˈ" if i == len(names) - 1 else "ˌ" if i == 0 else "") + n for i, n in enumerate(names))
+    return _show(us_phones(_letters_us(word)))
+
+
+@lru_cache(maxsize=1)
+def rp_exceptions() -> dict:
+    return json.loads(EXCEPTIONS_FILE.read_text(encoding="utf-8"))
 
 
 @lru_cache(maxsize=1)
@@ -90,6 +114,8 @@ def _schwa(word, g, after, pron, i, vi, n_v) -> str:
     last = vi == n_v - 1
     if g == "i" and ((last and after == "le") or after.startswith("zation") or after.startswith("sation")):
         return "aɪ"
+    if vi == 0 and i == 0 and word.startswith(("un", "up")):
+        return "ʌ"
     if g in ("i", "y", "ui"):
         return "ɪ"
     if g == "u" and i and pron[i - 1] == "Y":
@@ -117,14 +143,14 @@ def us_to_rp(word: str, pron: list):
             else:
                 out.append((CONS[ph], ""))
                 if ph in ("T", "D", "N") and nxt and nxt[:-1] in ("UW", "UH") and letters \
-                        and re.match(r"u(?!i)|ew|eu", letters[vi + 1][0]) and (nxt[:-1] == "UW" or nxt2 == "R"):
+                        and re.match(r"u(?!i)|ew|eu", letters[vi + 1][0] + letters[vi + 1][2][:1]) and (nxt[:-1] == "UW" or nxt2 == "R"):
                     out.append(("j", ""))
             i += 1
             continue
         vi += 1
         base, d = ph[:-1], ph[-1]
         st = STRESS.get(d, "")
-        if ph == "AH0" and nxt == "W" and nxt2 == "AH0":
+        if ph == "AH0" and nxt == "W" and _is_v(nxt2) and i:
             out.append(("ʊ", ""))
             i += 2
             continue
@@ -150,7 +176,7 @@ def us_to_rp(word: str, pron: list):
             elif base == "AO":
                 tok = "ɔː"
                 if pre_r and d != "1" and after == "ry":
-                    tok = "ə"
+                    tok, st = "ə", ""
                 elif pre_r and g == "o" and d == "1":
                     tok = "ɒ"
                     unsure = unsure or not after.startswith("rr")
@@ -160,7 +186,7 @@ def us_to_rp(word: str, pron: list):
             elif base == "EH":
                 tok = "eə"
                 if pre_r and d != "1" and after == "ry":
-                    tok = "ə"
+                    tok, st = "ə", ""
                 elif pre_r and g in ("e", ""):
                     tok = "e"
                     unsure = unsure or not g
@@ -211,6 +237,12 @@ def us_to_rp(word: str, pron: list):
             tok = RP_VOWEL[base]
         out.append((tok, st))
         i += 1
+    vs = [k for k, (t, _) in enumerate(out) if _is_vowel(t)]
+    for n, k in enumerate(vs):
+        t, s_ = out[k]
+        nxt_primary = n + 1 < len(vs) and out[vs[n + 1]][1] == "ˈ"
+        if s_ == "ˌ" and ((t in ("ɪ", "e", "æ", "ə") and nxt_primary) or (n == len(vs) - 1 and t == "i")):
+            out[k] = (t, "")
     return out, unsure
 
 
@@ -284,7 +316,7 @@ def inherit(word: str, lookup, rp: bool):
 
 
 REDUCED = {"ə", "ɪ", "i", "ʊ"}
-SAME_SET = [{"æ", "ɑː"}, {"ɒ", "ɔː", "ɑː"}, {"e", "eə", "æ"}, {"ɪ", "ɪə", "iː"}, {"ʌ", "ɜː"}, {"uː", "ʊə", "ɔː"}]
+SAME_SET = [{"æ", "ɑː"}, {"ɒ", "ɔː", "ɑː"}, {"ɒ", "ʌ"}, {"e", "eə", "æ"}, {"ɪ", "ɪə", "iː"}, {"ʌ", "ɜː"}, {"uː", "ʊə", "ɔː"}]
 
 
 def _flat(ph: list) -> list:
@@ -322,6 +354,8 @@ def derive(w: str, rp: bool):
 
 
 def _show(phones: list) -> str:
+    prim = [i for i, (_, s) in enumerate(phones) if s == "ˈ"]
+    phones = [(t, "ˌ" if i in prim[:-1] else s) for i, (t, s) in enumerate(phones)]
     toks = ["g" if t == "ɡ" else t for t, _ in phones]
     return _render(toks, {i: s for i, (_, s) in enumerate(phones) if s}).strip("/").replace("g", "ɡ")
 
@@ -330,6 +364,8 @@ def word_ipa(word: str, dialect: str, weak: bool = False, next_vowel: bool = Fal
     """→ (ipa | None, status)."""
     w = word.lower().replace("’", "'")
     rp = dialect == "RP"
+    if word == "US":
+        return spell("us", rp), "dict"
     entry = weak_forms().get(w)
     if entry:
         f = entry["RP" if rp else "US"]
@@ -337,6 +373,10 @@ def word_ipa(word: str, dialect: str, weak: bool = False, next_vowel: bool = Fal
             return (f.get("weak_before_vowel") if next_vowel else None) or f["weak"], "dict"
         return f["strong"], "dict"
     w = ALIAS.get(w, w)
+    if rp and w in rp_exceptions():
+        return rp_exceptions()[w], "dict" if rp_exceptions()[w] else "missing"
+    if spelled(w):
+        return spell(w, rp), "dict"
     lookup = _rp_dict if rp else _us_dict
     ph = lookup(w)
     if ph:
@@ -357,6 +397,8 @@ def word_ipa(word: str, dialect: str, weak: bool = False, next_vowel: bool = Fal
         ph = estimate(w) or inherit(w, estimate, True)
         if ph:
             return _show(ph), "uncertain" if flags[-1] else "estimated"
+    if word.isupper() and word.isalpha() and 2 <= len(word) <= 5:
+        return spell(w, rp), "dict"
     return None, "missing"
 
 
