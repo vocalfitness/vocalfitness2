@@ -3121,3 +3121,8 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - Frontend: `pages/TranscriberPage.jsx`, `components/transcriber/{Tool,Result}.jsx`; voce menu "Trascrittore IPA"; tile in "Le mie risorse". Navbar desktop completa da 1560px (CTA lunga da 1700px).
 - Rimandato allo strato prosodico: that/there dimostrativo vs congiunzione, forme forti a fine frase, h muta, omografi, connected speech, audio.
 - Nota: `account_security._client_ip` e `lectures.py` usano l'ULTIMO hop di x-forwarded-for, che in preview è il load balancer (uguale per tutti): da verificare.
+
+### 26/11/2026 — Pubblicati in produzione
+- Fix anti-abuso: `_client_ip()` usa l'IP reale (CF-Connecting-IP / primo hop XFF) per login, forgot-password, iscrizione lecture; login con tetto 40 errori/15 min per identificativo. Verificato in produzione (IP WiFi e 5G distinti, non LB).
+- Trascrittore `/trascrizione-fonetica` LIVE (verificato: pagina 200, limite 500 anonimo, 5.000 premium confermato dall'utente). Le 117 eccezioni RP curate escono come `estimated` (non validate dall'utente), 7 abbreviazioni `missing`.
+- Backlog trascrittore: revisione utente di `rp_exceptions.json`; strato prosodico (that/there, forme forti a fine frase, h muta, omografi, connected speech, audio); possessivi di parole in eccezione marcati "incerta".
