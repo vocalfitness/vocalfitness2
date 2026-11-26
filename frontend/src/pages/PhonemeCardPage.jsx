@@ -604,6 +604,7 @@ const PhonemeCardPage = () => {
   if (!authLoading && access && !accessGranted) {
     return (
       <LMSPremiumPaywall
+        mode="lab"
         variant="fullscreen"
         cardId={id}
         cardLabel={`/${phoneme.ipa}/ ${phoneme.examples?.[0] || ''}`.trim()}

@@ -653,6 +653,7 @@ const PhonemeLibraryPage = () => {
       {/* ---------- Premium paywall (modal) ---------- */}
       {paywallEntry && (
         <LMSPremiumPaywall
+          mode="lab"
           variant="modal"
           cardId={paywallEntry.id}
           cardLabel={`/${(PHONEMES[paywallEntry.id]?.ipa) || paywallEntry.ipa || ''}/ ${paywallEntry.subtitle}`}

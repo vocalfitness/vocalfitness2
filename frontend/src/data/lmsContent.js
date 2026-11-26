@@ -14,6 +14,14 @@
 export const LMS_CONTENT = {
   it: {
     paywall: {
+      lab: {
+        title: "Questo è solo l'inizio.",
+        body: "Hai appena visto come funziona una scheda. Con l'accesso completo sblocchi tutto il portale: ogni fonema, il Vocal Lab che analizza la tua voce, le lezioni, il connected speech e le lectures. La tua palestra vocale, sempre aperta.",
+        cta: "Attiva l'accesso completo",
+        priceLine: 'Da €19/mese · Disdici quando vuoi',
+        moreLink: 'Scopri tutto quello che è incluso',
+        moreHref: '/abbonamento',
+      },
       badge: 'Contenuto Premium',
       title: "Sblocca l'intera libreria fonetica di Steve Dapper",
       subtitle:

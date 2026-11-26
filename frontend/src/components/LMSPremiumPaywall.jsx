@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Lock, Check, Crown, Sparkles, X, Volume2, BookOpen, GraduationCap,
-  Mail, MessageCircle, ShieldCheck, AlertTriangle
+  Mail, MessageCircle, ShieldCheck, AlertTriangle, ArrowRight
 } from 'lucide-react';
 import { suggestEmail } from '../lib/emailTypo';
 import { PayPalScriptProvider, PayPalButtons } from '@paypal/react-paypal-js';
@@ -58,7 +58,12 @@ const LMSPremiumPaywall = ({
   variant = 'modal',
   onClose,
   showLoginLink = true,
+  mode = 'default',
 }) => {
+  const lab = mode === 'lab';
+  const [showCheckout, setShowCheckout] = useState(!lab);
+  const checkoutRef = useRef(null);
+  const openCheckout = () => { setShowCheckout(true); setTimeout(() => checkoutRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); };
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [name, setName]   = useState('');
@@ -198,6 +203,8 @@ const LMSPremiumPaywall = ({
           50%     { box-shadow: 0 0 60px 0 rgba(251,146,60,0.20); }
         }
         .paywall-aura { animation: paywall-aura 4.5s ease-in-out infinite; }
+        @keyframes lab-sheen { 0% { transform: translateX(-120%) skewX(-18deg); } 60%,100% { transform: translateX(320%) skewX(-18deg); } }
+        .lab-cta-sheen { position:absolute; top:0; left:0; width:35%; height:100%; background:linear-gradient(110deg,transparent,rgba(255,255,255,.35),transparent); animation: lab-sheen 3.2s ease-in-out infinite; }
       `}</style>
 
       <div className="min-h-full flex items-center justify-center p-4 md:p-8">
@@ -236,32 +243,41 @@ const LMSPremiumPaywall = ({
               </div>
             </div>
 
-            <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-white leading-tight mb-3" data-testid="lms-paywall-title">
-              {copy.title}
-            </h2>
-            <p className="text-slate-400 text-base md:text-lg mb-8 max-w-2xl" data-testid="lms-paywall-subtitle">
-              {fill(copy.subtitle)}
-            </p>
+            {lab ? (
+              <>
+                <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-white leading-tight mb-4" data-testid="lms-paywall-title">{copy.lab?.title}</h2>
+                <p className="text-slate-300 text-base md:text-lg leading-relaxed mb-8 max-w-2xl" data-testid="lms-paywall-subtitle">{copy.lab?.body}</p>
+              </>
+            ) : (
+              <>
+              <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-white leading-tight mb-3" data-testid="lms-paywall-title">
+                {copy.title}
+              </h2>
+              <p className="text-slate-400 text-base md:text-lg mb-8 max-w-2xl" data-testid="lms-paywall-subtitle">
+                {fill(copy.subtitle)}
+              </p>
 
-            {/* Benefits grid */}
-            <div className="grid sm:grid-cols-2 gap-3 mb-8" data-testid="lms-paywall-benefits">
-              {(copy.benefits || []).map((b, i) => {
-                const Icon = BENEFIT_ICONS[i] || BookOpen;
-                return (
-                  <div key={i} className="flex items-start gap-3 p-4 rounded-xl bg-slate-800/50 border border-slate-700/50">
-                    <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-cyan-500/20 to-orange-500/20 border border-cyan-500/30 flex items-center justify-center shrink-0">
-                      <Icon className="w-5 h-5 text-cyan-300" />
+              {/* Benefits grid */}
+              <div className="grid sm:grid-cols-2 gap-3 mb-8" data-testid="lms-paywall-benefits">
+                {(copy.benefits || []).map((b, i) => {
+                  const Icon = BENEFIT_ICONS[i] || BookOpen;
+                  return (
+                    <div key={i} className="flex items-start gap-3 p-4 rounded-xl bg-slate-800/50 border border-slate-700/50">
+                      <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-cyan-500/20 to-orange-500/20 border border-cyan-500/30 flex items-center justify-center shrink-0">
+                        <Icon className="w-5 h-5 text-cyan-300" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-white font-bold text-sm mb-0.5" data-testid={i === 0 ? 'lms-paywall-card-count' : undefined}>
+                          {fill(b.title)}
+                        </p>
+                        <p className="text-slate-400 text-xs leading-relaxed">{fill(b.desc)}</p>
+                      </div>
                     </div>
-                    <div className="min-w-0">
-                      <p className="text-white font-bold text-sm mb-0.5" data-testid={i === 0 ? 'lms-paywall-card-count' : undefined}>
-                        {fill(b.title)}
-                      </p>
-                      <p className="text-slate-400 text-xs leading-relaxed">{fill(b.desc)}</p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+              </>
+            )}
 
             {/* Publish/hide kill switch — if disabled, hide payment UI */}
             {!paywallEnabled ? (
@@ -293,8 +309,20 @@ const LMSPremiumPaywall = ({
                   )}
                 </div>
               </div>
+            ) : !showCheckout ? (
+              <div data-testid="lms-paywall-lab-teaser">
+                <button type="button" onClick={openCheckout} className="lab-cta group relative inline-flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 px-8 py-4 text-base font-bold text-white shadow-xl shadow-blue-600/30 transition-[transform,box-shadow] duration-300 hover:scale-[1.02] hover:shadow-blue-500/50 sm:w-auto" data-testid="lms-paywall-lab-cta">
+                  <span className="lab-cta-sheen" aria-hidden="true" />
+                  <span className="relative">{copy.lab?.cta}</span>
+                  <ArrowRight className="relative h-5 w-5 transition-transform group-hover:translate-x-1" />
+                </button>
+                <p className="mt-4 text-sm font-semibold text-slate-300" data-testid="lms-paywall-lab-price">{copy.lab?.priceLine}</p>
+                <a href={copy.lab?.moreHref || '/abbonamento'} className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-cyan-300 underline-offset-4 transition-colors hover:text-white hover:underline" data-testid="lms-paywall-lab-more">
+                  {copy.lab?.moreLink} <ArrowRight className="h-4 w-4" />
+                </a>
+              </div>
             ) : (
-              <>
+              <div ref={checkoutRef} className="scroll-mt-6">
                 {/* Tier selector */}
                 <div className="grid md:grid-cols-2 gap-3 mb-6" data-testid="lms-paywall-tiers">
                   {tiers.map((t) => {
@@ -427,7 +455,7 @@ const LMSPremiumPaywall = ({
                     <div className="text-xs text-slate-500" data-testid="lms-paywall-paypal-unconfigured">Caricamento del metodo di pagamento…</div>
                   )}
                 </div>
-              </>
+              </div>
             )}
 
             {/* Bottom row: login link + customer-care */}
