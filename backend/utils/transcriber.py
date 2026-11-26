@@ -374,7 +374,7 @@ def word_ipa(word: str, dialect: str, weak: bool = False, next_vowel: bool = Fal
         return f["strong"], "dict"
     w = ALIAS.get(w, w)
     if rp and w in rp_exceptions():
-        return rp_exceptions()[w], "dict" if rp_exceptions()[w] else "missing"
+        return rp_exceptions()[w], "estimated" if rp_exceptions()[w] else "missing"
     if spelled(w):
         return spell(w, rp), "dict"
     lookup = _rp_dict if rp else _us_dict
