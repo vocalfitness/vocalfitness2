@@ -1957,7 +1957,6 @@ from routers.lecture_extras import build_lecture_extras_router
 from routers.lecture_window import build_lecture_window_router
 from routers.paywall_activation import build_paywall_activation_router
 from routers.group_course import build_group_course_router
-from routers.transcriber import build_transcriber_router
 from routers.account_security import build_account_security_router
 from routers.phoneme_studio import build_phoneme_studio_router
 from routers.studio_bridge import build_studio_bridge_router
@@ -1991,7 +1990,6 @@ api_router.include_router(build_lecture_extras_router(db, get_current_user, get_
 api_router.include_router(build_lecture_window_router(db, get_crm_user, os.environ['FRONTEND_URL']))
 api_router.include_router(build_paywall_activation_router(db, get_admin_user, os.environ['FRONTEND_URL']))
 api_router.include_router(build_group_course_router(db, os.environ['FRONTEND_URL']))
-api_router.include_router(build_transcriber_router(build_user_deps.optional_user))
 api_router.include_router(build_account_security_router(db, get_admin_user, os.environ['FRONTEND_URL']))
 api_router.include_router(build_studio_bridge_router(db, get_admin_user, emergent_put, emergent_get, UPLOADS_DIR))
 api_router.include_router(build_phoneme_studio_router(db, get_admin_user, emergent_put))
