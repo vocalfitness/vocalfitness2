@@ -26,6 +26,7 @@ const Navbar = () => {
     { label: 'Metodo', href: '/#method' },
     { label: 'Processo', href: '/#process' },
     { label: 'Speak Right 101', href: '/speak-right-101' },
+    { label: 'Abbonamento', href: '/abbonamento' },
     { label: 'Risultati', href: '/#results' },
     { label: 'Testimonial', href: '/#testimonials' },
     { label: 'Professor', href: '/#professor' },
@@ -35,6 +36,7 @@ const Navbar = () => {
     { label: 'Method', href: '/#method' },
     { label: 'Process', href: '/#process' },
     { label: 'Speak Right 101', href: '/speak-right-101' },
+    { label: 'Membership', href: '/abbonamento' },
     { label: 'Results', href: '/#results' },
     { label: 'Testimonials', href: '/#testimonials' },
     { label: 'Professor', href: '/#professor' },
@@ -49,7 +51,7 @@ const Navbar = () => {
         ? 'bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm'
         : 'bg-white/80 backdrop-blur-md border-b border-slate-100/50'
     }`}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-[90rem] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
           <div className="flex-shrink-0">
@@ -59,8 +61,8 @@ const Navbar = () => {
           </div>
 
           {/* Desktop Navigation */}
-          <div className="hidden md:block">
-            <div className="ml-10 flex items-center space-x-5">
+          <div className="hidden min-[1380px]:block">
+            <div className="ml-6 flex items-center space-x-3.5">
               {navItems.map((item) => (
                 <a
                   key={item.label}
@@ -77,7 +79,7 @@ const Navbar = () => {
           </div>
 
           {/* Language Toggle & CTA Button */}
-          <div className="hidden md:flex items-center gap-4">
+          <div className="hidden min-[1380px]:flex items-center gap-3 ml-4">
             {/* Members Area Link */}
             <a
               href={membersHref}
@@ -105,12 +107,12 @@ const Navbar = () => {
               className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-semibold px-5 py-2 rounded-lg transition-all duration-300 transform hover:scale-105 shadow-md hover:shadow-lg"
               data-testid="navbar-cta-button"
             >
-              {isItalian ? 'Prenota Valutazione Gratuita' : 'Book Free Assessment'}
+              <span className="hidden 2xl:inline">{isItalian ? 'Prenota Valutazione Gratuita' : 'Book Free Assessment'}</span><span className="2xl:hidden">{isItalian ? 'Valutazione Gratuita' : 'Free Assessment'}</span>
             </Button>
           </div>
 
           {/* Mobile menu button */}
-          <div className="md:hidden">
+          <div className="min-[1380px]:hidden">
             <Button
               variant="ghost"
               size="sm"
@@ -125,7 +127,7 @@ const Navbar = () => {
 
         {/* Mobile Navigation */}
         {isMobileMenuOpen && (
-          <div className="md:hidden bg-white border-t border-slate-200">
+          <div className="min-[1380px]:hidden bg-white border-t border-slate-200">
             <div className="px-2 pt-2 pb-3 space-y-1">
               {navItems.map((item) => (
                 <a
@@ -169,7 +171,7 @@ const Navbar = () => {
                   }}
                   className="w-full bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-semibold"
                 >
-                  {isItalian ? 'Prenota Valutazione Gratuita' : 'Book Free Assessment'}
+                  <span className="hidden 2xl:inline">{isItalian ? 'Prenota Valutazione Gratuita' : 'Book Free Assessment'}</span><span className="2xl:hidden">{isItalian ? 'Valutazione Gratuita' : 'Free Assessment'}</span>
                 </Button>
               </div>
             </div>
