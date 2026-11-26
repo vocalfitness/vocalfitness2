@@ -58,7 +58,7 @@ const LMSPremiumPaywall = ({
   variant = 'modal',
   onClose,
   showLoginLink = true,
-  mode = 'default',
+  mode = 'lab',
 }) => {
   const lab = mode === 'lab';
   const [showCheckout, setShowCheckout] = useState(!lab);
