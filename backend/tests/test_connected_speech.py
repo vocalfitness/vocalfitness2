@@ -421,7 +421,8 @@ def test_block_2_never_reaches_free_users():
     assert rules["UNREL-01"]["light"] and "trattenuta" in rules["UNREL-01"]["note"] and rules["ASSIM-01-N"]["level"] == 2
 
 
-@pytest.mark.parametrize("text,dialect,expected", [("kept going", "RP", "kep̚t ˈɡəʊɪŋ"), ("kept going", "US", "kɛp̚t ˈɡoʊɪŋ"), ("act badly", "RP", "æk̚t ˈbædli"),
+@pytest.mark.parametrize("text,dialect,expected", [("kept going", "RP", "kept̚ ˈɡəʊɪŋ"), ("kept going", "US", "kɛpt̚ ˈɡoʊɪŋ"), ("act badly", "RP", "ækt̚ ˈbædli"), ("stopped talking", "RP", "stɒpt̚ ˈtɔːkɪŋ"),
+                                                  ("backed down", "RP", "bækt̚ daʊn"), ("good doctor", "RP", "ɡʊd̚ ˈdɒk̚tə"), ("kept it", "RP", "kep̚t‿ɪʔ"),
                                                   ("that church", "RP", "ðəʔ tʃɜːtʃ"), ("in bed", "US", "ɪm bɛd"), ("in case", "RP", "ɪn keɪs")])
 def test_final_decisions_phase_2_5(text, dialect, expected):
     out = cs(text, dialect, 2)

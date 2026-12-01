@@ -248,13 +248,13 @@ def _glottal(words: list, dialect: str, level: int):
 
 
 def _unreleased(words: list):
-    """UNREL-01: a stop right before another stop (inside the word or across a space) loses its release."""
+    """UNREL-01: a stop right before another stop loses its release; in a run of two, only the later one (word boundary) is marked."""
     for w in words:
         live = _live(w)
         after = live[1:] + ([_live(w["nxt"])[0]] if w["nxt"] else [])
         for i, (x, nxt) in enumerate(zip(live, after)):
-            before = live[i - 1] if i else (_last(w["prev"]) if w["prev"] else None)
-            if x["t"] in STOPS and nxt["t"] in STOPS and not x.get("rule") and not (before and before.get("rule") == "UNREL-01"):
+            later = i + 1 < len(after) and nxt["t"] in STOPS and after[i + 1]["t"] in STOPS and not nxt.get("rule")
+            if x["t"] in STOPS and nxt["t"] in STOPS and not x.get("rule") and not later:
                 _change(x, "UNREL-01", x["t"] + "̚")
 
 
