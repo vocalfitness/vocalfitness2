@@ -19,8 +19,9 @@ const lines = (tokens) => tokens.reduce((acc, t) => {
   return acc;
 }, [[]]);
 const punct = (t) => t.text.trim();
-const LINK_TEXT = { cat: '‿', r: 'ɹ‿', j: 'ʲ', w: 'ʷ' };
-const tied = (t) => ['cat', 'r'].includes(t.link?.kind);
+const LINK_TEXT = { cat: '‿', r: 'ɹ‿', ir: 'ɹ‿', j: 'ʲ', w: 'ʷ' };
+const tied = (t) => ['cat', 'r', 'ir'].includes(t.link?.kind);
+const LEVEL_TONE = { 1: 'text-blue-600', 2: 'text-teal-600', 3: 'text-amber-600' };
 // Connected tokens → same shape as segmental ones; the space after a tie is dropped.
 const flatten = (tokens) => tokens.reduce((acc, t) => {
   if (!isWord(t)) return acc.length && tied(acc[acc.length - 1]) ? acc : [...acc, t];
@@ -30,54 +31,76 @@ export const plainIpa = (tokens) => tokens.map((t) => (isWord(t) ? (t.ipa || `[$
 
 const Link = ({ link, onPick }) => {
   const glide = link.kind === 'j' || link.kind === 'w';
+  const tone = glide ? 'relative -top-[0.45em] text-[0.72em] font-bold leading-none text-sky-500' : link.kind === 'ir' ? 'font-semibold text-rose-500' : 'font-semibold text-blue-600';
   return (
-    <button type="button" onClick={() => onPick(link.rule)} data-testid={`tr-link-${link.kind}`} title="Tocca per la regola"
-      className={`cursor-pointer transition-colors duration-200 hover:text-blue-800 ${glide ? 'align-super text-[0.72em] font-bold text-sky-500' : 'font-semibold text-blue-600'}`}>
+    <button type="button" onClick={() => onPick({ rule: link.rule })} data-testid={`tr-link-${link.kind}`} title="Tocca per la regola"
+      className={`cursor-pointer transition-opacity duration-200 hover:opacity-70 ${tone}`}>
       {glide ? link.kind : LINK_TEXT[link.kind]}
     </button>
   );
 };
 
-const Ipa = ({ t, onPick }) => (
+const Part = ({ p, rules, onPick }) => {
+  if (!p.rule) return p.t;
+  const tone = LEVEL_TONE[rules[p.rule]?.level] || LEVEL_TONE[2];
+  return (
+    <button type="button" onClick={() => onPick({ rule: p.rule, was: p.was, now: p.t })} title="Tocca per la regola" data-testid={`tr-part-${p.rule}`}
+      className={`cursor-pointer transition-opacity duration-200 hover:opacity-70 ${tone} ${p.gone ? 'text-[0.75em] leading-none line-through opacity-60' : 'font-semibold underline decoration-dotted decoration-1 underline-offset-4'}`}>
+      {p.gone ? p.was : p.t}
+    </button>
+  );
+};
+
+const Ipa = ({ t, onPick, rules = {} }) => (
   <>
-    <span className={MARK[t.status] || ''} title={TITLE[t.status]} data-testid={`tr-word-${t.status}`}>{t.ipa || t.text}</span>
+    <span className={MARK[t.status] || ''} title={TITLE[t.status]} data-testid={`tr-word-${t.status}`}>
+      {t.parts?.length ? t.parts.map((p, i) => <Part key={i} p={p} rules={rules} onPick={onPick} />) : (t.ipa || t.text)}
+    </span>
     {t.link && <Link link={t.link} onPick={onPick} />}
   </>
 );
 
-const RuleCard = ({ id, rule, onClose }) => (
+const Variant = ({ v, onPick }) => (
+  <button type="button" onClick={() => onPick({ rule: v.rule })} data-testid="tr-variant" title="Tocca per la regola"
+    className="rounded-full border border-slate-200 px-2 py-0.5 text-[11px] font-semibold text-slate-500 transition-colors duration-200 hover:border-blue-500 hover:text-blue-700">anche /{v.ipa}/</button>
+);
+
+const RuleCard = ({ id, rule, was, now, onClose }) => (
   <div className="mt-6 rounded-2xl border border-blue-200 bg-blue-50/60 p-5" data-testid="tr-rule-card">
     <div className="flex items-start justify-between gap-4">
       <p className="text-sm font-bold text-slate-900">{rule.name} <span className="ml-2 rounded-full bg-white px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-blue-700">{id} · {rule.grade}</span></p>
       <button type="button" onClick={onClose} className="text-xs font-semibold text-slate-500 hover:text-slate-900" data-testid="tr-rule-card-close">Chiudi</button>
     </div>
+    {was !== undefined && <p className="mt-3 text-lg text-slate-900" style={IPA_FONT} data-testid="tr-rule-card-change">/{was}/ <span className="text-slate-400">→</span> {now ? `/${now}/` : <span className="text-slate-500">cade</span>}</p>}
     <p className="mt-2 text-sm leading-relaxed text-slate-600">{rule.text}</p>
+    {rule.note && <p className="mt-2 text-sm font-semibold text-rose-600" data-testid="tr-rule-card-note">{rule.note}</p>}
   </div>
 );
 
 const RuleList = ({ tokens, rules, onPick }) => {
-  const count = (id) => tokens.filter((t) => t.link?.rule === id).length;
+  const count = (id) => tokens.reduce((n, t) => n + (t.link?.rule === id) + (t.variant?.rule === id) + (t.parts || []).filter((p, i, a) => p.rule === id && !(p.gone && a.some((q) => q !== p && q.rule === id && !q.gone))).length, 0);
   const ids = Object.keys(rules).filter(count);
-  if (!ids.length) return <p className="mt-6 text-sm text-slate-500" data-testid="tr-rules-none">In questa frase non ci sono legature tra le parole.</p>;
+  if (!ids.length) return <p className="mt-6 text-sm text-slate-500" data-testid="tr-rules-none">In questa frase non scatta nessuna regola di connected speech.</p>;
   return (
     <div className="mt-6 flex flex-wrap items-center gap-2" data-testid="tr-rules-used">
       <span className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">In questa frase</span>
       {ids.map((id) => (
-        <button key={id} type="button" onClick={() => onPick(id)} data-testid={`tr-rule-chip-${id}`}
-          className="rounded-full border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700 transition-colors duration-200 hover:border-blue-500 hover:text-blue-700">{rules[id].name} · {count(id)}</button>
+        <button key={id} type="button" onClick={() => onPick({ rule: id })} data-testid={`tr-rule-chip-${id}`}
+          className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700 transition-colors duration-200 hover:border-blue-500 hover:text-blue-700"><span className={`h-1.5 w-1.5 rounded-full bg-current ${id === 'LINK-02' ? 'text-rose-500' : LEVEL_TONE[rules[id].level]}`} />{rules[id].name} · {count(id)}</button>
       ))}
     </div>
   );
 };
 
-const Stacked = ({ tokens, onPick }) => (
+const Stacked = ({ tokens, onPick, rules }) => (
   <div className="space-y-5">
     {lines(tokens).map((line, li) => (
-      <p key={li} className="flex flex-wrap items-end gap-x-3 gap-y-4">
+      <p key={li} className="flex flex-wrap items-start gap-x-3 gap-y-4">
         {line.map((t, i) => (isWord(t) ? (
           <span key={i} className="inline-flex flex-col items-center text-center">
-            <span className="text-xl leading-tight text-slate-900 sm:text-2xl" style={IPA_FONT}><Ipa t={t} onPick={onPick} /></span>
+            <span className="text-xl leading-tight text-slate-900 sm:text-2xl" style={IPA_FONT}><Ipa t={t} onPick={onPick} rules={rules} /></span>
             <span className="mt-1 text-xs text-slate-500">{t.text}</span>
+            {t.variant && <span className="mt-1.5" style={IPA_FONT}><Variant v={t.variant} onPick={onPick} /></span>}
           </span>
         ) : punct(t) && <span key={i} className="-ml-2 self-start text-xl text-slate-400 sm:text-2xl">{punct(t)}</span>))}
       </p>
@@ -85,10 +108,10 @@ const Stacked = ({ tokens, onPick }) => (
   </div>
 );
 
-const Inline = ({ tokens, onPick }) => (
+const Inline = ({ tokens, onPick, rules }) => (
   <div className="space-y-4 text-xl leading-loose text-slate-900 sm:text-2xl" style={IPA_FONT}>
     {lines(tokens).map((line, li) => (
-      <p key={li}>{line.map((t, i) => (isWord(t) ? <Ipa key={i} t={t} onPick={onPick} /> : <span key={i} className="text-slate-400">{t.text}</span>))}</p>
+      <p key={li}>{line.map((t, i) => (isWord(t) ? <React.Fragment key={i}><Ipa t={t} onPick={onPick} rules={rules} />{t.variant && <span className="mx-1 align-middle"><Variant v={t.variant} onPick={onPick} /></span>}</React.Fragment> : <span key={i} className="text-slate-400">{t.text}</span>))}</p>
     ))}
   </div>
 );
@@ -143,9 +166,9 @@ export const Result = ({ data }) => {
         </div>
       </div>
       <div className="mb-8"><LevelSwitch mode={mode} setMode={(m) => { setMode(m); setPicked(null); }} premium={data.premium} available={available} /></div>
-      <div data-testid="tr-output" data-mode={mode}>{view === 'stacked' ? <Stacked tokens={tokens} onPick={setPicked} /> : <Inline tokens={tokens} onPick={setPicked} />}</div>
+      <div data-testid="tr-output" data-mode={mode}>{view === 'stacked' ? <Stacked tokens={tokens} onPick={setPicked} rules={rules} /> : <Inline tokens={tokens} onPick={setPicked} rules={rules} />}</div>
       {connected && <RuleList tokens={tokens} rules={rules} onPick={setPicked} />}
-      {connected && picked && rules[picked] && <RuleCard id={picked} rule={rules[picked]} onClose={() => setPicked(null)} />}
+      {connected && picked && rules[picked.rule] && <RuleCard id={picked.rule} rule={rules[picked.rule]} was={picked.was} now={picked.now} onClose={() => setPicked(null)} />}
       <Legend tokens={tokens} />
     </div>
   );

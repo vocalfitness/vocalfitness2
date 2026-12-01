@@ -1,0 +1,341 @@
+{
+ "ELID-04": {
+  "memory": {
+   "RP": "ˈmemɹi",
+   "US": "ˈmɛmɹi"
+  },
+  "factory": {
+   "RP": "ˈfæktɹi",
+   "US": "ˈfæktɹi"
+  },
+  "battery": {
+   "RP": "ˈbætɹi",
+   "US": "ˈbætɹi"
+  },
+  "mystery": {
+   "RP": "ˈmɪstɹi",
+   "US": "ˈmɪstɹi"
+  },
+  "slippery": {
+   "RP": "ˈslɪpɹi",
+   "US": "ˈslɪpɹi"
+  },
+  "nursery": {
+   "RP": "ˈnɜːsɹi",
+   "US": "ˈnɝsɹi"
+  },
+  "scenery": {
+   "RP": "ˈsiːnɹi",
+   "US": "ˈsiːnɹi"
+  },
+  "century": {
+   "RP": "ˈsentʃɹi",
+   "US": "ˈsɛntʃɹi"
+  },
+  "luxury": {
+   "RP": "ˈlʌkʃɹi",
+   "US": "ˈlʌɡʒɹi"
+  },
+  "dangerous": {
+   "RP": "ˈdeɪndʒɹəs",
+   "US": "ˈdeɪndʒɹəs"
+  },
+  "generous": {
+   "RP": "ˈdʒenɹəs",
+   "US": "ˈdʒɛnɹəs"
+  },
+  "numerous": {
+   "RP": "ˈnjuːmɹəs",
+   "US": "ˈnuːmɹəs"
+  },
+  "mineral": {
+   "RP": "ˈmɪnɹəl",
+   "US": "ˈmɪnɹəl"
+  },
+  "funeral": {
+   "RP": "ˈfjuːnɹəl",
+   "US": "ˈfjuːnɹəl"
+  },
+  "considerable": {
+   "RP": "kənˈsɪdɹəbəl",
+   "US": "kənˈsɪdɹəbəl"
+  },
+  "library": {
+   "RP": "ˈlaɪbɹi"
+  },
+  "secretary": {
+   "RP": "ˈsekɹətɹi"
+  },
+  "personal": {
+   "RP": "ˈpɜːsnəl",
+   "US": "ˈpɝsnəl"
+  },
+  "traditional": {
+   "RP": "tɹəˈdɪʃnəl",
+   "US": "tɹəˈdɪʃnəl"
+  },
+  "opening": {
+   "RP": "ˈəʊpnɪŋ",
+   "US": "ˈoʊpnɪŋ"
+  },
+  "traveller": {
+   "RP": "ˈtɹævlə",
+   "US": "ˈtɹævlɚ"
+  },
+  "traveler": {
+   "RP": "ˈtɹævlə",
+   "US": "ˈtɹævlɚ"
+  },
+  "carefully": {
+   "RP": "ˈkeəfli",
+   "US": "ˈkɛɹfli"
+  },
+  "chocolate": {
+   "RP": "ˈtʃɒklət"
+  },
+  "favourite": {
+   "RP": "ˈfeɪvɹɪt",
+   "US": "ˈfeɪvɹɪt"
+  },
+  "favorite": {
+   "US": "ˈfeɪvɹɪt"
+  },
+  "camera": {
+   "US": "ˈkæmɹə"
+  },
+  "different": {
+   "US": "ˈdɪfɹənt"
+  },
+  "difference": {
+   "US": "ˈdɪfɹəns"
+  },
+  "history": {
+   "US": "ˈhɪstɹi"
+  },
+  "general": {
+   "US": "ˈdʒɛnɹəl"
+  },
+  "generally": {
+   "US": "ˈdʒɛnɹəli"
+  },
+  "natural": {
+   "US": "ˈnætʃɹəl"
+  },
+  "naturally": {
+   "US": "ˈnætʃɹəli"
+  },
+  "average": {
+   "US": "ˈævɹɪdʒ"
+  },
+  "conference": {
+   "US": "ˈkɑnfɹəns"
+  },
+  "reference": {
+   "US": "ˈɹɛfɹəns"
+  },
+  "preference": {
+   "US": "ˈpɹɛfɹəns"
+  },
+  "miserable": {
+   "US": "ˈmɪzɹəbəl"
+  },
+  "federal": {
+   "US": "ˈfɛdɹəl"
+  },
+  "literally": {
+   "US": "ˈlɪtɹəli"
+  },
+  "family": {
+   "US": "ˈfæmli"
+  },
+  "national": {
+   "US": "ˈnæʃnəl"
+  },
+  "reasonable": {
+   "US": "ˈɹiːznəbəl"
+  },
+  "fashionable": {
+   "US": "ˈfæʃnəbəl"
+  },
+  "traveling": {
+   "US": "ˈtɹævlɪŋ"
+  },
+  "travelling": {
+   "US": "ˈtɹævlɪŋ"
+  },
+  "listening": {
+   "US": "ˈlɪsnɪŋ"
+  },
+  "happening": {
+   "US": "ˈhæpnɪŋ"
+  },
+  "gardening": {
+   "US": "ˈɡɑɹdnɪŋ"
+  },
+  "threatening": {
+   "US": "ˈθɹɛtnɪŋ"
+  },
+  "frightening": {
+   "US": "ˈfɹaɪtnɪŋ"
+  },
+  "comfortable": {
+   "US": "ˈkʌmftɚbəl"
+  }
+ },
+ "ELID-02": {
+  "acts": {
+   "RP": "æks",
+   "US": "æks"
+  },
+  "facts": {
+   "RP": "fæks",
+   "US": "fæks"
+  },
+  "products": {
+   "RP": "ˈpɹɒdʌks",
+   "US": "ˈpɹɑdəks"
+  },
+  "contacts": {
+   "RP": "kənˈtæks",
+   "US": "ˈkɑnˌtæks"
+  },
+  "subjects": {
+   "RP": "səbˈdʒeks",
+   "US": "ˈsʌbdʒɪks"
+  },
+  "objects": {
+   "RP": "əbˈdʒeks",
+   "US": "ˈɑbdʒɛks"
+  },
+  "effects": {
+   "RP": "ɪˈfeks",
+   "US": "ɪˈfɛks"
+  },
+  "aspects": {
+   "RP": "ˈæˌspeks",
+   "US": "ˈæˌspɛks"
+  },
+  "respects": {
+   "RP": "ɹɪˈspeks",
+   "US": "ɹɪˈspɛks"
+  },
+  "expects": {
+   "RP": "ɪkˈspeks",
+   "US": "ɪkˈspɛks"
+  },
+  "accepts": {
+   "RP": "əkˈseps",
+   "US": "ækˈsɛps"
+  },
+  "attempts": {
+   "RP": "əˈtemps",
+   "US": "əˈtɛmps"
+  },
+  "scripts": {
+   "RP": "skɹɪps",
+   "US": "skɹɪps"
+  },
+  "months": {
+   "RP": "mʌns",
+   "US": "mʌns"
+  },
+  "depths": {
+   "RP": "deps",
+   "US": "dɛps"
+  },
+  "lengths": {
+   "RP": "leŋs",
+   "US": "lɛŋks"
+  },
+  "strengths": {
+   "RP": "stɹeŋs",
+   "US": "stɹɛŋks"
+  },
+  "fifths": {
+   "RP": "fɪfs",
+   "US": "fɪfs"
+  },
+  "sixths": {
+   "RP": "sɪksθ",
+   "US": "sɪksθ"
+  },
+  "twelfths": {
+   "RP": "twelfθ",
+   "US": "twɛlfθ"
+  },
+  "texts": {
+   "RP": "teks",
+   "US": "tɛks"
+  },
+  "friends": {
+   "RP": "fɹenz",
+   "US": "fɹɛnz"
+  },
+  "hands": {
+   "RP": "hænz",
+   "US": "hænz"
+  },
+  "sounds": {
+   "RP": "saʊnz",
+   "US": "saʊnz"
+  },
+  "pounds": {
+   "RP": "paʊnz",
+   "US": "paʊnz"
+  },
+  "kinds": {
+   "RP": "kaɪnz",
+   "US": "kaɪnz"
+  },
+  "minds": {
+   "RP": "maɪnz",
+   "US": "maɪnz"
+  },
+  "thousands": {
+   "RP": "ˈθaʊzənz",
+   "US": "ˈθaʊzənz"
+  },
+  "exactly": {
+   "RP": "ɪɡˈzækli",
+   "US": "ɪɡˈzækli"
+  },
+  "directly": {
+   "RP": "daɪˈɹekli",
+   "US": "dɚˈɛkli"
+  },
+  "perfectly": {
+   "RP": "ˈpɜːfɪkli",
+   "US": "ˈpɝfəkli"
+  },
+  "mostly": {
+   "RP": "ˈməʊsli",
+   "US": "ˈmoʊsli"
+  },
+  "postman": {
+   "RP": "ˈpəʊsmən",
+   "US": "ˈpoʊsmən"
+  },
+  "handbag": {
+   "RP": "ˈhænˌbæɡ",
+   "US": "ˈhænˌbæɡ"
+  },
+  "clothes": {
+   "US": "kloʊz"
+  },
+  "sandwich": {
+   "US": "ˈsænwɪtʃ"
+  },
+  "grandmother": {
+   "US": "ˈɡɹænˌmʌðɚ"
+  },
+  "grandfather": {
+   "US": "ˈɡɹænˌfɑðɚ"
+  },
+  "grandson": {
+   "US": "ˈɡɹænˌsʌn"
+  },
+  "landscape": {
+   "US": "ˈlænˌskeɪp"
+  }
+ }
+}

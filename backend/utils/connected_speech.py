@@ -2,11 +2,20 @@
 
 Cascade order: weak forms → elision → assimilation → linking → flapping. Level 1 = linking only.
 """
+import json
 import re
+from functools import lru_cache
+from pathlib import Path
 
 VOWELS = "aeiouæɑɒɔəɛɜɪʊʌɚɝ"
 PHONES = sorted(["aɪə", "aʊə", "tʃ", "dʒ", "aɪ", "aʊ", "eɪ", "ɔɪ", "əʊ", "oʊ", "ɪə", "eə", "ʊə", "iː", "uː", "ɑː", "ɔː", "ɜː"], key=len, reverse=True)
 SPACE_RE = re.compile(r"[ \t]+")
+
+
+@lru_cache(maxsize=1)
+def lexicon() -> dict:
+    return json.loads((Path(__file__).resolve().parent.parent / "data" / "cs_lexicon.json").read_text(encoding="utf-8"))
+
 
 RULES = {
     "LINK-01": {"name": "Linking /r/", "level": 1, "dialects": ["RP"], "grade": "Obbligatoria in RP",
@@ -18,6 +27,31 @@ RULES = {
     "LINK-05": {"name": "Catenation", "level": 1, "dialects": ["RP", "US"], "grade": "Obbligatoria",
                 "text": "La consonante finale si lega alla vocale iniziale della parola successiva: i suoni non cambiano, cambia la sillabazione percepita."},
 }
+RULES.update({
+    "ELID-01": {"name": "Elisione di /t/ e /d/", "level": 2, "dialects": ["RP", "US"], "grade": "Comune",
+                "text": "/t/ o /d/ finale stretta tra due consonanti cade (next day, hand made). Vale per /st/, /ft/, /nd/, /ld/, mai per il passato in -ed. Il /d/ di \"and\" cade sempre."},
+    "ELID-02": {"name": "Semplificazione del cluster", "level": 2, "dialects": ["RP", "US"], "grade": "Comune",
+                "text": "In un gruppo di tre o più consonanti cade quella centrale (acts, months, exactly)."},
+    "ELID-03": {"name": "Caduta di /h/ nelle parole funzionali", "level": 2, "dialects": ["RP", "US"], "grade": "Comune",
+                "text": "he, him, his, her, has, have, had atoni perdono la /h/, tranne a inizio frase o dopo una pausa. Non cade mai nelle parole piene (house, happy)."},
+    "ELID-04": {"name": "Caduta dello schwa", "level": 2, "dialects": ["RP", "US"], "grade": "Comune",
+                "text": "Lo /ə/ di una sillaba atona cade e la parola perde una sillaba (memory, family, different)."},
+    "ELID-05": {"name": "\"of\" senza /v/", "level": 2, "dialects": ["RP", "US"], "grade": "Comune",
+                "text": "Davanti a consonante \"of\" si riduce a /ə/ (cup of tea). Davanti a vocale la /v/ resta e lega."},
+    "ASSIM-02": {"name": "Yod-coalescence", "level": 2, "dialects": ["RP", "US"], "grade": "Comune",
+                 "text": "/t/ + /j/ si fondono in /tʃ/, /d/ + /j/ in /dʒ/ (don't you, did you)."},
+    "ASSIM-03": {"name": "Yod-coalescence in sillaba tonica", "level": 1, "dialects": ["RP"], "grade": "Variante RP",
+                 "text": "Forma di riferimento RP con /tj/, /dj/. La variante moderna con /tʃ/, /dʒ/ è comune ma non ancora categorica: qui è mostrata accanto, non applicata."},
+    "LINK-02": {"name": "Intrusive /r/", "level": 2, "dialects": ["RP"], "grade": "Comune",
+                "text": "Dopo /ə/, /ɑː/, /ɔː/ senza ‹r› scritta e prima di vocale si inserisce una /ɹ/ non etimologica (law and order).",
+                "note": "Comune nel parlato naturale; alcuni contesti formali lo evitano."},
+    "FLAP-01": {"name": "Flapping", "level": 2, "dialects": ["US"], "grade": "Obbligatoria in GenAm colloquiale",
+                "text": "/t/ e /d/ tra vocali (o dopo /ɹ/) diventano il tap /ɾ/: dentro la parola solo se la vocale seguente è atona (better, city), a fine parola davanti a qualsiasi vocale (get it, shut up)."},
+})
+INTRUSIVE = {"ə", "ɑː", "ɔː", "ɪə", "eə", "ʊə"}
+H_WORDS = {"he", "him", "his", "her", "has", "have", "had"}
+ELID_PAIRS = {("s", "t"), ("f", "t"), ("n", "d"), ("l", "d")}
+YOD = {"t": "tʃ", "d": "dʒ"}
 R_VOWELS = {"ə", "ɑː", "ɔː", "ɜː", "ɪə", "eə", "ʊə", "aɪə", "aʊə"}
 J_VOWELS = {"iː", "i", "aɪ", "eɪ", "ɔɪ"}
 W_VOWELS = {"uː", "u", "aʊ", "əʊ", "oʊ"}
@@ -44,16 +78,117 @@ def parse_ipa(ipa: str) -> list:
     return out
 
 
-def _link(word: dict, nxt: dict, dialect: str):
-    a, b = parse_ipa(word["ipa"]), parse_ipa(nxt["ipa"])
-    if not a or not b or not is_vowel(b[0][0]):
+def segments(ipa: str) -> list:
+    """IPA string → segments {m: stress mark as written, t: phone, s: stress of the vowel}."""
+    out, mark, pending, i = [], "", "", 0
+    while i < len(ipa or ""):
+        if ipa[i] in "ˈˌ":
+            mark = pending = ipa[i]
+            i += 1
+            continue
+        tok = next((p for p in PHONES if ipa.startswith(p, i)), ipa[i])
+        i += len(tok)
+        out.append({"m": mark, "t": tok, "s": pending if is_vowel(tok) else ""})
+        if is_vowel(tok):
+            pending = ""
+        mark = ""
+    return out
+
+
+def _live(w: dict) -> list:
+    return [x for x in w["segs"] if not x.get("gone")]
+
+
+def _first(w):
+    return _live(w)[0]["t"]
+
+
+def _last(w):
+    return _live(w)[-1]
+
+
+def _change(seg: dict, rule: str, to: str = None):
+    seg.update(rule=rule, was=seg.get("was") or seg["t"])
+    if to is None:
+        seg["gone"] = True
+    else:
+        seg["t"] = to
+
+
+def _words(tokens: list) -> list:
+    """Word list with `nxt`: the following word when only a space separates them (anything else is a pause)."""
+    words, gap = [], "start"
+    for t in tokens:
+        if "status" not in t:
+            gap = "space" if gap == "" and SPACE_RE.fullmatch(t["text"]) else "pause"
+            continue
+        w = {"text": t["text"], "low": t["text"].lower().replace("’", "'"), "status": t["status"], "ipa": t["ipa"], "segs": segments(t["ipa"]), "nxt": None, "prev": None}
+        if words and gap == "space" and w["segs"] and words[-1]["segs"]:
+            words[-1]["nxt"], w["prev"] = w, words[-1]
+        words.append(w)
+        gap = ""
+    return words
+
+
+def _lexical(w: dict, dialect: str):
+    for rule in ("ELID-02", "ELID-04"):
+        form = lexicon()[rule].get(w["low"], {}).get(dialect)
+        if form and form != w["ipa"]:
+            w["lex"] = {"rule": rule, "was": w["ipa"]}
+            w["segs"] = segments(form)
+
+
+def _elide(words: list):
+    for w in words:
+        live = _live(w)
+        if w["low"] == "and" and len(live) > 1 and live[-1]["t"] == "d":
+            _change(live[-1], "ELID-01")
+        if w["low"] in H_WORDS and w["prev"] and live[0]["t"] == "h" and len(live) > 1:
+            _change(live[0], "ELID-03")
+    for w in words:
+        live, nxt = _live(w), w["nxt"]
+        if not nxt or is_vowel(_first(nxt)):
+            continue
+        if w["low"] == "of" and len(live) == 2 and live[-1]["t"] == "v":
+            _change(live[-1], "ELID-05")
+        elif len(live) > 2 and (live[-2]["t"], live[-1]["t"]) in ELID_PAIRS and not w["low"].endswith("ed") and _first(nxt) not in ("j", "h"):
+            _change(live[-1], "ELID-01")
+
+
+def _assimilate(words: list):
+    for w in words:
+        nxt = w["nxt"]
+        last = _last(w)
+        if nxt and last["t"] in YOD and _first(nxt) == "j" and len(_live(nxt)) > 1:
+            _change(last, "ASSIM-02", YOD[last["t"]])
+            _change(_live(nxt)[0], "ASSIM-02")
+
+
+def _variant(w: dict):
+    """ASSIM-03 (RP): stressed /tj/, /dj/ shown with the modern variant, never applied."""
+    live = _live(w)
+    mono = sum(is_vowel(x["t"]) for x in live) == 1
+    for i in range(len(live) - 2):
+        if live[i]["t"] in YOD and live[i + 1]["t"] == "j" and (live[i + 2]["s"] == "ˈ" or mono):
+            alt = [dict(x) for x in live]
+            alt[i]["t"] = YOD[alt[i]["t"]]
+            del alt[i + 1]
+            return {"ipa": "".join(x["m"] + x["t"] for x in alt), "rule": "ASSIM-03"}
+    return None
+
+
+def _link(w: dict, dialect: str, level: int):
+    nxt = w["nxt"]
+    if not nxt or not is_vowel(_first(nxt)):
         return None
-    last = a[-1][0]
+    last = _last(w)["t"]
     if not is_vowel(last) or last in ("ɚ", "ɝ"):
         return {"kind": "cat", "rule": "LINK-05"}
-    spelled_r = re.search(r"re?$", word["text"].lower().replace("’", "'"))
-    if dialect == "RP" and spelled_r and last in R_VOWELS:
-        return {"kind": "r", "rule": "LINK-01"}
+    if dialect == "RP" and last in R_VOWELS:
+        if re.search(r"re?$", w["low"]):
+            return {"kind": "r", "rule": "LINK-01"}
+        if level >= 2 and last in INTRUSIVE:
+            return {"kind": "ir", "rule": "LINK-02"}
     if last in J_VOWELS:
         return {"kind": "j", "rule": "LINK-03"}
     if last in W_VOWELS:
@@ -61,20 +196,59 @@ def _link(word: dict, nxt: dict, dialect: str):
     return None
 
 
+def _flap(words: list):
+    for w in words:
+        live = _live(w)
+        for i, x in enumerate(live):
+            if x["t"] not in ("t", "d") or i == 0 or not (is_vowel(live[i - 1]["t"]) or live[i - 1]["t"] == "ɹ"):
+                continue
+            inside = i + 1 < len(live) and is_vowel(live[i + 1]["t"]) and not live[i + 1]["s"]
+            final = i + 1 == len(live) and w["nxt"] and is_vowel(_first(w["nxt"]))
+            if inside or final:
+                _change(x, "FLAP-01", "ɾ")
+
+
+def _parts(w: dict) -> list:
+    parts, mark, lex = [], "", w.get("lex")
+    for x in w["segs"]:
+        if x.get("gone"):
+            mark = mark or x["m"]
+            parts.append({"t": "", "rule": x["rule"], "was": x["was"], "gone": True})
+            continue
+        text, mark = (x["m"] or mark) + x["t"], ""
+        if x.get("rule"):
+            parts.append({"t": text, "rule": x["rule"], "was": x["was"]})
+        elif parts and not parts[-1].get("was") or parts and lex and parts[-1].get("rule") == lex["rule"] and not parts[-1].get("gone") and parts[-1].get("was") == lex["was"]:
+            parts[-1]["t"] += text
+        else:
+            parts.append({"t": text, **({"rule": lex["rule"], "was": lex["was"]} if lex else {})})
+    return parts
+
+
 def connect(tokens: list, dialect: str, level: int = 1) -> list:
-    """Segmental tokens (weak forms on) → tokens with `parts` and `link` (link = how the word joins the next one)."""
-    out = []
-    for i, t in enumerate(tokens):
+    """Segmental tokens (weak forms on) → tokens with `parts`, `link` (how the word joins the next) and `variant`."""
+    words = _words(tokens)
+    if level >= 2:
+        for w in words:
+            if w["segs"]:
+                _lexical(w, dialect)
+        _elide(words)
+        _assimilate(words)
+    for w in words:
+        if w["segs"]:
+            w["link"] = _link(w, dialect, level)
+            w["variant"] = _variant(w) if dialect == "RP" else None
+    if level >= 2 and dialect == "US":
+        _flap(words)
+    out, it = [], iter(words)
+    for t in tokens:
         if "status" not in t:
             out.append(dict(t))
             continue
-        w = {"text": t["text"], "status": t["status"], "parts": [{"t": t["ipa"]}] if t["ipa"] else []}
-        gap, nxt = tokens[i + 1:i + 2], tokens[i + 2:i + 3]
-        if t["ipa"] and gap and nxt and "status" not in gap[0] and SPACE_RE.fullmatch(gap[0]["text"]) and nxt[0].get("ipa"):
-            link = _link(t, nxt[0], dialect)
-            if link:
-                w["link"] = link
-        out.append(w)
+        w = next(it)
+        res = {"text": w["text"], "status": w["status"], "parts": _parts(w)}
+        res.update({k: w[k] for k in ("link", "variant") if w.get(k)})
+        out.append(res)
     return out
 
 
@@ -89,12 +263,13 @@ def plain(tokens: list) -> str:
             continue
         out.append("".join(p["t"] for p in t["parts"]) or f"[{t['text']}]")
         kind = t.get("link", {}).get("kind")
-        out.append({"cat": "‿", "r": "ɹ‿", "j": "ʲ", "w": "ʷ"}.get(kind, ""))
-        skip = kind in ("cat", "r")
+        out.append({"cat": "‿", "r": "ɹ‿", "ir": "ɹ‿", "j": "ʲ", "w": "ʷ"}.get(kind, ""))
+        skip = kind in ("cat", "r", "ir")
     return "".join(out)
 
 
 def used_rules(levels: dict) -> dict:
     ids = {t["link"]["rule"] for toks in levels.values() for t in toks if t.get("link")}
     ids |= {p["rule"] for toks in levels.values() for t in toks for p in t.get("parts", []) if p.get("rule")}
+    ids |= {t["variant"]["rule"] for toks in levels.values() for t in toks if t.get("variant")}
     return {i: RULES[i] for i in sorted(ids)}

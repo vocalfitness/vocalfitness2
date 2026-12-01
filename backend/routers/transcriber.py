@@ -13,7 +13,7 @@ from utils.transcriber import transcribe
 FREE_CHARS = 500
 PREMIUM_CHARS = 5000
 RATE_MAX, RATE_WINDOW = 30, 60
-CS_LEVELS = (1,)
+CS_LEVELS = (1, 2)
 FREE_LEVELS = (1,)
 
 

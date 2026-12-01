@@ -3136,3 +3136,11 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - Decisioni utente per i prossimi blocchi: /t,d/ non cade davanti a /j/; ordine elisione ELID-03 → 05 → 01; ELID-01 solo /st ft nd ld/ e mai -ed; "and" → /ən/ sempre da L2; flap a fine parola davanti a qualsiasi vocale, interno solo davanti ad atona; ELID-02/04 = lista curata da proporre; Tuesday con etichetta; livelli seguono le decisioni in testa al canonical.
 - Prossimi blocchi: Livello 2 → Livello 3 → Export PDF (gratis) + Edit IPA (premium).
 - 01/12 (decisione utente): livello ATTENTO è GRATUITO per tutti; premium solo Naturale e Veloce (`FREE_LEVELS=(1,)` in routers/transcriber.py; lucchetto solo su 2 e 3). Catenation = parole intere + ‿ (canonical v1.1). Glide anche dopo /i/ e /u/ brevi. In attesa: approvazione utente della lista curata ELID-02/ELID-04 prima di costruire il Livello 2.
+
+### 01/12/2026 — Connected speech Livello 2 (SOLO PREVIEW, in attesa di verifica utente)
+- `connected_speech.py`: cascata lessico (ELID-02/04 da `data/cs_lexicon.json`, 40 + 53 parole approvate dall'utente) → ELID-03 → ELID-05 → ELID-01 (solo st/ft/nd/ld, mai -ed, non davanti a /j/ né /h/; "and" → ən sempre) → ASSIM-02 → linking (LINK-02 intrusive r, kind `ir`, con nota) → FLAP-01 (solo US). ASSIM-03 = `variant` mostrata in RP a tutti i livelli, mai applicata.
+- Token: `parts` [{t, rule?, was?, gone?}], `link`, `variant`. `CS_LEVELS=(1,2)`, `FREE_LEVELS=(1,)`.
+- Test: 152 in `tests/test_connected_speech.py` (ogni esempio del canonical L1+L2, casi negativi, gate per ruolo).
+- UI: suoni cambiati in teal sottolineato, caduti barrati piccoli, intrusive r rosa, chip "anche /…/", scheda regola con prima → dopo.
+- Account QA preview usato per le schermate: qa_subscriber.
+- Prossimo: Livello 3 (ASSIM-01, ASSIM-04, FLAP-02) → Export PDF (gratis) + Edit IPA (premium).
