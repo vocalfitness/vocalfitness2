@@ -1992,6 +1992,8 @@ api_router.include_router(build_lecture_window_router(db, get_crm_user, os.envir
 api_router.include_router(build_paywall_activation_router(db, get_admin_user, os.environ['FRONTEND_URL']))
 api_router.include_router(build_group_course_router(db, os.environ['FRONTEND_URL']))
 api_router.include_router(build_transcriber_router(build_user_deps.optional_user))
+from routers.proto_prosody import build_proto_prosody_router
+api_router.include_router(build_proto_prosody_router(get_admin_user))
 api_router.include_router(build_account_security_router(db, get_admin_user, os.environ['FRONTEND_URL']))
 api_router.include_router(build_studio_bridge_router(db, get_admin_user, emergent_put, emergent_get, UPLOADS_DIR))
 api_router.include_router(build_phoneme_studio_router(db, get_admin_user, emergent_put))

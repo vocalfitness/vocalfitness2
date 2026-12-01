@@ -32,6 +32,7 @@ import MesAdmin from "./pages/MesAdmin";
 import AssessmentMagnetPage from "./pages/AssessmentMagnetPage";
 import SubscriptionPage from "./pages/SubscriptionPage";
 import TranscriberPage from "./pages/TranscriberPage";
+import ProtoProsodyPage from "./pages/ProtoProsodyPage";
 import GroupCoursePage from "./pages/GroupCoursePage";
 import { ForgotPasswordPage, ResetPasswordPage } from "./pages/PasswordResetPages";
 import { AdminNotificationCenter } from "./components/admin/AdminNotificationCenter";
@@ -130,6 +131,7 @@ function App() {
               <Route path="/corso-gruppo" element={<GroupCoursePage />} />
               <Route path="/abbonamento" element={<SubscriptionPage />} />
               <Route path="/trascrizione-fonetica" element={<TranscriberPage />} />
+              <Route path="/proto/prosodia" element={<ProtoProsodyPage />} />
             </Routes>
           </BrowserRouter>
         </LanguageProvider>
