@@ -252,8 +252,9 @@ def _unreleased(words: list):
     for w in words:
         live = _live(w)
         after = live[1:] + ([_live(w["nxt"])[0]] if w["nxt"] else [])
-        for x, nxt in zip(live, after):
-            if x["t"] in STOPS and nxt["t"] in STOPS and not x.get("rule"):
+        for i, (x, nxt) in enumerate(zip(live, after)):
+            before = live[i - 1] if i else (_last(w["prev"]) if w["prev"] else None)
+            if x["t"] in STOPS and nxt["t"] in STOPS and not x.get("rule") and not (before and before.get("rule") == "UNREL-01"):
                 _change(x, "UNREL-01", x["t"] + "̚")
 
 

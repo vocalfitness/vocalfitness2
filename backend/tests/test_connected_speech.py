@@ -419,3 +419,10 @@ def test_block_2_never_reaches_free_users():
         assert "̚" not in res and "UNREL" not in res and "ASSIM" not in res and "kəm" not in res, user
     rules = asyncio.run(run(body, N(headers={}, client=N(host="t")), {"role": "group"}))["connected"]["rules"]
     assert rules["UNREL-01"]["light"] and "trattenuta" in rules["UNREL-01"]["note"] and rules["ASSIM-01-N"]["level"] == 2
+
+
+@pytest.mark.parametrize("text,dialect,expected", [("kept going", "RP", "kep̚t ˈɡəʊɪŋ"), ("kept going", "US", "kɛp̚t ˈɡoʊɪŋ"), ("act badly", "RP", "æk̚t ˈbædli"),
+                                                  ("that church", "RP", "ðəʔ tʃɜːtʃ"), ("in bed", "US", "ɪm bɛd"), ("in case", "RP", "ɪn keɪs")])
+def test_final_decisions_phase_2_5(text, dialect, expected):
+    out = cs(text, dialect, 2)
+    assert out == expected and "̚t̚" not in out and "̚ t̚" not in out
