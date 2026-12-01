@@ -3173,3 +3173,8 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - /n/ finale dopo vocale: → /m/ davanti a p,b,m al L2 (regola display `ASSIM-01-N`, costante `N_BILABIAL_LEVEL = 2` in connected_speech.py; metterla a 3 per riportarla al Veloce), → /ŋ/ davanti a k,ɡ al L3 (ASSIM-01). L'utente deve validare all'orecchio.
 - Test: 287. Nessun deploy della Fase 2.5: serve VAI.
 - 01/12 decisioni finali Fase 2.5: /n/ versione A (→ /m/ al Naturale, `N_BILABIAL_LEVEL = 2`), regola a parte ASSIM-01-N confermata, that church /ðəʔ tʃɜːtʃ/ confermato, due ̚ consecutivi → si segna solo il primo della sequenza (kep̚t going; l'utente ha scritto /kept̚/ come esempio: discrepanza segnalata, in attesa di conferma). Test: 293. Fase 2.5 pronta in preview; deploy solo con VAI (prima: piano di deploy).
+
+### 01/12/2026 — Fase 2.5 (Gruppo F) LIVE in produzione
+- Correzione finale: in due occlusive non rilasciate di fila si segna quella al confine di parola (kept̚ going). Test: 297.
+- Verifica prod da anonimo: solo livello 1, nessuna traccia di Gruppo F/L2/L3, PDF L2/L3 403, font servito. Abbonato in prod: verifica a carico dell'utente (in incognito).
+- Backlog trascrittore: Fase 3 prosodia (forti/deboli per accento di frase, that/there, fine frase, omografi, audio); lista composti per glottide interna (football); revisione utente delle 117 eccezioni RP.
