@@ -19,6 +19,7 @@ TOKEN_RE = re.compile(r"[A-Za-z]+(?:['’][A-Za-z]+)*|\d+(?:[.,]\d+)*|[^A-Za-z\d
 VOWEL_RE = re.compile(r"[aeiouy]+")
 VOWEL_Y_RE = re.compile(r"[aeiou]*y|[aeiou]+")
 KEEP_ABBR = {"mrs", "ms"}
+DAY_RE = re.compile(r"(mon|tues|wednes|thurs|fri|satur|sun)days?")
 ALIAS = {"mr": "mister", "dr": "doctor"}
 
 CONS = {"B": "b", "CH": "tʃ", "D": "d", "DH": "ð", "F": "f", "G": "ɡ", "HH": "h", "JH": "dʒ", "K": "k", "L": "l",
@@ -251,6 +252,8 @@ def _rp_dict(word: str):
     if not raw:
         return None
     best = next((p for p in raw if any(s == "ˈ" for _, s in p)), raw[0])
+    if DAY_RE.fullmatch(word):
+        best = next((p for p in raw if p[-1][0] == "eɪ" or p[-2][0] == "eɪ"), best)
     return [(BRITFONE_NOTATION.get(t, t), s) for t, s in best]
 
 

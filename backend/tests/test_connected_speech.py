@@ -123,9 +123,53 @@ def test_level_1_has_no_level_2_rules(rule, text, dialect, expected):
         assert all(RULES[i]["level"] == 1 for i in ids if i), rule
 
 
+LEVEL_3 = [
+    ("ASSIM-01", "good boy", "RP", "ɡʊb bɔɪ"),
+    ("ASSIM-01", "ten men", "RP", "tem men"),
+    ("ASSIM-01", "that boy", "RP", "ðəp bɔɪ"),
+    ("ASSIM-01", "that cat", "RP", "ðək kæt"),
+    ("ASSIM-01", "good girl", "RP", "ɡʊɡ ɡɜːl"),
+    ("ASSIM-01", "ten girls", "RP", "teŋ ɡɜːlz"),
+    ("ASSIM-01", "good boy", "US", "ɡʊb bɔɪ"),
+    ("ELID-01 alimenta ASSIM-01", "hand made", "RP", "hæm meɪd"),
+    ("ASSIM-01 solo dopo vocale", "don't be", "RP", "dəʊnt bi"),
+    ("ASSIM-01 solo dopo vocale", "asked me", "RP", "ɑːskt mi"),
+    ("ASSIM-01 solo davanti a bilabiale/velare", "ten days", "RP", "ten deɪz"),
+    ("ASSIM-01 la pausa blocca", "good, boy", "RP", "ɡʊd, bɔɪ"),
+    ("ASSIM-04", "this year", "RP", "ðɪʃ‿ɪə"),
+    ("ASSIM-04", "as you know", "RP", "əʒ‿u nəʊ"),
+    ("ASSIM-04", "miss you", "RP", "mɪʃ‿u"),
+    ("ASSIM-02 resta", "last year", "RP", "lɑːstʃ‿ɪə"),
+    ("FLAP-02", "winter", "US", "ˈwɪnɚ"),
+    ("FLAP-02", "twenty", "US", "ˈtwɛni"),
+    ("FLAP-02", "interview", "US", "ˈɪnɚˌvjuː"),
+    ("FLAP-02", "wanted", "US", "ˈwɔnɪd"),
+    ("FLAP-02 non prima di tonica", "until", "US", "ənˈtɪl"),
+    ("FLAP-02 solo GenAm", "winter", "RP", "ˈwɪntə"),
+]
+LEVEL_3_AT_2 = [("that boy", "RP", "ðət bɔɪ"), ("good girl", "RP", "ɡʊd ɡɜːl"), ("hand made", "RP", "hæn meɪd"), ("this year", "RP", "ðɪs jɪə"), ("winter", "US", "ˈwɪntɚ"), ("twenty", "US", "ˈtwɛnti")]
+
+
+@pytest.mark.parametrize("rule,text,dialect,expected", LEVEL_3)
+def test_level_3(rule, text, dialect, expected):
+    assert cs(text, dialect, 3) == expected, rule
+
+
+@pytest.mark.parametrize("text,dialect,expected", LEVEL_3_AT_2)
+def test_fast_speech_is_not_in_level_2(text, dialect, expected):
+    assert cs(text, dialect, 2) == expected
+
+
+def test_level_3_rules_are_marked_fast():
+    from utils.connected_speech import RULES
+    fast = {i for i, r in RULES.items() if r["level"] == 3}
+    assert fast == {"ASSIM-01", "ASSIM-04", "FLAP-02"} and all(RULES[i].get("fast") for i in fast)
+    assert not any(r.get("fast") for r in RULES.values() if r["level"] < 3)
+
+
 def test_tuesday_shows_both_forms_without_applying():
-    for word, ref, alt in (("Tuesday", "ˈtjuːzdi", "ˈtʃuːzdi"), ("tune", "tjuːn", "tʃuːn"), ("during", "ˈdjʊəɹɪŋ", "ˈdʒʊəɹɪŋ"), ("reduce", "ɹɪˈdjuːs", "ɹɪˈdʒuːs")):
-        for level in (1, 2):
+    for word, ref, alt in (("Tuesday", "ˈtjuːzˌdeɪ", "ˈtʃuːzˌdeɪ"), ("tune", "tjuːn", "tʃuːn"), ("during", "ˈdjʊəɹɪŋ", "ˈdʒʊəɹɪŋ"), ("reduce", "ɹɪˈdjuːs", "ɹɪˈdʒuːs")):
+        for level in (1, 2, 3):
             tok = connect(transcribe(word, "RP", True), "RP", level)[0]
             assert "".join(p["t"] for p in tok["parts"]) == ref and tok["variant"] == {"ipa": alt, "rule": "ASSIM-03"}
     assert "variant" not in connect(transcribe("tune", "US", True), "US", 2)[0]
@@ -136,6 +180,7 @@ def test_lexicon_is_a_closed_list():
     lex = lexicon()
     assert not {"elaborate", "corporate", "asked", "police"} & (set(lex["ELID-02"]) | set(lex["ELID-04"]))
     assert len(lex["ELID-02"]) == 40 and len(lex["ELID-04"]) == 53
+    assert lex["ELID-02"]["fifths"] == {"RP": "fɪfθ", "US": "fɪfθ"}
 
 
 @pytest.mark.parametrize("rule,text,dialect,expected", LEVEL_1 + BLOCKED)
@@ -177,4 +222,8 @@ def test_api_gate():
         assert "'neks'" not in str(res) and "memɹi" not in str(res) and "ELID" not in str(res) and "LINK-02" not in str(res), user
     for user in paid:
         res = asyncio.run(run(body, req, user))
-        assert set(res["connected"]["levels"]) == {"1", "2"} and "ELID-01" in res["connected"]["rules"], user
+        assert set(res["connected"]["levels"]) == {"1", "2", "3"} and "ELID-01" in res["connected"]["rules"], user
+    body = TranscribeIn(text="good boy, this year", dialect="RP", weak=True)
+    for user in free:
+        res = asyncio.run(run(body, req, user))
+        assert "ɡʊb" not in str(res) and "ðɪʃ" not in str(res) and "ASSIM" not in str(res), user

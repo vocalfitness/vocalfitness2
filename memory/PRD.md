@@ -3144,3 +3144,9 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - UI: suoni cambiati in teal sottolineato, caduti barrati piccoli, intrusive r rosa, chip "anche /…/", scheda regola con prima → dopo.
 - Account QA preview usato per le schermate: qa_subscriber.
 - Prossimo: Livello 3 (ASSIM-01, ASSIM-04, FLAP-02) → Export PDF (gratis) + Edit IPA (premium).
+
+### 01/12/2026 — Connected speech Livello 3 (SOLO PREVIEW, in attesa di verifica utente)
+- ASSIM-01 (t,d,n finali dopo vocale → luogo di p/b/m o k/ɡ; solo tra parole, dopo l'elisione), ASSIM-04 (s,z + j → ʃ,ʒ, /j/ cade), FLAP-02 (US, /nt/ interno davanti a vocale atona → /n/; escluso "into"). Regole L3 con `fast: True` → arancio + nota "possibili, non la norma". `CS_LEVELS=(1,2,3)`.
+- Correzioni utente: fifths → /fɪfθ/; giorni della settimana RP con variante Britfone in /deɪ/ (`DAY_RE` in transcriber.py) → Tuesday /ˈtjuːzˌdeɪ/, etichetta "anche /ˈtʃuːzˌdeɪ/".
+- Test: 181 in `tests/test_connected_speech.py`.
+- Prossimo blocco: Export PDF (gratis) + Edit IPA (premium). Poi deploy solo dopo VAI.

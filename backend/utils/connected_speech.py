@@ -48,6 +48,16 @@ RULES.update({
     "FLAP-01": {"name": "Flapping", "level": 2, "dialects": ["US"], "grade": "Obbligatoria in GenAm colloquiale",
                 "text": "/t/ e /d/ tra vocali (o dopo /ɹ/) diventano il tap /ɾ/: dentro la parola solo se la vocale seguente è atona (better, city), a fine parola davanti a qualsiasi vocale (get it, shut up)."},
 })
+RULES.update({
+    "ASSIM-01": {"name": "Assimilazione di luogo", "level": 3, "dialects": ["RP", "US"], "grade": "Parlato veloce / informale", "fast": True,
+                 "text": "/t/, /d/, /n/ finali prendono il luogo della consonante che segue: davanti a /p b m/ diventano /p b m/, davanti a /k ɡ/ diventano /k ɡ ŋ/ (good boy, ten girls). È una forma possibile nel parlato veloce, non la norma."},
+    "ASSIM-04": {"name": "Yod-coalescence di /s/ e /z/", "level": 3, "dialects": ["RP", "US"], "grade": "Parlato veloce / informale", "fast": True,
+                 "text": "/s/ + /j/ si fondono in /ʃ/, /z/ + /j/ in /ʒ/ (this year, miss you). È una forma possibile nel parlato veloce, non la norma."},
+    "FLAP-02": {"name": "Nasal flap", "level": 3, "dialects": ["US"], "grade": "Colloquiale GenAm", "fast": True,
+                "text": "/nt/ tra vocali, davanti a vocale atona, perde la /t/: winter suona come winner. È una variante colloquiale americana; nel parlato attento la /t/ resta."},
+})
+PLACE = {"p": "pbm", "b": "pbm", "m": "pbm", "k": "kɡŋ", "ɡ": "kɡŋ"}
+SIBILANT = {"s": "ʃ", "z": "ʒ"}
 INTRUSIVE = {"ə", "ɑː", "ɔː", "ɪə", "eə", "ʊə"}
 H_WORDS = {"he", "him", "his", "her", "has", "have", "had"}
 ELID_PAIRS = {("s", "t"), ("f", "t"), ("n", "d"), ("l", "d")}
@@ -155,13 +165,22 @@ def _elide(words: list):
             _change(live[-1], "ELID-01")
 
 
-def _assimilate(words: list):
+def _assimilate(words: list, level: int):
     for w in words:
-        nxt = w["nxt"]
-        last = _last(w)
-        if nxt and last["t"] in YOD and _first(nxt) == "j" and len(_live(nxt)) > 1:
-            _change(last, "ASSIM-02", YOD[last["t"]])
-            _change(_live(nxt)[0], "ASSIM-02")
+        nxt, live = w["nxt"], _live(w)
+        last = live[-1]
+        if not nxt or len(_live(nxt)) < 2:
+            continue
+        first = _first(nxt)
+        fuse = {**YOD, **(SIBILANT if level >= 3 else {})}
+        if first == "j" and last["t"] in fuse:
+            rule = "ASSIM-02" if last["t"] in YOD else "ASSIM-04"
+            _change(last, rule, fuse[last["t"]])
+            _change(_live(nxt)[0], rule)
+        elif level >= 3 and first in PLACE and last["t"] in "tdn" and len(live) > 1 and is_vowel(live[-2]["t"]):
+            to = PLACE[first]["tdn".index(last["t"])]
+            if to != last["t"]:
+                _change(last, "ASSIM-01", to)
 
 
 def _variant(w: dict):
@@ -208,6 +227,14 @@ def _flap(words: list):
                 _change(x, "FLAP-01", "ɾ")
 
 
+def _nasal_flap(words: list):
+    for w in words:
+        live = _live(w)
+        for i in range(2, len(live) - 1):
+            if w["low"] != "into" and live[i]["t"] == "t" and live[i - 1]["t"] == "n" and is_vowel(live[i - 2]["t"]) and is_vowel(live[i + 1]["t"]) and not live[i + 1]["s"]:
+                _change(live[i], "FLAP-02")
+
+
 def _parts(w: dict) -> list:
     parts, mark, lex = [], "", w.get("lex")
     for x in w["segs"]:
@@ -233,13 +260,15 @@ def connect(tokens: list, dialect: str, level: int = 1) -> list:
             if w["segs"]:
                 _lexical(w, dialect)
         _elide(words)
-        _assimilate(words)
+        _assimilate(words, level)
     for w in words:
         if w["segs"]:
             w["link"] = _link(w, dialect, level)
             w["variant"] = _variant(w) if dialect == "RP" else None
     if level >= 2 and dialect == "US":
         _flap(words)
+    if level >= 3 and dialect == "US":
+        _nasal_flap(words)
     out, it = [], iter(words)
     for t in tokens:
         if "status" not in t:

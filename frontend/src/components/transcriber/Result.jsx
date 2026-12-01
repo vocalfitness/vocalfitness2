@@ -68,7 +68,7 @@ const Variant = ({ v, onPick }) => (
 const RuleCard = ({ id, rule, was, now, onClose }) => (
   <div className="mt-6 rounded-2xl border border-blue-200 bg-blue-50/60 p-5" data-testid="tr-rule-card">
     <div className="flex items-start justify-between gap-4">
-      <p className="text-sm font-bold text-slate-900">{rule.name} <span className="ml-2 rounded-full bg-white px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-blue-700">{id} · {rule.grade}</span></p>
+      <p className="text-sm font-bold text-slate-900">{rule.name} <span className={`ml-2 rounded-full bg-white px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${rule.fast ? 'text-amber-700' : 'text-blue-700'}`} data-testid="tr-rule-card-grade">{id} · {rule.grade}</span></p>
       <button type="button" onClick={onClose} className="text-xs font-semibold text-slate-500 hover:text-slate-900" data-testid="tr-rule-card-close">Chiudi</button>
     </div>
     {was !== undefined && <p className="mt-3 text-lg text-slate-900" style={IPA_FONT} data-testid="tr-rule-card-change">/{was}/ <span className="text-slate-400">→</span> {now ? `/${now}/` : <span className="text-slate-500">cade</span>}</p>}
@@ -166,6 +166,7 @@ export const Result = ({ data }) => {
         </div>
       </div>
       <div className="mb-8"><LevelSwitch mode={mode} setMode={(m) => { setMode(m); setPicked(null); }} premium={data.premium} available={available} /></div>
+      {mode === 3 && <p className="-mt-3 mb-7 inline-flex items-center gap-2 rounded-full bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800" data-testid="tr-fast-note"><span className="h-1.5 w-1.5 rounded-full bg-amber-500" />Parlato veloce e informale: le forme in arancio sono possibili, non la norma.</p>}
       <div data-testid="tr-output" data-mode={mode}>{view === 'stacked' ? <Stacked tokens={tokens} onPick={setPicked} rules={rules} /> : <Inline tokens={tokens} onPick={setPicked} rules={rules} />}</div>
       {connected && <RuleList tokens={tokens} rules={rules} onPick={setPicked} />}
       {connected && picked && rules[picked.rule] && <RuleCard id={picked.rule} rule={rules[picked.rule]} was={picked.was} now={picked.now} onClose={() => setPicked(null)} />}
