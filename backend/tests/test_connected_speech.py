@@ -71,9 +71,12 @@ def test_api_gate():
     run = next(r.endpoint for r in router.routes if r.path == "/transcriber" and "POST" in r.methods)
     req = N(headers={}, client=N(host="test"))
     body = TranscribeIn(text="far away", dialect="RP", weak=True)
-    for user in (None, {"role": "lead"}, {"role": "lecture"}, {"role": "subscriber", "access_expires_at": "2000-01-01T00:00:00+00:00"}):
+    free = (None, {"role": "lead"}, {"role": "lecture"}, {"role": "subscriber", "access_expires_at": "2000-01-01T00:00:00+00:00"})
+    paid = [{"role": r} for r in ("subscriber", "group", "individual", "collaborator", "editor", "manager", "admin")]
+    for user in (*free, *paid):
         res = asyncio.run(run(body, req, user))
-        assert "connected" not in res and "ɹ‿" not in str(res), user
-    for role in ("subscriber", "group", "individual", "collaborator", "editor", "manager", "admin"):
-        res = asyncio.run(run(body, req, {"role": role}))
-        assert res["connected"]["levels"]["1"][0]["link"]["rule"] == "LINK-01", role
+        assert res["connected"]["levels"]["1"][0]["link"]["rule"] == "LINK-01", user
+    for user in free:
+        res = asyncio.run(run(body, req, user))
+        assert set(res["connected"]["levels"]) == {"1"}, user
+        assert all(r["level"] == 1 for r in res["connected"]["rules"].values()), user

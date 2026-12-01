@@ -14,6 +14,7 @@ FREE_CHARS = 500
 PREMIUM_CHARS = 5000
 RATE_MAX, RATE_WINDOW = 30, 60
 CS_LEVELS = (1,)
+FREE_LEVELS = (1,)
 
 
 class TranscribeIn(BaseModel):
@@ -60,10 +61,9 @@ def build_transcriber_router(get_optional_user) -> APIRouter:
         dialect = "US" if body.dialect == "US" else "RP"
         res = {"tokens": transcribe(text, dialect, body.weak), "dialect": dialect, "weak": body.weak,
                "limit": limit, "premium": premium, "truncated": truncated, "chars": len(text)}
-        if premium:
-            base = res["tokens"] if body.weak else transcribe(text, dialect, True)
-            levels = {str(n): connect(base, dialect, n) for n in CS_LEVELS}
-            res["connected"] = {"levels": levels, "rules": used_rules(levels)}
+        base = res["tokens"] if body.weak else transcribe(text, dialect, True)
+        levels = {str(n): connect(base, dialect, n) for n in CS_LEVELS if n in FREE_LEVELS or premium}
+        res["connected"] = {"levels": levels, "rules": used_rules(levels)}
         return res
 
     return router

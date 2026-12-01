@@ -20,11 +20,12 @@ export const LevelSwitch = ({ mode, setMode, premium, available }) => {
       <div className="inline-flex max-w-full flex-wrap rounded-3xl border border-slate-200 bg-slate-50 p-1 sm:rounded-full">
         <button type="button" onClick={() => setMode('seg')} className={pill(mode === 'seg')} data-testid="tr-level-seg">Parola per parola</button>
         {LEVELS.map(([n, label]) => {
-          const soon = premium && !available.includes(n);
+          const locked = !premium && n > 1;
+          const soon = !locked && !available.includes(n);
           return (
-            <button key={n} type="button" disabled={!premium || soon} onClick={() => setMode(n)} title={premium ? (soon ? 'In arrivo' : undefined) : LOCK_NOTE}
-              className={pill(mode === n, !premium || soon)} data-testid={`tr-level-${n}`} data-locked={!premium || undefined}>
-              {!premium && <Lock className="h-3 w-3" />}{label}{soon && <span className="font-normal"> · in arrivo</span>}
+            <button key={n} type="button" disabled={locked || soon} onClick={() => setMode(n)} title={locked ? LOCK_NOTE : soon ? 'In arrivo' : undefined}
+              className={pill(mode === n, locked || soon)} data-testid={`tr-level-${n}`} data-locked={locked || undefined}>
+              {locked && <Lock className="h-3 w-3" />}{label}{soon && <span className="font-normal"> · in arrivo</span>}
             </button>
           );
         })}
