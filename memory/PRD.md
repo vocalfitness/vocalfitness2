@@ -3126,3 +3126,12 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - Fix anti-abuso: `_client_ip()` usa l'IP reale (CF-Connecting-IP / primo hop XFF) per login, forgot-password, iscrizione lecture; login con tetto 40 errori/15 min per identificativo. Verificato in produzione (IP WiFi e 5G distinti, non LB).
 - Trascrittore `/trascrizione-fonetica` LIVE (verificato: pagina 200, limite 500 anonimo, 5.000 premium confermato dall'utente). Le 117 eccezioni RP curate escono come `estimated` (non validate dall'utente), 7 abbreviazioni `missing`.
 - Backlog trascrittore: revisione utente di `rp_exceptions.json`; strato prosodico (that/there, forme forti a fine frase, h muta, omografi, connected speech, audio); possessivi di parole in eccezione marcati "incerta".
+
+### 01/12/2026 — Trascrittore Fase 2 · Connected speech: Fondamenta + Livello 1 (SOLO PREVIEW, in attesa di verifica utente)
+- Specifica: canonical connected speech v1.0 dell'utente (18 regole, 3 livelli Attento/Naturale/Veloce). Usare SOLO quelle regole.
+- `backend/utils/connected_speech.py`: strato sopra `transcribe(..., weak=True)`; `connect(tokens, dialect, level)` → parole con `parts` + `link` {kind cat|r|j|w, rule}; `RULES` registro; `plain()` forma testuale (‿, ʲ, ʷ). Livello 1 = LINK-01 (RP, ‹r› scritta), LINK-03, LINK-04, LINK-05; la punteggiatura/a capo blocca.
+- Gate lato server in `routers/transcriber.py`: chiave `connected` solo per premium (staff + subscriber/group/individual non scaduti); anonimo/lead/lecture non ricevono nulla. `CS_LEVELS=(1,)`.
+- Test: `backend/tests/test_connected_speech.py` (28: esempi canonical, blocchi, gate API).
+- Frontend: `components/transcriber/Levels.jsx` (selettore, copy ganci ESATTO dell'utente, CsUpsell), `Result.jsx` (legature cliccabili → scheda regola).
+- Decisioni utente per i prossimi blocchi: /t,d/ non cade davanti a /j/; ordine elisione ELID-03 → 05 → 01; ELID-01 solo /st ft nd ld/ e mai -ed; "and" → /ən/ sempre da L2; flap a fine parola davanti a qualsiasi vocale, interno solo davanti ad atona; ELID-02/04 = lista curata da proporre; Tuesday con etichetta; livelli seguono le decisioni in testa al canonical.
+- Prossimi blocchi: Livello 2 → Livello 3 → Export PDF (gratis) + Edit IPA (premium).

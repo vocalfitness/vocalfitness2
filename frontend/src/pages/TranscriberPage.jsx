@@ -34,7 +34,6 @@ export default function TranscriberPage() {
           <Reveal from="left">
             <p className="mb-6 flex flex-wrap items-center gap-3 text-xs font-semibold uppercase tracking-[0.2em] text-blue-600"><span className="h-px w-10 bg-blue-600" /> Strumento gratuito · Vocal Fitness®</p>
             <h1 className="mb-6 text-4xl font-black leading-[1.05] tracking-tight text-slate-900 sm:text-5xl lg:text-6xl">Trascrizione fonetica <Grad>inglese.</Grad></h1>
-            <p className="mb-10 max-w-2xl text-base leading-relaxed text-slate-600 md:text-lg">Incolla un testo inglese e leggilo in IPA, in British RP o in American English, con le forme deboli che si usano davvero nel parlato.</p>
           </Reveal>
           <Reveal delay={150}><Tool /></Reveal>
         </div>

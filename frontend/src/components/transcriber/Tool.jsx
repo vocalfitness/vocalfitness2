@@ -4,6 +4,7 @@ import { Loader2, Lock, Wand2 } from 'lucide-react';
 import BACKEND_URL, { authHeaders } from '../../lib/backend';
 import { Cta } from '../groupCourse/ui';
 import { Result } from './Result';
+import { CsUpsell, EMPTY_NOTE } from './Levels';
 
 const API = `${BACKEND_URL}/api/transcriber`;
 const SAMPLE = "I can't believe that the classes of the year weren't recorded. What are you waiting for?";
@@ -62,6 +63,7 @@ export const Tool = () => {
 
   return (
     <div className="space-y-6" data-testid="tr-tool">
+      {!data && <p className="max-w-2xl text-base leading-relaxed text-slate-600 md:text-lg" data-testid="tr-empty-note">{EMPTY_NOTE}</p>}
       <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl shadow-blue-900/10 sm:p-7">
         <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={20000} rows={6} spellCheck={false} data-testid="tr-input"
           placeholder="Incolla qui il testo inglese…"
@@ -84,7 +86,8 @@ export const Tool = () => {
         {error && <p className="mt-4 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700" data-testid="tr-error">{error}</p>}
       </div>
       {data?.truncated && !data.premium && <Upsell limits={limits} />}
-      {data && <Result data={data} />}
+      {data && <Result key={`${data.dialect}-${data.premium}`} data={data} />}
+      {data && !data.premium && <CsUpsell />}
     </div>
   );
 };

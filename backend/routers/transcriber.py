@@ -7,11 +7,13 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from utils.access_rules import RESOURCE_ROLES, STAFF_ROLES, access_expired
+from utils.connected_speech import connect, used_rules
 from utils.transcriber import transcribe
 
 FREE_CHARS = 500
 PREMIUM_CHARS = 5000
 RATE_MAX, RATE_WINDOW = 30, 60
+CS_LEVELS = (1,)
 
 
 class TranscribeIn(BaseModel):
@@ -56,7 +58,12 @@ def build_transcriber_router(get_optional_user) -> APIRouter:
             cut = text[:limit]
             text = cut[:cut.rfind(" ")] if " " in cut[limit // 2:] else cut
         dialect = "US" if body.dialect == "US" else "RP"
-        return {"tokens": transcribe(text, dialect, body.weak), "dialect": dialect, "weak": body.weak,
-                "limit": limit, "premium": premium, "truncated": truncated, "chars": len(text)}
+        res = {"tokens": transcribe(text, dialect, body.weak), "dialect": dialect, "weak": body.weak,
+               "limit": limit, "premium": premium, "truncated": truncated, "chars": len(text)}
+        if premium:
+            base = res["tokens"] if body.weak else transcribe(text, dialect, True)
+            levels = {str(n): connect(base, dialect, n) for n in CS_LEVELS}
+            res["connected"] = {"levels": levels, "rules": used_rules(levels)}
+        return res
 
     return router
