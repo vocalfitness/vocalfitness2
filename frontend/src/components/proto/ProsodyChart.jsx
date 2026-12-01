@@ -1,6 +1,6 @@
 import React from 'react';
 
-const ROW_S = 6.5, W = 1800, H = 250, PITCH_H = 150, TOP = 18, WORD_Y = 200, ST = 12;
+const ROW_S = 6.5, W = 1800, H = 262, PITCH_H = 150, TOP = 18, WORD_Y = 200, ST = 12;
 const ARROW = { fall: '↘', rise: '↗', level: '→' };
 
 const Row = ({ data, t0, time, onSeek }) => {
@@ -30,9 +30,13 @@ const Row = ({ data, t0, time, onSeek }) => {
       {words.filter((w) => inRow(w.start)).map((w) => (
         <g key={w.start} onClick={() => onSeek(w.start)} style={{ cursor: 'pointer' }}>
           <rect x={x(w.start)} y={WORD_Y - 14} width={Math.max(2, x(w.end) - x(w.start))} height="42" fill={w.accent ? '#0e7490' : '#1e293b'} opacity={w.silent_frac > 0.4 ? 0.4 : 0.9} stroke="#334155" />
-          {w.syl.map((s) => <line key={s} x1={x(s)} x2={x(s)} y1={WORD_Y - 14} y2={WORD_Y + 28} stroke="#f8fafc" strokeWidth="1" strokeDasharray={w.syl_how === 'measured' ? '' : '3 3'} opacity="0.6" />)}
+          {w.syl.map((s) => <line key={s} x1={x(s)} x2={x(s)} y1={WORD_Y - 14} y2={WORD_Y + 28} stroke="#f8fafc" strokeWidth="1" strokeDasharray={w.syl_how === 'estimated' ? '3 3' : ''} opacity="0.6" />)}
           <text x={x(w.start) + 2} y={WORD_Y + 1} fontSize="13" fill={w.function ? '#94a3b8' : '#f8fafc'} fontWeight={w.accent ? 700 : 400}>{w.word}{w.punct}</text>
           <text x={x(w.start) + 2} y={WORD_Y + 20} fontSize="12" fill="#7dd3fc" fontFamily="'VF IPA', 'Gentium Plus', serif">{w.ipa || '?'}</text>
+          {(w.phones || []).map((ph) => (
+            <g key={ph.start + ph.p}><line x1={x(ph.start)} x2={x(ph.start)} y1={WORD_Y + 28} y2={WORD_Y + 36} stroke="#64748b" />
+              <text x={(x(ph.start) + x(ph.end)) / 2} y={WORD_Y + 44} fontSize="9" textAnchor="middle" fill={ph.stress === 1 ? '#fbbf24' : ph.stress === null ? '#64748b' : '#cbd5e1'}>{ph.p}</text></g>
+          ))}
           {w.accent && <text x={(x(w.start) + x(w.end)) / 2} y={TOP - 3} fontSize="15" textAnchor="middle" fill={w.tonic ? '#fbbf24' : '#e2e8f0'}>{w.tonic ? '◆' : '●'}</text>}
         </g>
       ))}

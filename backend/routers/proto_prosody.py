@@ -52,13 +52,22 @@ def build_proto_prosody_router(get_admin_user) -> APIRouter:
         return [{"id": k, **v} for k, v in SAMPLES.items()]
 
     @router.get("/samples/{sid}")
-    async def sample(sid: str, refresh: bool = False):
+    async def sample(sid: str, refresh: bool = False, mode: str = "whisper"):
         if sid not in SAMPLES:
             raise HTTPException(404, "Clip non trovata")
-        cache = DIR / f"{sid}.json"
+        al_file = DIR / f"{sid}.align.json"
+        aligned = mode == "aligned" and al_file.exists()
+        cache = DIR / (f"{sid}.aligned.json" if aligned else f"{sid}.json")
         if cache.exists() and not refresh:
             return json.loads(cache.read_text(encoding="utf-8"))
-        res = await _run((DIR / f"{sid}.mp3").read_bytes(), f"{sid}.mp3", SAMPLES[sid]["dialect"])
+        al = json.loads(al_file.read_text(encoding="utf-8")) if aligned else None
+        if al:
+            base = json.loads((DIR / f"{sid}.json").read_text(encoding="utf-8"))
+            words = [{"word": w["word"], "start": w["raw_start"], "end": w["raw_end"]} for w in base["words"]]
+            res = await asyncio.to_thread(analyze, str(DIR / f"{sid}.wav"), words, base["text"], SAMPLES[sid]["dialect"], al["words"])
+            res["metrics"].update(whisper_ms=base["metrics"]["whisper_ms"], aligner=al["meta"])
+        else:
+            res = await _run((DIR / f"{sid}.wav").read_bytes(), f"{sid}.wav", SAMPLES[sid]["dialect"])
         cache.write_text(json.dumps(res, ensure_ascii=False), encoding="utf-8")
         return res
 
@@ -66,7 +75,7 @@ def build_proto_prosody_router(get_admin_user) -> APIRouter:
     async def audio(sid: str):
         if sid not in SAMPLES:
             raise HTTPException(404, "Clip non trovata")
-        return FileResponse(DIR / f"{sid}.mp3", media_type="audio/mpeg")
+        return FileResponse(DIR / f"{sid}.wav", media_type="audio/wav")
 
     @router.post("/analyze")
     async def run(file: UploadFile = File(...), dialect: str = Form("RP")):

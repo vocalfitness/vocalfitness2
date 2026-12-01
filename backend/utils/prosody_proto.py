@@ -77,7 +77,7 @@ def _z(a):
     return np.where(ok, (a - a[ok].mean()) / sd, -1.0)
 
 
-def analyze(path: str, words: list, text: str, dialect: str) -> dict:
+def analyze(path: str, words: list, text: str, dialect: str, align: list = None) -> dict:
     t0 = time.perf_counter()
     snd = parselmouth.Sound(path).convert_to_mono()
     p0 = snd.to_pitch_ac(time_step=STEP, pitch_floor=60, pitch_ceiling=500)
@@ -105,11 +105,13 @@ def analyze(path: str, words: list, text: str, dialect: str) -> dict:
 
     punct = _punct(text, words)
     weak = set(weak_forms())
+    vowel_stats, short_phones = [], []
     out = []
-    for w, pu in zip(words, punct):
-        ra, rb = w["start"], w["end"]
+    for wi, (w, pu) in enumerate(zip(words, punct)):
+        al = align[wi] if align and align[wi].get("phones") else None
+        ra, rb = (al["start"], al["end"]) if al else (w["start"], w["end"])
         snd_idx = np.where((itt >= ra) & (itt <= rb) & ~silent)[0]
-        a, b = (float(itt[snd_idx[0]]), float(itt[snd_idx[-1]])) if len(snd_idx) >= 3 else (ra, rb)
+        a, b = (ra, rb) if al else (float(itt[snd_idx[0]]), float(itt[snd_idx[-1]])) if len(snd_idx) >= 3 else (ra, rb)
         pm, im, bm = (pt >= a) & (pt <= b), (itt >= a) & (itt <= b), (bt >= a) & (bt <= b)
         sv = st[pm][~np.isnan(st[pm])]
         clean = re.sub(r"[^A-Za-z']", "", w["word"])
@@ -122,14 +124,30 @@ def analyze(path: str, words: list, text: str, dialect: str) -> dict:
             syl, how = [float(tt[pk[k] + int(np.argmin(seg[pk[k]:pk[k + 1]]))]) for k in range(nsyl - 1)], "measured"
         else:
             syl, how = [a + (b - a) * k / nsyl for k in range(1, nsyl)], "estimated" if nsyl > 1 else "single"
-        out.append({"word": w["word"], "start": a, "end": b, "raw_start": ra, "raw_end": rb, "punct": pu, "ipa": ipa, "nsyl": nsyl, "syl": syl, "syl_how": how,
+        dur_feat = (b - a + 0.01) / nsyl
+        if al:
+            ph = al["phones"]
+            nuc = [k for k, x in enumerate(ph) if x["stress"] is not None]
+            if nuc:
+                nsyl, how = len(nuc), "aligned"
+                syl = [ph[n2 - 1]["start"] if n2 - n1 > 1 else ph[n2]["start"] for n1, n2 in zip(nuc, nuc[1:])]
+                k = next((j for j, n in enumerate(nuc) if ph[n]["stress"] == 1), 0)
+                bounds = [a] + syl + [b]
+                pm, im = (pt >= bounds[k]) & (pt <= bounds[k + 1]), (itt >= bounds[k]) & (itt <= bounds[k + 1])
+                sv = st[pm][~np.isnan(st[pm])]
+                dur_feat = ph[nuc[k]]["end"] - ph[nuc[k]]["start"] + 0.01
+                for n in nuc:
+                    fr = f_fit[(pt >= ph[n]["start"]) & (pt <= ph[n]["end"])]
+                    vowel_stats.append(bool(len(fr) and (fr > 0).mean() >= 0.5))
+            short_phones.extend(x["end"] - x["start"] < 0.03 for x in ph)
+        out.append({"word": w["word"], "phones": al["phones"] if al else [], "dur_feat": dur_feat, "start": a, "end": b, "raw_start": ra, "raw_end": rb, "punct": pu, "ipa": ipa, "nsyl": nsyl, "syl": syl, "syl_how": how,
                     "peaks": len(pk), "f0_max": float(sv.max()) if len(sv) else None, "int_max": float(iv[im].max()) if im.sum() else None,
                     "function": clean.lower() in weak,
                     "silent_frac": float(silent[(itt >= ra) & (itt <= rb)].mean()) if ((itt >= ra) & (itt <= rb)).sum() else 1.0})
 
     score = (_z([o["int_max"] if o["int_max"] is not None else np.nan for o in out])
              + _z([o["f0_max"] if o["f0_max"] is not None else np.nan for o in out])
-             + _z([np.log((o["end"] - o["start"] + 0.01) / o["nsyl"]) for o in out])) / 3 if out else []
+             + _z([np.log(o["dur_feat"]) for o in out])) / 3 if out else []
     for i, o in enumerate(out):
         o["score"] = round(float(score[i]), 2)
         o["accent"] = bool(score[i] > 0.35 and (i == 0 or score[i] >= score[i - 1] - 0.2) and (i == len(out) - 1 or score[i] >= score[i + 1] - 0.2))
@@ -183,6 +201,10 @@ def analyze(path: str, words: list, text: str, dialect: str) -> dict:
             "boundary_offset_p90_ms": round(float(np.percentile(offs, 90)) * 1000) if offs else None,
             "trim_median_ms": round(float(np.median([(o["start"] - o["raw_start"]) + (o["raw_end"] - o["end"]) for o in out])) * 1000) if out else 0,
             "trim_over_150ms": sum(1 for o in out if (o["start"] - o["raw_start"]) + (o["raw_end"] - o["end"]) > 0.15),
+            "aligned": bool(align), "zero_dur_words": sum(1 for o in out if o["raw_end"] - o["raw_start"] < 0.03),
+            "vowels": len(vowel_stats), "vowels_voiced": sum(vowel_stats), "phones": len(short_phones), "phones_under_30ms": int(sum(short_phones)),
+            "vs_whisper_median_ms": round(float(np.median([abs(o["raw_start"] - w["start"]) for o, w in zip(out, words)] + [abs(o["raw_end"] - w["end"]) for o, w in zip(out, words)])) * 1000) if align else None,
+            "accented_function_words": [o["word"] for o in out if o["accent"] and o["function"]],
             "words": len(out), "words_mostly_silent": sum(1 for o in out if o["silent_frac"] > 0.4),
             "multi_syl_words": len(multi), "multi_syl_peaks_match": sum(1 for o in multi if o["syl_how"] == "measured"),
             "accents": sum(1 for o in out if o["accent"]), "accents_on_function_words": sum(1 for o in out if o["accent"] and o["function"]),

@@ -17,10 +17,15 @@ const Metrics = ({ m }) => (
     <Metric k="F0 mediana" v={`${m.median_hz} Hz (${m.floor_hz}–${m.ceil_hz})`} />
     <Metric k="salti >3st grezzo → tarato → pulito" v={`${m.jumps_raw} → ${m.jumps_fitted} → ${m.jumps_clean} / ${m.voiced_pairs}`} />
     <Metric k="pause" v={`${m.pauses} (${m.pauses_at_punct} su punteggiatura; punteggiatura totale ${m.punct_total})`} />
-    <Metric k="scarto bordi Whisper vs silenzio" v={`mediana ${m.boundary_offset_median_ms} ms, p90 ${m.boundary_offset_p90_ms} ms`} />
+    <Metric k="scarto bordi parola vs silenzio" v={`mediana ${m.boundary_offset_median_ms} ms, p90 ${m.boundary_offset_p90_ms} ms`} />
     <Metric k="parole quasi nel silenzio" v={`${m.words_mostly_silent}/${m.words}`} />
-    <Metric k="sillabe: picchi = attese" v={`${m.multi_syl_peaks_match}/${m.multi_syl_words} polisillabi`} />
-    <Metric k="accenti" v={`${m.accents} (${m.accents_on_function_words} su parole funzione)`} />
+    {!m.aligned && <Metric k="sillabe: picchi = attese" v={`${m.multi_syl_peaks_match}/${m.multi_syl_words} polisillabi`} />}
+    <Metric k="accenti" v={`${m.accents} (${m.accents_on_function_words} su parole funzione${m.accented_function_words?.length ? `: ${m.accented_function_words.join(', ')}` : ''})`} />
+    <Metric k="parole a durata zero" v={m.zero_dur_words} />
+    {m.aligned && <Metric k="vocali su tratto sonoro" v={`${m.vowels_voiced}/${m.vowels}`} />}
+    {m.aligned && <Metric k="fonemi sotto 30 ms" v={`${m.phones_under_30ms}/${m.phones}`} />}
+    {m.aligned && <Metric k="scarto da Whisper" v={`mediana ${m.vs_whisper_median_ms} ms`} />}
+    {m.aligner && <Metric k="allineatore (offline)" v={`${m.aligner.infer_s} s per ${m.aligner.audio_s} s audio, picco RAM ${m.aligner.peak_rss_mb} MB`} />}
   </div>
 );
 
@@ -50,21 +55,23 @@ export default function ProtoProsodyPage() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [dialect, setDialect] = useState('RP');
+  const [mode, setMode] = useState('aligned');
   const headers = { Authorization: `Bearer ${token}` };
 
   useEffect(() => {
     if (!token || !isAdmin) return;
+    setClips([]);
     (async () => {
       const { data: list } = await axios.get(`${API}/samples`, { headers });
       for (const s of list) {
         const [d, a] = await Promise.all([
-          axios.get(`${API}/samples/${s.id}`, { headers }),
+          axios.get(`${API}/samples/${s.id}?mode=${mode}`, { headers }),
           axios.get(`${API}/audio/${s.id}`, { headers, responseType: 'blob' }),
         ]);
         setClips((p) => [...p, { ...s, data: d.data, src: URL.createObjectURL(a.data) }]);
       }
     })().catch((e) => setErr(e.message));
-  }, [token, isAdmin]);
+  }, [token, isAdmin, mode]);
 
   const upload = async (file) => {
     if (!file) return;
@@ -84,6 +91,12 @@ export default function ProtoProsodyPage() {
     <div className="min-h-screen bg-slate-950 px-4 py-6 text-slate-200" data-testid="proto-prosody-page">
       <h1 className="text-2xl font-bold">Prototipo tecnico · prosodia misurata dal segnale</h1>
       <p className="mb-3 text-sm text-slate-400">Solo anteprima, solo admin. Punti azzurri = pitch pulito (semitoni dalla mediana del parlante), punti grigi = pitch grezzo, area = intensità, bande rosse = pause misurate, ● = accento, ◆ = ultimo accento del gruppo, tacche = confini di sillaba (piene = misurati, tratteggiate = stimati).</p>
+      <div className="mb-3 flex gap-2" data-testid="proto-mode">
+        {[['aligned', 'Tempi: allineatore fonemico'], ['whisper', 'Tempi: Whisper']].map(([k, l]) => (
+          <button key={k} onClick={() => setMode(k)} data-testid={`proto-mode-${k}`}
+            className={`rounded px-3 py-1 text-sm ${mode === k ? 'bg-cyan-600 text-white' : 'bg-slate-800 text-slate-300'}`}>{l}</button>
+        ))}
+      </div>
       <div className="mb-6 flex flex-wrap items-center gap-3 rounded border border-slate-700 p-3">
         <select value={dialect} onChange={(e) => setDialect(e.target.value)} className="rounded bg-slate-800 px-2 py-1 text-sm" data-testid="proto-dialect">
           <option value="RP">RP</option><option value="US">US</option>
