@@ -3166,3 +3166,9 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - Font: `/fonts/GentiumPlus-Regular.ttf` come fallback web "VF IPA" (n̩ e ̚ non resi dai font di sistema Linux).
 - Test: 247. Righe L2 già approvate cambiate solo per GLOT-03 a fine testo (different, media event, get it, that cat).
 - BLOCCO 2 da fare: UNREL-01 (occlusiva+occlusiva, dentro e tra parole, no affricate; diacritico ̚ stile leggero + nota "occlusiva non rilasciata: la senti trattenuta, non esplode"), continuum RP completo, /n/→/m/ a L2 davanti a bilabiale e /n/→/ŋ/ a L3 davanti a velare (portare ~12 frasi nelle due versioni per decisione all'orecchio). Poi deploy solo con VAI.
+
+### 01/12/2026 — Fase 2.5 Gruppo F, BLOCCO 2 (SOLO PREVIEW, in attesa di verifica utente e decisione /n/)
+- Decisioni utente blocco 1: /n/ prima di /ʔn̩/ cade (mountain /ˈmaʊʔn̩/, sentence /ˈseʔn̩s/); Latin/satin glottide in US, fuori in RP; tutte le glottidi restano al Naturale.
+- `_unreleased` (UNREL-01, ultimo strato, L2, entrambi i dialetti): occlusiva + occlusiva dentro la parola o tra parole senza pausa → `t̚`; mai su suono già trattato (flag `rule`), affricate escluse; regola con `light: True` (colore tenue come i glide) + nota.
+- /n/ finale dopo vocale: → /m/ davanti a p,b,m al L2 (regola display `ASSIM-01-N`, costante `N_BILABIAL_LEVEL = 2` in connected_speech.py; metterla a 3 per riportarla al Veloce), → /ŋ/ davanti a k,ɡ al L3 (ASSIM-01). L'utente deve validare all'orecchio.
+- Test: 287. Nessun deploy della Fase 2.5: serve VAI.

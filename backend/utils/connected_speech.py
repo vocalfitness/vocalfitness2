@@ -66,6 +66,14 @@ RULES.update({
     "GLOT-04": {"name": "Glottide prima di vocale", "level": 3, "dialects": ["US"], "grade": "Parlato veloce / informale", "fast": True,
                 "text": "A confine di parola, davanti a vocale, l'americano veloce può usare la glottide al posto del flap (get off). Sono due rese entrambe reali: qui il flap resta nella riga e la glottide è mostrata accanto."},
 })
+RULES.update({
+    "UNREL-01": {"name": "Occlusiva non rilasciata", "level": 2, "dialects": ["RP", "US"], "grade": "Comune", "light": True,
+                 "text": "Quando un'occlusiva (/p b t d k ɡ/) è seguita subito da un'altra occlusiva, dentro la parola o tra due parole, la prima non esplode: si scrive con un piccolo angolo dopo la lettera (that boy, doctor, good dog). Il suono resta, non è un'elisione, e non cambia luogo.",
+                 "note": "Occlusiva non rilasciata: la senti trattenuta, non esplode."},
+    "ASSIM-01-N": {"name": "Assimilazione di luogo della /n/", "level": 2, "dialects": ["RP", "US"], "grade": "Comune",
+                   "text": "La /n/ finale davanti a /p b m/ diventa /m/ (ten men, in bed). La nasale prende il luogo della consonante seguente più facilmente di /t/ e /d/, per questo è già del parlato naturale."},
+})
+N_BILABIAL_LEVEL = 2
 STOPS = {"p", "b", "t", "d", "k", "ɡ"}
 PLACE = {"p": "pbm", "b": "pbm", "m": "pbm", "k": "kɡŋ", "ɡ": "kɡŋ"}
 SIBILANT = {"s": "ʃ", "z": "ʒ"}
@@ -192,10 +200,11 @@ def _assimilate(words: list, level: int):
             rule = "ASSIM-02" if last["t"] in YOD else "ASSIM-04"
             _change(last, rule, fuse[last["t"]])
             _change(_live(nxt)[0], rule)
-        elif level >= 3 and first in PLACE and last["t"] in "tdn" and len(live) > 1 and is_vowel(live[-2]["t"]):
+        elif first in PLACE and last["t"] in "tdn" and len(live) > 1 and is_vowel(live[-2]["t"]):
+            early = last["t"] == "n" and first in "pbm" and N_BILABIAL_LEVEL == 2
             to = PLACE[first]["tdn".index(last["t"])]
-            if to != last["t"]:
-                _change(last, "ASSIM-01", to)
+            if to != last["t"] and level >= (2 if early else 3):
+                _change(last, "ASSIM-01-N" if early else "ASSIM-01", to)
 
 
 def _after_ok(seg: dict) -> bool:
@@ -214,6 +223,9 @@ def _syllabic(words: list):
             if t["t"] == "t" and n["t"] == "n" and not v["s"] and (v["t"] == "ə" or (v["t"] == "ɪ" and tain)) \
                     and _after_ok(live[i - 1]) and not (after and is_vowel(after)):
                 t.update(rule="GLOT-01", was="t" + v["t"] + "n", t="ʔn̩")
+                if live[i - 1]["t"] == "n":
+                    live[i - 1].update(gone=True, hide=True)
+                    t["was"] = "n" + t["was"]
                 v.update(gone=True, hide=True)
                 n.update(gone=True, hide=True)
 
@@ -233,6 +245,16 @@ def _glottal(words: list, dialect: str, level: int):
             _change(last, "GLOT-03", "ʔ")
         elif w["nxt"] and not is_vowel(_first(w["nxt"])) and (dialect == "US" or _first(w["nxt"]) not in STOPS):
             _change(last, "GLOT-02", "ʔ")
+
+
+def _unreleased(words: list):
+    """UNREL-01: a stop right before another stop (inside the word or across a space) loses its release."""
+    for w in words:
+        live = _live(w)
+        after = live[1:] + ([_live(w["nxt"])[0]] if w["nxt"] else [])
+        for x, nxt in zip(live, after):
+            if x["t"] in STOPS and nxt["t"] in STOPS and not x.get("rule"):
+                _change(x, "UNREL-01", x["t"] + "̚")
 
 
 def _variant(w: dict):
@@ -328,6 +350,7 @@ def connect(tokens: list, dialect: str, level: int = 1) -> list:
         _nasal_flap(words)
     if level >= 2:
         _glottal(words, dialect, level)
+        _unreleased(words)
     out, it = [], iter(every)
     for t in tokens:
         if "status" not in t:

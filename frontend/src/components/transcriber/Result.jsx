@@ -44,10 +44,11 @@ const Link = ({ link, onPick }) => {
 
 const Part = ({ p, rules, onPick }) => {
   if (!p.rule) return p.t;
-  const tone = LEVEL_TONE[rules[p.rule]?.level] || LEVEL_TONE[2];
+  const light = rules[p.rule]?.light;
+  const tone = light ? 'text-sky-500' : LEVEL_TONE[rules[p.rule]?.level] || LEVEL_TONE[2];
   return (
     <button type="button" onClick={() => onPick({ rule: p.rule, was: p.was, now: p.t })} title="Tocca per la regola" data-testid={`tr-part-${p.rule}`}
-      className={`cursor-pointer transition-opacity duration-200 hover:opacity-70 ${tone} ${p.gone ? 'text-[0.75em] leading-none line-through opacity-60' : 'font-semibold underline decoration-dotted decoration-1 underline-offset-4'}`}>
+      className={`cursor-pointer transition-opacity duration-200 hover:opacity-70 ${tone} ${p.gone ? 'text-[0.75em] leading-none line-through opacity-60' : light ? '' : 'font-semibold underline decoration-dotted decoration-1 underline-offset-4'}`}>
       {p.gone ? p.was : p.t}
     </button>
   );
@@ -75,7 +76,7 @@ const RuleCard = ({ id, rule, was, now, onClose }) => (
     </div>
     {was !== undefined && <p className="mt-3 text-lg text-slate-900" style={IPA_FONT} data-testid="tr-rule-card-change">/{was}/ <span className="text-slate-400">→</span> {now ? `/${now}/` : <span className="text-slate-500">cade</span>}</p>}
     <p className="mt-2 text-sm leading-relaxed text-slate-600">{rule.text}</p>
-    {rule.note && <p className="mt-2 text-sm font-semibold text-rose-600" data-testid="tr-rule-card-note">{rule.note}</p>}
+    {rule.note && <p className={`mt-2 text-sm font-semibold ${id === 'LINK-02' ? 'text-rose-600' : 'text-sky-700'}`} data-testid="tr-rule-card-note">{rule.note}</p>}
   </div>
 );
 
@@ -88,7 +89,7 @@ const RuleList = ({ tokens, rules, onPick }) => {
       <span className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">In questa frase</span>
       {ids.map((id) => (
         <button key={id} type="button" onClick={() => onPick({ rule: id })} data-testid={`tr-rule-chip-${id}`}
-          className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700 transition-colors duration-200 hover:border-blue-500 hover:text-blue-700"><span className={`h-1.5 w-1.5 rounded-full bg-current ${id === 'LINK-02' ? 'text-rose-500' : LEVEL_TONE[rules[id].level]}`} />{rules[id].name} · {count(id)}</button>
+          className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700 transition-colors duration-200 hover:border-blue-500 hover:text-blue-700"><span className={`h-1.5 w-1.5 rounded-full bg-current ${id === 'LINK-02' ? 'text-rose-500' : rules[id].light ? 'text-sky-500' : LEVEL_TONE[rules[id].level]}`} />{rules[id].name} · {count(id)}</button>
       ))}
     </div>
   );
