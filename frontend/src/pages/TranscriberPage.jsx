@@ -7,6 +7,7 @@ import { Tool } from '../components/transcriber/Tool';
 
 const TITLE = 'Trascrizione fonetica inglese (IPA) · British RP e American | Vocal Fitness®';
 const DESC = "Trascrittore fonetico inglese gratuito: incolla un testo e ottieni la trascrizione IPA in British RP o American English, con forme deboli. Basato su dizionari di pronuncia, non sull'intelligenza artificiale.";
+const IPA_FACE = "@font-face{font-family:'VF IPA';src:url('/fonts/GentiumPlus-Regular.ttf') format('truetype');font-display:swap}";
 const POINTS = [
   [BookOpenCheck, 'Dizionari, non AI', 'Ogni parola viene dai dizionari di pronuncia: Britfone per il British RP, CMUdict per l’American. Stesso testo, stesso risultato.'],
   [ShieldCheck, 'Quello che non so, lo dichiaro', 'Se una parola manca nel dizionario britannico la stimo dall’americano e te lo segnalo. Se manca ovunque, resta evidenziata: nessuna pronuncia inventata.'],
@@ -24,7 +25,7 @@ export default function TranscriberPage() {
   }, []);
   return (
     <div className="min-h-screen overflow-x-hidden bg-white text-slate-900" data-testid="transcriber-page">
-      <style>{GC_CSS}</style>
+      <style>{GC_CSS}{IPA_FACE}</style>
       <Navbar />
       <section className="relative overflow-hidden pt-32 pb-20 lg:pb-28" data-testid="tr-hero">
         <div className="gc-gradient absolute inset-0 bg-gradient-to-br from-slate-50 via-blue-50/50 to-white" />

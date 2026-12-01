@@ -73,7 +73,7 @@ def build_transcriber_router(get_optional_user) -> APIRouter:
                "limit": limit, "premium": premium, "truncated": truncated, "chars": len(text)}
         base = res["tokens"] if body.weak else transcribe(text, dialect, True)
         levels = {str(n): connect(base, dialect, n) for n in CS_LEVELS if n in FREE_LEVELS or premium}
-        res["connected"] = {"levels": levels, "rules": used_rules(levels)}
+        res["connected"] = {"levels": levels, "rules": used_rules(levels, dialect)}
         return res
 
     @router.post("/pdf")
@@ -92,7 +92,7 @@ def build_transcriber_router(get_optional_user) -> APIRouter:
             ipa, rules = "".join(t.get("ipa") or (f"[{t['text']}]" if "status" in t else t["text"]) for t in transcribe(text, dialect, body.weak)), {}
         else:
             toks = connect(transcribe(text, dialect, True), dialect, int(body.mode))
-            ipa, rules = plain(toks), used_rules({body.mode: toks})
+            ipa, rules = plain(toks), used_rules({body.mode: toks}, dialect)
         edited = body.ipa is not None and body.ipa.strip() != ipa
         data = build_pdf(text, body.ipa.strip() if edited else ipa, dialect, body.mode, rules, edited, body.weak)
         return Response(data, media_type="application/pdf", headers={"Content-Disposition": 'attachment; filename="trascrizione-fonetica.pdf"'})

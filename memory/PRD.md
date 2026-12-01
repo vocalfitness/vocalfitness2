@@ -3158,3 +3158,11 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - Giorni della settimana RP: /ˈtjuːzdeɪ/ senza accento secondario.
 - Test: 196 in `tests/test_connected_speech.py`.
 - DA FARE: deploy della Fase 2 solo dopo VAI utente (pubblica: connected speech 3 livelli, gate, ganci, PDF, Edit IPA, giorni in /deɪ/).
+
+### 01/12/2026 — Fase 2 LIVE in produzione (connected speech 3 livelli, PDF, Edit IPA). Gate verificato in prod solo per anonimo; lead/lecture/abbonato non provati dal vivo (account QA solo in preview).
+
+### 01/12/2026 — Fase 2.5 Gruppo F, BLOCCO 1 glottalizzazione (SOLO PREVIEW, in attesa di verifica utente)
+- Canonical v1.2. `connected_speech.py`: `_syllabic` (GLOT-01: /t/+schwa atono+/n/ finale o + consonante → `ʔn̩`; /ɪ/ solo se scritta -tain; prima: vocale, l, ɹ, n; livello US 2 / RP 3; passa prima del flap), `_glottal` (ultimo strato: GLOT-03 prima di pausa = punteggiatura/a capo/fine testo; GLOT-02 prima di consonante — US sempre, RP solo se NON occlusiva (occlusiva = UNREL-01 nel blocco 2); solo dopo vocale/l/ɹ/n; GLOT-04 = `variant` "anche /ɡɛʔ/" su flap finale, solo US L3, il flap resta). `_words` ora marca `pause`. `used_rules(levels, dialect)` risolve livello/grade per dialetto.
+- Font: `/fonts/GentiumPlus-Regular.ttf` come fallback web "VF IPA" (n̩ e ̚ non resi dai font di sistema Linux).
+- Test: 247. Righe L2 già approvate cambiate solo per GLOT-03 a fine testo (different, media event, get it, that cat).
+- BLOCCO 2 da fare: UNREL-01 (occlusiva+occlusiva, dentro e tra parole, no affricate; diacritico ̚ stile leggero + nota "occlusiva non rilasciata: la senti trattenuta, non esplode"), continuum RP completo, /n/→/m/ a L2 davanti a bilabiale e /n/→/ŋ/ a L3 davanti a velare (portare ~12 frasi nelle due versioni per decisione all'orecchio). Poi deploy solo con VAI.

@@ -56,6 +56,17 @@ RULES.update({
     "FLAP-02": {"name": "Nasal flap", "level": 3, "dialects": ["US"], "grade": "Colloquiale GenAm", "fast": True,
                 "text": "/nt/ tra vocali, davanti a vocale atona, perde la /t/: winter suona come winner. È una variante colloquiale americana; nel parlato attento la /t/ resta."},
 })
+RULES.update({
+    "GLOT-01": {"name": "Glottide prima di /n/ sillabica", "level": {"US": 2, "RP": 3}, "dialects": ["RP", "US"], "grade": {"US": "Comune, quasi categorica in GenAm", "RP": "Parlato veloce / informale"},
+                "text": "Nelle parole in -ten, -ton, -tain la vocale atona scompare, la /n/ fa sillaba da sola e la /t/ diventa un colpo di glottide (button, mountain, important). In americano qui non c'è mai il flap."},
+    "GLOT-02": {"name": "Glottide prima di consonante", "level": 2, "dialects": ["RP", "US"], "grade": "Comune",
+                "text": "La /t/ finale, dopo vocale, /l/, /ɹ/ o /n/, davanti a una consonante diventa un colpo di glottide (that movie, not now). La /t/ non cade: perde l'esplosione."},
+    "GLOT-03": {"name": "Glottide prima di pausa", "level": 2, "dialects": ["RP", "US"], "grade": "Comune",
+                "text": "La /t/ finale, dopo vocale, /l/, /ɹ/ o /n/, prima di una pausa o a fine frase diventa un colpo di glottide (What? Wait. Right.)."},
+    "GLOT-04": {"name": "Glottide prima di vocale", "level": 3, "dialects": ["US"], "grade": "Parlato veloce / informale", "fast": True,
+                "text": "A confine di parola, davanti a vocale, l'americano veloce può usare la glottide al posto del flap (get off). Sono due rese entrambe reali: qui il flap resta nella riga e la glottide è mostrata accanto."},
+})
+STOPS = {"p", "b", "t", "d", "k", "ɡ"}
 PLACE = {"p": "pbm", "b": "pbm", "m": "pbm", "k": "kɡŋ", "ɡ": "kɡŋ"}
 SIBILANT = {"s": "ʃ", "z": "ʒ"}
 INTRUSIVE = {"ə", "ɑː", "ɔː", "ɪə", "eə", "ʊə"}
@@ -126,17 +137,21 @@ def _change(seg: dict, rule: str, to: str = None):
 
 
 def _words(tokens: list) -> list:
-    """Word list with `nxt`: the following word when only a space separates them (anything else is a pause)."""
+    """Word list with `nxt` (next word when only a space separates them) and `pause` (punctuation, line break or end of text follows)."""
     words, gap = [], "start"
     for t in tokens:
         if "status" not in t:
             gap = "space" if gap == "" and SPACE_RE.fullmatch(t["text"]) else "pause"
+            if gap == "pause" and words:
+                words[-1]["pause"] = True
             continue
         w = {"text": t["text"], "low": t["text"].lower().replace("’", "'"), "status": t["status"], "ipa": t["ipa"], "segs": segments(t["ipa"]), "nxt": None, "prev": None}
         if words and gap == "space" and w["segs"] and words[-1]["segs"]:
             words[-1]["nxt"], w["prev"] = w, words[-1]
         words.append(w)
         gap = ""
+    if words:
+        words[-1]["pause"] = True
     return words
 
 
@@ -181,6 +196,43 @@ def _assimilate(words: list, level: int):
             to = PLACE[first]["tdn".index(last["t"])]
             if to != last["t"]:
                 _change(last, "ASSIM-01", to)
+
+
+def _after_ok(seg: dict) -> bool:
+    """What may precede a glottalised /t/: vowel, /l/, /ɹ/, /n/ (also syllabic)."""
+    return is_vowel(seg["t"]) or seg["t"] in ("l", "ɹ", "n") or seg["t"].endswith("n̩")
+
+
+def _syllabic(words: list):
+    """GLOT-01: /t/ + unstressed schwa + /n/ (word-final or before a consonant) → /ʔn̩/."""
+    for w in words:
+        live = _live(w)
+        tain = re.search(r"tains?$", w["low"])
+        for i in range(1, len(live) - 2):
+            t, v, n = live[i:i + 3]
+            after = live[i + 3]["t"] if i + 3 < len(live) else None
+            if t["t"] == "t" and n["t"] == "n" and not v["s"] and (v["t"] == "ə" or (v["t"] == "ɪ" and tain)) \
+                    and _after_ok(live[i - 1]) and not (after and is_vowel(after)):
+                t.update(rule="GLOT-01", was="t" + v["t"] + "n", t="ʔn̩")
+                v.update(gone=True, hide=True)
+                n.update(gone=True, hide=True)
+
+
+def _glottal(words: list, dialect: str, level: int):
+    """Final /t/ continuum, one outcome per level: GLOT-02 before a consonant, GLOT-03 before a pause, GLOT-04 shown as variant."""
+    for w in words:
+        live = _live(w)
+        last = live[-1]
+        if len(live) < 2 or not _after_ok(live[-2]):
+            continue
+        if last.get("rule") == "FLAP-01" and last["was"] == "t" and level >= 3:
+            w["variant"] = {"ipa": "".join(x["m"] + ("ʔ" if x is last else x["t"]) for x in live), "rule": "GLOT-04"}
+        if last["t"] != "t" or last.get("rule"):
+            continue
+        if w.get("pause"):
+            _change(last, "GLOT-03", "ʔ")
+        elif w["nxt"] and not is_vowel(_first(w["nxt"])) and (dialect == "US" or _first(w["nxt"]) not in STOPS):
+            _change(last, "GLOT-02", "ʔ")
 
 
 def _variant(w: dict):
@@ -238,6 +290,8 @@ def _nasal_flap(words: list):
 def _parts(w: dict) -> list:
     parts, mark, lex = [], "", w.get("lex")
     for x in w["segs"]:
+        if x.get("hide"):
+            continue
         if x.get("gone"):
             mark = mark or x["m"]
             parts.append({"t": "", "rule": x["rule"], "was": x["was"], "gone": True})
@@ -262,6 +316,8 @@ def connect(tokens: list, dialect: str, level: int = 1) -> list:
                 _lexical(w, dialect)
         _elide(words)
         _assimilate(words, level)
+    if level >= RULES["GLOT-01"]["level"][dialect]:
+        _syllabic(words)
     for w in words:
         if w["segs"]:
             w["link"] = _link(w, dialect, level)
@@ -270,6 +326,8 @@ def connect(tokens: list, dialect: str, level: int = 1) -> list:
         _flap(words)
     if level >= 3 and dialect == "US":
         _nasal_flap(words)
+    if level >= 2:
+        _glottal(words, dialect, level)
     out, it = [], iter(every)
     for t in tokens:
         if "status" not in t:
@@ -298,8 +356,15 @@ def plain(tokens: list) -> str:
     return "".join(out)
 
 
-def used_rules(levels: dict) -> dict:
+def used_rules(levels: dict, dialect: str = "RP") -> dict:
     ids = {t["link"]["rule"] for toks in levels.values() for t in toks if t.get("link")}
     ids |= {p["rule"] for toks in levels.values() for t in toks for p in t.get("parts", []) if p.get("rule")}
     ids |= {t["variant"]["rule"] for toks in levels.values() for t in toks if t.get("variant")}
-    return {i: RULES[i] for i in sorted(ids)}
+    out = {}
+    for i in sorted(ids):
+        r = dict(RULES[i])
+        if isinstance(r["level"], dict):
+            r["level"], r["grade"] = r["level"][dialect], r["grade"][dialect]
+            r["fast"] = r["level"] == 3
+        out[i] = r
+    return out

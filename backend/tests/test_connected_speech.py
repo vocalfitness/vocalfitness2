@@ -72,7 +72,7 @@ LEVEL_2 = [
     ("ELID-03 + LINK-01", "for him", "RP", "fəɹ‿ɪm"),
     ("ELID-04", "memory", "RP", "ˈmemɹi"),
     ("ELID-04", "camera", "US", "ˈkæmɹə"),
-    ("ELID-04", "different", "US", "ˈdɪfɹənt"),
+    ("ELID-04 (+ GLOT-03 a fine testo)", "different", "US", "ˈdɪfɹənʔ"),
     ("ELID-04", "history", "US", "ˈhɪstɹi"),
     ("ELID-04", "comfortable", "US", "ˈkʌmftɚbəl"),
     ("ELID-04", "secretary", "RP", "ˈsekɹətɹi"),
@@ -88,7 +88,7 @@ LEVEL_2 = [
     ("ASSIM-02 vince su ELID-01", "last year", "RP", "lɑːstʃ‿ɪə"),
     ("LINK-02", "law and order", "RP", "lɔːɹ‿ən‿ˈɔːdə"),
     ("LINK-02", "idea of", "RP", "aɪˈdɪəɹ‿əv"),
-    ("LINK-02", "media event", "RP", "ˈmiːdɪəɹ‿ɪˈvent"),
+    ("LINK-02 (+ GLOT-03 a fine testo)", "media event", "RP", "ˈmiːdɪəɹ‿ɪˈvenʔ"),
     ("LINK-02", "banana and", "RP", "bəˈnɑːnəɹ‿ən"),
     ("LINK-02 solo RP", "law and order", "US", "lɔ ən‿ˈɔɹɾɚ"),
     ("FLAP-01", "better", "US", "ˈbɛɾɚ"),
@@ -99,7 +99,7 @@ LEVEL_2 = [
     ("FLAP-01", "party", "US", "ˈpɑɹɾi"),
     ("FLAP-01", "dirty", "US", "ˈdɝɾi"),
     ("FLAP-01", "atom", "US", "ˈæɾəm"),
-    ("FLAP-01", "get it", "US", "ɡɛɾ‿ɪt"),
+    ("FLAP-01 (+ GLOT-03 a fine testo)", "get it", "US", "ɡɛɾ‿ɪʔ"),
     ("FLAP-01", "not at all", "US", "nɑɾ‿əɾ‿ɔl"),
     ("FLAP-01", "a lot of", "US", "ə lɑɾ‿əv"),
     ("FLAP-01", "shut up", "US", "ʃʌɾ‿ʌp"),
@@ -127,7 +127,7 @@ LEVEL_3 = [
     ("ASSIM-01", "good boy", "RP", "ɡʊb bɔɪ"),
     ("ASSIM-01", "ten men", "RP", "tem men"),
     ("ASSIM-01", "that boy", "RP", "ðəp bɔɪ"),
-    ("ASSIM-01", "that cat", "RP", "ðək kæt"),
+    ("ASSIM-01 (+ GLOT-03 a fine testo)", "that cat", "RP", "ðək kæʔ"),
     ("ASSIM-01", "good girl", "RP", "ɡʊɡ ɡɜːl"),
     ("ASSIM-01", "ten girls", "RP", "teŋ ɡɜːlz"),
     ("ASSIM-01", "good boy", "US", "ɡʊb bɔɪ"),
@@ -163,8 +163,8 @@ def test_fast_speech_is_not_in_level_2(text, dialect, expected):
 def test_level_3_rules_are_marked_fast():
     from utils.connected_speech import RULES
     fast = {i for i, r in RULES.items() if r["level"] == 3}
-    assert fast == {"ASSIM-01", "ASSIM-04", "FLAP-02"} and all(RULES[i].get("fast") for i in fast)
-    assert not any(r.get("fast") for r in RULES.values() if r["level"] < 3)
+    assert fast == {"ASSIM-01", "ASSIM-04", "FLAP-02", "GLOT-04"} and all(RULES[i].get("fast") for i in fast)
+    assert not any(r.get("fast") for r in RULES.values() if r["level"] in (1, 2))
 
 
 def test_tuesday_shows_both_forms_without_applying():
@@ -287,3 +287,80 @@ def test_pdf_embeds_ipa_glyphs():
 @pytest.mark.parametrize("dialect", ("RP", "US"))
 def test_not_found_words_never_break_the_cascade(dialect, level):
     assert "[2024]" in cs("Don't you tell her? Law and order in 2024, not Zzyzx winter.", dialect, level)
+
+
+# ---- Gruppo F · blocco 1: glottalizzazione (canonical v1.2) ----
+GLOT_01 = [("button", "ˈbʌʔn̩", "ˈbʌʔn̩"), ("kitten", "ˈkɪʔn̩", "ˈkɪʔn̩"), ("written", "ˈɹɪʔn̩", "ˈɹɪʔn̩"), ("certain", "ˈsɜːʔn̩", "ˈsɝʔn̩"),
+           ("mountain", "ˈmaʊnʔn̩", "ˈmaʊnʔn̩"), ("important", "ɪmˈpɔːʔn̩ʔ", "ˌɪmˈpɔɹʔn̩ʔ"), ("sentence", "ˈsenʔn̩s", "ˈsɛnʔn̩s"),
+           ("buttons", "ˈbʌʔn̩z", "ˈbʌʔn̩z"), ("Hilton", "ˈhɪlʔn̩", "ˈhɪlʔn̩")]
+
+
+@pytest.mark.parametrize("word,rp,us", GLOT_01)
+def test_glot_01_level_2_in_genam_level_3_in_rp(word, rp, us):
+    assert cs(word, "US", 2) == us and cs(word, "US", 3) == us and cs(word, "RP", 3) == rp
+    assert "ʔn̩" not in cs(word, "RP", 2) and "ʔ" not in cs(word, "US", 1) + cs(word, "RP", 1)
+    assert "ɾ" not in cs(word, "US", 3), "mai flap davanti a /n/ sillabica"
+
+
+@pytest.mark.parametrize("text,dialect,expected", [
+    ("Latin", "RP", "ˈlætɪn"), ("satin", "RP", "ˈsætɪn"), ("Boston", "RP", "ˈbɒstən"), ("captain", "RP", "ˈkæptɪn"), ("Boston", "US", "ˈbɑstən"),
+    ("captain", "US", "ˈkæptən"), ("botany", "RP", "ˈbɒtəni"), ("botany", "US", "ˈbɑɾəni"), ("tonight we", "US", "təˈnaɪʔ wi"),
+])
+def test_glot_01_does_not_fire(text, dialect, expected):
+    assert cs(text, dialect, 3) == expected
+
+
+GLOT_02_03 = [
+    ("GLOT-02", "that movie", "RP", "ðəʔ ˈmuːvi"), ("GLOT-02", "that movie", "US", "ðəʔ ˈmuːvi"),
+    ("GLOT-02", "not now", "RP", "nɒʔ naʊ"), ("GLOT-02", "that man", "RP", "ðəʔ mæn"), ("GLOT-02", "that house", "RP", "ðəʔ haʊs"),
+    ("GLOT-02", "quite good", "US", "kwaɪʔ ɡʊd"), ("GLOT-02", "that boy", "US", "ðəʔ bɔɪ"),
+    ("GLOT-02 dopo /n/", "don't be", "US", "doʊnʔ bi"), ("GLOT-02 dopo /l/", "felt bad", "US", "fɛlʔ bæd"),
+    ("GLOT-02 RP: davanti a occlusiva tocca a UNREL-01", "that boy", "RP", "ðət bɔɪ"),
+    ("GLOT-02 mai dopo altre consonanti", "asked me", "US", "æskt mi"), ("GLOT-02 mai dopo altre consonanti", "act now", "RP", "ækt naʊ"),
+    ("GLOT-02 non davanti a vocale", "that apple", "RP", "ðət‿ˈæpəl"),
+    ("ASSIM-02 passa prima", "don't you", "US", "doʊntʃ‿u"), ("ELID-01 passa prima", "last night we", "RP", "lɑːs naɪʔ wi"),
+    ("GLOT-03", "What?", "RP", "wɒʔ?"), ("GLOT-03", "Wait.", "RP", "weɪʔ."), ("GLOT-03", "I can't.", "RP", "aɪ kɑːnʔ."),
+    ("GLOT-03", "Right.", "US", "ɹaɪʔ."), ("GLOT-03 fine testo", "wait", "US", "weɪʔ"), ("GLOT-03 a capo", "wait\nfor me", "RP", "weɪʔ\nfə mi"),
+    ("GLOT-03 mai dopo altre consonanti", "I left.", "RP", "aɪ left."),
+    ("solo /t/", "good. bad", "RP", "ɡʊd. bæd"),
+]
+
+
+@pytest.mark.parametrize("rule,text,dialect,expected", GLOT_02_03)
+def test_glot_02_03(rule, text, dialect, expected):
+    assert cs(text, dialect, 2) == expected, rule
+    assert "ʔ" not in cs(text, dialect, 1), "il livello Attento non riceve il Gruppo F"
+
+
+CONTINUUM = [("that movie", "US", "ðət ˈmuːvi", "ðəʔ ˈmuːvi", "ðəp ˈmuːvi"), ("that movie", "RP", "ðət ˈmuːvi", "ðəʔ ˈmuːvi", "ðəp ˈmuːvi"),
+             ("that boy", "US", "ðət bɔɪ", "ðəʔ bɔɪ", "ðəp bɔɪ"), ("not now", "US", "nɑt naʊ", "nɑʔ naʊ", "nɑʔ naʊ")]
+
+
+@pytest.mark.parametrize("text,dialect,l1,l2,l3", CONTINUUM)
+def test_one_outcome_per_level(text, dialect, l1, l2, l3):
+    assert [cs(text, dialect, n) for n in (1, 2, 3)] == [l1, l2, l3]
+
+
+@pytest.mark.parametrize("text,line,variants", [("get off", "ɡɛɾ‿ɔf", ["ɡɛʔ"]), ("right in", "ɹaɪɾ‿ɪn", ["ɹaɪʔ"]), ("that apple", "ðəɾ‿ˈæpəl", ["ðəʔ"]),
+                                                ("not at all", "nɑɾ‿əɾ‿ɔl", ["nɑʔ", "əʔ"]), ("did it now", "dɪɾ‿ɪʔ naʊ", [])])
+def test_glot_04_is_a_label_and_the_flap_stays(text, line, variants):
+    toks = connect(transcribe(text, "US", True), "US", 3)
+    assert plain(toks) == line
+    assert [t["variant"] for t in toks if t.get("variant")] == [{"ipa": v, "rule": "GLOT-04"} for v in variants]
+    assert not any(t.get("variant") for t in connect(transcribe(text, "US", True), "US", 2))
+    assert not any(t.get("variant") for t in connect(transcribe(text, "RP", True), "RP", 3))
+
+
+def test_group_f_never_reaches_free_users():
+    import asyncio
+    from types import SimpleNamespace as N
+    from routers.transcriber import TranscribeIn, build_transcriber_router
+    run = next(r.endpoint for r in build_transcriber_router(lambda: None).routes if r.path == "/transcriber" and "POST" in r.methods)
+    for dialect in ("RP", "US"):
+        body = TranscribeIn(text="That movie? Wait. The button is important, get off.", dialect=dialect, weak=True)
+        for user in (None, {"role": "lead"}, {"role": "lecture"}, {"role": "subscriber", "access_expires_at": "2000-01-01T00:00:00+00:00"}):
+            res = str(asyncio.run(run(body, N(headers={}, client=N(host="t")), user)))
+            assert "ʔ" not in res and "GLOT" not in res and "n̩" not in res, (dialect, user)
+        res = asyncio.run(run(body, N(headers={}, client=N(host="t")), {"role": "subscriber"}))["connected"]["rules"]
+        assert res["GLOT-01"]["level"] == (2 if dialect == "US" else 3) and res["GLOT-01"]["fast"] == (dialect == "RP")
+        assert ("GLOT-04" in res) == (dialect == "US")

@@ -10,7 +10,7 @@ const MARK = {
   missing: 'rounded bg-rose-50 px-1 text-rose-700',
 };
 const TITLE = { estimated: 'Stimata: RP ricavato dalla pronuncia americana', uncertain: 'Stimata, vocale incerta', missing: 'Non trovata nei dizionari' };
-const IPA_FONT = { fontFamily: '"Gentium Plus","Charis SIL","Doulos SIL","Noto Sans","Segoe UI",system-ui,sans-serif' };
+const IPA_FONT = { fontFamily: '"Gentium Plus","Charis SIL","Doulos SIL","Noto Sans","Segoe UI",system-ui,"VF IPA",sans-serif' };
 
 const isWord = (t) => t.status !== undefined;
 const lines = (tokens) => tokens.reduce((acc, t) => {
