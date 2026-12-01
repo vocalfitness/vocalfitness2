@@ -254,7 +254,8 @@ def _parts(w: dict) -> list:
 
 def connect(tokens: list, dialect: str, level: int = 1) -> list:
     """Segmental tokens (weak forms on) → tokens with `parts`, `link` (how the word joins the next) and `variant`."""
-    words = _words(tokens)
+    every = _words(tokens)
+    words = [w for w in every if w["segs"]]
     if level >= 2:
         for w in words:
             if w["segs"]:
@@ -269,7 +270,7 @@ def connect(tokens: list, dialect: str, level: int = 1) -> list:
         _flap(words)
     if level >= 3 and dialect == "US":
         _nasal_flap(words)
-    out, it = [], iter(words)
+    out, it = [], iter(every)
     for t in tokens:
         if "status" not in t:
             out.append(dict(t))

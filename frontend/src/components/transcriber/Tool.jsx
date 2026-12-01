@@ -54,7 +54,7 @@ export const Tool = () => {
     setBusy(true);
     setError('');
     try {
-      setData((await axios.post(API, { text: source, dialect, weak }, { headers: authHeaders() })).data);
+      setData({ ...(await axios.post(API, { text: source, dialect, weak }, { headers: authHeaders() })).data, text: source });
     } catch (e) {
       setError(e.response?.data?.detail || 'Trascrizione non riuscita. Riprova tra poco.');
     } finally { setBusy(false); }

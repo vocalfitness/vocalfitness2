@@ -168,7 +168,7 @@ def test_level_3_rules_are_marked_fast():
 
 
 def test_tuesday_shows_both_forms_without_applying():
-    for word, ref, alt in (("Tuesday", "ˈtjuːzˌdeɪ", "ˈtʃuːzˌdeɪ"), ("tune", "tjuːn", "tʃuːn"), ("during", "ˈdjʊəɹɪŋ", "ˈdʒʊəɹɪŋ"), ("reduce", "ɹɪˈdjuːs", "ɹɪˈdʒuːs")):
+    for word, ref, alt in (("Tuesday", "ˈtjuːzdeɪ", "ˈtʃuːzdeɪ"), ("tune", "tjuːn", "tʃuːn"), ("during", "ˈdjʊəɹɪŋ", "ˈdʒʊəɹɪŋ"), ("reduce", "ɹɪˈdjuːs", "ɹɪˈdʒuːs")):
         for level in (1, 2, 3):
             tok = connect(transcribe(word, "RP", True), "RP", level)[0]
             assert "".join(p["t"] for p in tok["parts"]) == ref and tok["variant"] == {"ipa": alt, "rule": "ASSIM-03"}
@@ -227,3 +227,63 @@ def test_api_gate():
     for user in free:
         res = asyncio.run(run(body, req, user))
         assert "ɡʊb" not in str(res) and "ðɪʃ" not in str(res) and "ASSIM" not in str(res), user
+
+
+def test_weekdays_have_no_secondary_stress():
+    from utils.transcriber import word_ipa
+    forms = [word_ipa(d, "RP")[0] for d in "Monday Tuesday Wednesday Thursday Friday Saturday Sunday Tuesdays".split()]
+    assert forms == ["ˈmʌndeɪ", "ˈtjuːzdeɪ", "ˈwenzdeɪ", "ˈθɜːzdeɪ", "ˈfɹaɪdeɪ", "ˈsætədeɪ", "ˈsʌndeɪ", "ˈtjuːzdeɪz"]
+
+
+def _pdf(user, **kw):
+    import asyncio
+    from types import SimpleNamespace as N
+    from routers.transcriber import PdfIn, build_transcriber_router
+    router = build_transcriber_router(lambda: None)
+    run = next(r.endpoint for r in router.routes if r.path == "/transcriber/pdf")
+    return asyncio.run(run(PdfIn(**{"text": "Don't you tell her? Law and order in 2024.", "dialect": "RP", "weak": True, **kw}), N(headers={}, client=N(host="t")), user))
+
+
+def _pdf_text(res):
+    from io import BytesIO
+    from pypdf import PdfReader
+    return "".join(p.extract_text() for p in PdfReader(BytesIO(res.body)).pages)
+
+
+FREE_USERS = (None, {"role": "lead"}, {"role": "lecture"})
+
+
+@pytest.mark.parametrize("user", FREE_USERS)
+def test_pdf_is_free_for_segmental_and_attento(user):
+    for mode in ("seg", "1"):
+        res = _pdf(user, mode=mode)
+        assert res.media_type == "application/pdf" and res.body[:5] == b"%PDF-" and len(res.body) > 5000
+
+
+@pytest.mark.parametrize("user", FREE_USERS)
+def test_pdf_gate(user):
+    from fastapi import HTTPException
+    for kw in ({"mode": "2"}, {"mode": "3"}, {"mode": "seg", "ipa": "x"}, {"mode": "1", "ipa": "x"}):
+        with pytest.raises(HTTPException) as e:
+            _pdf(user, **kw)
+        assert e.value.status_code == 403, kw
+
+
+def test_pdf_premium_levels_and_edit():
+    sub = {"role": "subscriber"}
+    assert all(_pdf(sub, mode=m).body[:5] == b"%PDF-" for m in ("seg", "1", "2", "3"))
+    text = _pdf_text(_pdf(sub, mode="2"))
+    assert "Naturale" in text and "Intrusive /r/" in text and "[2024]" in text
+    edited = _pdf_text(_pdf(sub, mode="2", ipa="dəʊntʃə tel ə"))
+    assert "dəʊntʃə tel ə" in edited and "IPA modificata a mano" in edited and "Intrusive" not in edited
+
+
+def test_pdf_embeds_ipa_glyphs():
+    text = _pdf_text(_pdf({"role": "admin"}, mode="2"))
+    assert "dəʊntʃ‿u tel‿ə" in text and "lɔːɹ‿ən‿ˈɔːdə" in text
+
+
+@pytest.mark.parametrize("level", (1, 2, 3))
+@pytest.mark.parametrize("dialect", ("RP", "US"))
+def test_not_found_words_never_break_the_cascade(dialect, level):
+    assert "[2024]" in cs("Don't you tell her? Law and order in 2024, not Zzyzx winter.", dialect, level)

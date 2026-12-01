@@ -254,6 +254,7 @@ def _rp_dict(word: str):
     best = next((p for p in raw if any(s == "ˈ" for _, s in p)), raw[0])
     if DAY_RE.fullmatch(word):
         best = next((p for p in raw if p[-1][0] == "eɪ" or p[-2][0] == "eɪ"), best)
+        best = [(t, "" if s == "ˌ" else s) for t, s in best]
     return [(BRITFONE_NOTATION.get(t, t), s) for t, s in best]
 
 

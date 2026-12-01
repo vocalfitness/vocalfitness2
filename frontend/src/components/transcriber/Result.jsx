@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
-import { Copy, Check } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import axios from 'axios';
+import { Copy, Check, FileDown, Loader2, Lock, Pencil, RotateCcw } from 'lucide-react';
+import BACKEND_URL, { authHeaders } from '../../lib/backend';
 import { LevelSwitch } from './Levels';
 
 const MARK = {
@@ -141,8 +143,28 @@ export const Result = ({ data }) => {
   const connected = mode !== 'seg' && levels[mode];
   const tokens = connected ? flatten(connected) : data.tokens;
   const rules = data.connected?.rules || {};
+  const [edit, setEdit] = useState(null);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [pdfError, setPdfError] = useState('');
+  useEffect(() => { setEdit(null); setPdfError(''); }, [data, mode]);
+  const pdf = async () => {
+    setPdfBusy(true);
+    setPdfError('');
+    try {
+      const body = { text: data.text, dialect: data.dialect, weak: data.weak, mode: String(mode), ...(edit !== null ? { ipa: edit } : {}) };
+      const res = await axios.post(`${BACKEND_URL}/api/transcriber/pdf`, body, { headers: authHeaders(), responseType: 'blob' });
+      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(res.data), download: 'trascrizione-fonetica.pdf' });
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    } catch (e) {
+      setPdfError(e.response?.status === 429 ? 'Troppe richieste: riprova tra un minuto.' : 'Esportazione non riuscita. Riprova tra poco.');
+    } finally { setPdfBusy(false); }
+  };
+  const btn = 'inline-flex items-center gap-2 rounded-full border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 transition-colors duration-200 hover:border-blue-500 hover:text-blue-700';
   const copy = async () => {
-    await navigator.clipboard.writeText(plainIpa(tokens));
+    await navigator.clipboard.writeText(edit ?? plainIpa(tokens));
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
   };
@@ -157,19 +179,35 @@ export const Result = ({ data }) => {
           <span className="rounded-full bg-blue-50 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-blue-700" data-testid="tr-result-dialect">{data.dialect === 'RP' ? 'British · RP' : 'American · GA'}</span>
           <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">{connected || data.weak ? 'Forme deboli' : 'Forme forti'}</span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex rounded-full border border-slate-200 bg-slate-50 p-1">{tab('stacked', 'IPA + testo')}{tab('inline', 'Solo IPA')}</div>
-          <button type="button" onClick={copy} data-testid="tr-copy"
-            className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 transition-colors duration-200 hover:border-blue-500 hover:text-blue-700">
+          <button type="button" onClick={copy} data-testid="tr-copy" className={btn}>
             {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}{copied ? 'Copiato' : 'Copia'}
           </button>
+          <button type="button" onClick={pdf} disabled={pdfBusy} data-testid="tr-pdf" className={btn}>
+            {pdfBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />}PDF
+          </button>
+          {data.premium ? (
+            <button type="button" onClick={() => setEdit(edit === null ? plainIpa(tokens) : null)} data-testid="tr-edit" className={`${btn} ${edit !== null ? 'border-blue-500 text-blue-700' : ''}`}>
+              {edit === null ? <Pencil className="h-4 w-4" /> : <RotateCcw className="h-4 w-4" />}{edit === null ? 'Modifica' : 'Ripristina'}
+            </button>
+          ) : (
+            <a href="/abbonamento" title="La modifica dell'IPA è riservata agli abbonati." data-testid="tr-edit-locked" className={`${btn} text-slate-400`}><Lock className="h-3.5 w-3.5" />Modifica</a>
+          )}
         </div>
       </div>
       <div className="mb-8"><LevelSwitch mode={mode} setMode={(m) => { setMode(m); setPicked(null); }} premium={data.premium} available={available} /></div>
       {mode === 3 && <p className="-mt-3 mb-7 inline-flex items-center gap-2 rounded-full bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800" data-testid="tr-fast-note"><span className="h-1.5 w-1.5 rounded-full bg-amber-500" />Parlato veloce e informale: le forme in arancio sono possibili, non la norma.</p>}
-      <div data-testid="tr-output" data-mode={mode}>{view === 'stacked' ? <Stacked tokens={tokens} onPick={setPicked} rules={rules} /> : <Inline tokens={tokens} onPick={setPicked} rules={rules} />}</div>
-      {connected && <RuleList tokens={tokens} rules={rules} onPick={setPicked} />}
-      {connected && picked && rules[picked.rule] && <RuleCard id={picked.rule} rule={rules[picked.rule]} was={picked.was} now={picked.now} onClose={() => setPicked(null)} />}
+      {pdfError && <p className="mb-5 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700" data-testid="tr-pdf-error">{pdfError}</p>}
+      {edit !== null ? (
+        <div data-testid="tr-edit-box">
+          <textarea value={edit} onChange={(e) => setEdit(e.target.value)} rows={Math.max(3, Math.ceil(edit.length / 60))} spellCheck={false} data-testid="tr-edit-input" style={IPA_FONT}
+            className="w-full resize-y rounded-2xl border border-blue-300 bg-blue-50/40 p-4 text-xl leading-loose text-slate-900 outline-none focus:border-blue-500 focus:bg-white sm:text-2xl" />
+          <p className="mt-2 text-xs text-slate-500">Stai modificando l'IPA a mano: Copia e PDF usano il tuo testo. "Ripristina" torna alla trascrizione automatica.</p>
+        </div>
+      ) : <div data-testid="tr-output" data-mode={mode}>{view === 'stacked' ? <Stacked tokens={tokens} onPick={setPicked} rules={rules} /> : <Inline tokens={tokens} onPick={setPicked} rules={rules} />}</div>}
+      {connected && edit === null && <RuleList tokens={tokens} rules={rules} onPick={setPicked} />}
+      {connected && edit === null && picked && rules[picked.rule] && <RuleCard id={picked.rule} rule={rules[picked.rule]} was={picked.was} now={picked.now} onClose={() => setPicked(null)} />}
       <Legend tokens={tokens} />
     </div>
   );

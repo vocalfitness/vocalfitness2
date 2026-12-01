@@ -3150,3 +3150,11 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - Correzioni utente: fifths → /fɪfθ/; giorni della settimana RP con variante Britfone in /deɪ/ (`DAY_RE` in transcriber.py) → Tuesday /ˈtjuːzˌdeɪ/, etichetta "anche /ˈtʃuːzˌdeɪ/".
 - Test: 181 in `tests/test_connected_speech.py`.
 - Prossimo blocco: Export PDF (gratis) + Edit IPA (premium). Poi deploy solo dopo VAI.
+
+### 01/12/2026 — Trascrittore: Export PDF + Edit IPA (SOLO PREVIEW, stop finale prima del go-live)
+- `POST /api/transcriber/pdf` {text, dialect, weak, mode seg|1|2|3, ipa?}: PDF gratuito per segmentale e Attento; 403 per mode 2/3 e per `ipa` personalizzata se non premium. `utils/transcriber_pdf.py` (reportlab 4.5.1, font Gentium Plus OFL in `backend/data/fonts/`). requirements: +reportlab==4.5.1, +pypdf==7.2.0 (pillow resta 12.0.0; NON usare `pip freeze` qui: l'ambiente ha pacchetti extra non in requirements).
+- Edit IPA (premium): pulsante Modifica → textarea con l'IPA della vista corrente; Copia e PDF usano il testo modificato; "Ripristina" torna all'automatico; cambio livello/nuova trascrizione azzera. Non premium: pulsante con lucchetto → /abbonamento.
+- Bug corretto: ai livelli 2/3 una parola non trovata (numero, nome) mandava in errore tutta la richiesta (IndexError). Test dedicato.
+- Giorni della settimana RP: /ˈtjuːzdeɪ/ senza accento secondario.
+- Test: 196 in `tests/test_connected_speech.py`.
+- DA FARE: deploy della Fase 2 solo dopo VAI utente (pubblica: connected speech 3 livelli, gate, ganci, PDF, Edit IPA, giorni in /deɪ/).

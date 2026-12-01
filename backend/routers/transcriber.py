@@ -3,12 +3,13 @@ import time
 from collections import defaultdict, deque
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
 from utils.access_rules import RESOURCE_ROLES, STAFF_ROLES, access_expired
-from utils.connected_speech import connect, used_rules
+from utils.connected_speech import connect, plain, used_rules
 from utils.transcriber import transcribe
+from utils.transcriber_pdf import LEVELS, build_pdf
 
 FREE_CHARS = 500
 PREMIUM_CHARS = 5000
@@ -21,6 +22,19 @@ class TranscribeIn(BaseModel):
     text: str = Field(min_length=1, max_length=20000)
     dialect: str = "RP"
     weak: bool = False
+
+
+class PdfIn(TranscribeIn):
+    mode: str = "seg"
+    ipa: Optional[str] = Field(None, max_length=40000)
+
+
+def _cut(text: str, limit: int):
+    text = text.strip()
+    if len(text) <= limit:
+        return text, False
+    cut = text[:limit]
+    return (cut[:cut.rfind(" ")] if " " in cut[limit // 2:] else cut), True
 
 
 def _premium(user: Optional[dict]) -> bool:
@@ -53,11 +67,7 @@ def build_transcriber_router(get_optional_user) -> APIRouter:
         throttle(request)
         premium = _premium(user)
         limit = PREMIUM_CHARS if premium else FREE_CHARS
-        text = body.text.strip()
-        truncated = len(text) > limit
-        if truncated:
-            cut = text[:limit]
-            text = cut[:cut.rfind(" ")] if " " in cut[limit // 2:] else cut
+        text, truncated = _cut(body.text, limit)
         dialect = "US" if body.dialect == "US" else "RP"
         res = {"tokens": transcribe(text, dialect, body.weak), "dialect": dialect, "weak": body.weak,
                "limit": limit, "premium": premium, "truncated": truncated, "chars": len(text)}
@@ -65,5 +75,26 @@ def build_transcriber_router(get_optional_user) -> APIRouter:
         levels = {str(n): connect(base, dialect, n) for n in CS_LEVELS if n in FREE_LEVELS or premium}
         res["connected"] = {"levels": levels, "rules": used_rules(levels)}
         return res
+
+    @router.post("/pdf")
+    async def pdf(body: PdfIn, request: Request, user: Optional[dict] = Depends(get_optional_user)):
+        throttle(request)
+        premium = _premium(user)
+        if body.mode not in LEVELS:
+            raise HTTPException(400, "Livello non valido")
+        if body.mode != "seg" and int(body.mode) not in FREE_LEVELS and not premium:
+            raise HTTPException(403, "Naturale e Veloce sono riservati agli abbonati.")
+        if body.ipa is not None and not premium:
+            raise HTTPException(403, "La modifica dell'IPA è riservata agli abbonati.")
+        text, _ = _cut(body.text, PREMIUM_CHARS if premium else FREE_CHARS)
+        dialect = "US" if body.dialect == "US" else "RP"
+        if body.mode == "seg":
+            ipa, rules = "".join(t.get("ipa") or (f"[{t['text']}]" if "status" in t else t["text"]) for t in transcribe(text, dialect, body.weak)), {}
+        else:
+            toks = connect(transcribe(text, dialect, True), dialect, int(body.mode))
+            ipa, rules = plain(toks), used_rules({body.mode: toks})
+        edited = body.ipa is not None and body.ipa.strip() != ipa
+        data = build_pdf(text, body.ipa.strip() if edited else ipa, dialect, body.mode, rules, edited, body.weak)
+        return Response(data, media_type="application/pdf", headers={"Content-Disposition": 'attachment; filename="trascrizione-fonetica.pdf"'})
 
     return router
