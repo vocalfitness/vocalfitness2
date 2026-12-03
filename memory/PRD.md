@@ -3178,3 +3178,10 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - Correzione finale: in due occlusive non rilasciate di fila si segna quella al confine di parola (kept̚ going). Test: 297.
 - Verifica prod da anonimo: solo livello 1, nessuna traccia di Gruppo F/L2/L3, PDF L2/L3 403, font servito. Abbonato in prod: verifica a carico dell'utente (in incognito).
 - Backlog trascrittore: Fase 3 prosodia (forti/deboli per accento di frase, that/there, fine frase, omografi, audio); lista composti per glottide interna (football); revisione utente delle 117 eccezioni RP.
+
+## [2026-12 fork] Fase 3 prosodia — prototipo tecnico (IN CORSO, solo preview, nessun deploy)
+- Pagina nascosta solo-admin `/proto/prosodia` (frontend `pages/ProtoProsodyPage.jsx`, `components/proto/ProsodyChart.jsx`; backend `routers/proto_prosody.py`, `utils/prosody_proto.py`, `utils/prosody_align.py`). Clip di prova in `backend/data/proto_prosody/` (WAV, pubblico dominio).
+- Catena: conversione WAV nel browser (`lib/blobToWav.js: fileToWav`) → Whisper (tempi parola) → allineatore fonemico esterno → Praat (pitch, intensità, pause). Ripiego verificato: senza allineatore → intonazione+pause+fine gruppo, accenti/sillabe "non disponibili".
+- Decisioni utente: self-service asincrono; fonti = catalogo curato (PD/CC verificato) + upload studente con dichiarazione diritti; YouTube/streaming ESCLUSI; provider = Replicate, modello PUBBLICO `vocalfitness/phoneme-aligner` (creato, ancora senza versione); accenti = "stima dichiarata"; tetto clip proposto 60 s (max 90), da confermare.
+- Pacchetto Replicate: sorgente in `/app/replicate_model/` (predict.py, cog.yaml). Immagine costruita SENZA Docker (crane + wheel x86_64 + layer tar, in /tmp/img: non persistente, da rifare). BLOCCO: push rifiutato da r8.im con "Model pushes aren't enabled for your account. Contact us at replicate.com/support" → l'utente deve chiedere l'abilitazione a Replicate. Secret `REPLICATE_API_TOKEN` già salvato.
+- NON installare torch/transformers nel venv del backend (finirebbero in produzione): usare venv separato in /tmp.

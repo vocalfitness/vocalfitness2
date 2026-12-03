@@ -3,6 +3,7 @@ import { Navigate } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 import { BACKEND_URL } from '../lib/backend';
+import { fileToWav } from '../lib/blobToWav';
 import { ProsodyChart } from '../components/proto/ProsodyChart';
 
 const API = `${BACKEND_URL}/api/proto/prosody`;
@@ -11,7 +12,7 @@ const Metric = ({ k, v }) => (
   <div className="rounded bg-slate-800 px-2 py-1 text-xs"><span className="text-slate-400">{k}: </span><span className="font-mono text-slate-100">{v}</span></div>
 );
 
-const Metrics = ({ m }) => (
+const Metrics = ({ m, degraded }) => (
   <div className="flex flex-wrap gap-1.5" data-testid="proto-metrics">
     <Metric k="Praat" v={`${m.praat_ms} ms`} /><Metric k="Whisper" v={`${m.whisper_ms} ms`} />
     <Metric k="F0 mediana" v={`${m.median_hz} Hz (${m.floor_hz}–${m.ceil_hz})`} />
@@ -20,12 +21,12 @@ const Metrics = ({ m }) => (
     <Metric k="scarto bordi parola vs silenzio" v={`mediana ${m.boundary_offset_median_ms} ms, p90 ${m.boundary_offset_p90_ms} ms`} />
     <Metric k="parole quasi nel silenzio" v={`${m.words_mostly_silent}/${m.words}`} />
     {!m.aligned && <Metric k="sillabe: picchi = attese" v={`${m.multi_syl_peaks_match}/${m.multi_syl_words} polisillabi`} />}
-    <Metric k="accenti" v={`${m.accents} (${m.accents_on_function_words} su parole funzione${m.accented_function_words?.length ? `: ${m.accented_function_words.join(', ')}` : ''})`} />
+    <Metric k="accenti" v={degraded ? 'non disponibili' : `${m.accents} (${m.accents_on_function_words} su parole funzione${m.accented_function_words?.length ? `: ${m.accented_function_words.join(', ')}` : ''})`} />
     <Metric k="parole a durata zero" v={m.zero_dur_words} />
     {m.aligned && <Metric k="vocali su tratto sonoro" v={`${m.vowels_voiced}/${m.vowels}`} />}
     {m.aligned && <Metric k="fonemi sotto 30 ms" v={`${m.phones_under_30ms}/${m.phones}`} />}
     {m.aligned && <Metric k="scarto da Whisper" v={`mediana ${m.vs_whisper_median_ms} ms`} />}
-    {m.aligner && <Metric k="allineatore (offline)" v={`${m.aligner.infer_s} s per ${m.aligner.audio_s} s audio, picco RAM ${m.aligner.peak_rss_mb} MB`} />}
+    {m.aligner && <Metric k="allineatore" v={`calcolo ${m.aligner.infer_s} s per ${m.aligner.audio_s} s audio${m.aligner.total_s ? `, totale chiamata ${m.aligner.total_s} s` : ''}`} />}
   </div>
 );
 
@@ -41,7 +42,8 @@ const Clip = ({ title, data, src, testid }) => {
     <section className="mb-10 rounded-lg border border-slate-700 bg-slate-900 p-4" data-testid={testid}>
       <h2 className="mb-2 text-base font-semibold text-slate-100">{title}</h2>
       {src && <audio ref={audio} src={src} controls className="mb-2 h-8 w-full" data-testid={`${testid}-audio`} />}
-      <Metrics m={data.metrics} />
+      {data.degraded && <p className="mb-2 rounded bg-amber-900/50 px-3 py-2 text-sm text-amber-200" data-testid={`${testid}-degraded`}>Allineatore esterno non raggiungibile: intonazione, pause e fine gruppo sono misurate; accenti e sillabe non disponibili.</p>}
+      <Metrics m={data.metrics} degraded={data.degraded} />
       <ProsodyChart data={data} time={t} onSeek={seek} />
     </section>
   );
@@ -77,10 +79,13 @@ export default function ProtoProsodyPage() {
     if (!file) return;
     setBusy(true); setErr('');
     try {
+      const t0 = performance.now();
+      const wav = await fileToWav(file).catch(() => { throw new Error('Questo browser non riesce a leggere il file'); });
+      const convertMs = Math.round(performance.now() - t0);
       const fd = new FormData();
-      fd.append('file', file); fd.append('dialect', dialect);
+      fd.append('file', wav, 'clip.wav'); fd.append('dialect', dialect);
       const { data } = await axios.post(`${API}/analyze`, fd, { headers });
-      setUp({ label: `Caricato: ${file.name}`, data, src: URL.createObjectURL(file) });
+      setUp({ label: `Caricato: ${file.name} · convertito nel browser in ${convertMs} ms (${Math.round(wav.size / 1024)} KB)`, data, src: URL.createObjectURL(wav) });
     } catch (e) { setErr(e.response?.data?.detail || e.message); }
     setBusy(false);
   };
@@ -92,7 +97,7 @@ export default function ProtoProsodyPage() {
       <h1 className="text-2xl font-bold">Prototipo tecnico · prosodia misurata dal segnale</h1>
       <p className="mb-3 text-sm text-slate-400">Solo anteprima, solo admin. Punti azzurri = pitch pulito (semitoni dalla mediana del parlante), punti grigi = pitch grezzo, area = intensità, bande rosse = pause misurate, ● = accento, ◆ = ultimo accento del gruppo, tacche = confini di sillaba (piene = misurati, tratteggiate = stimati).</p>
       <div className="mb-3 flex gap-2" data-testid="proto-mode">
-        {[['aligned', 'Tempi: allineatore fonemico'], ['whisper', 'Tempi: Whisper']].map(([k, l]) => (
+        {[['aligned', 'Tempi: allineatore (calcolo locale salvato)'], ['live', 'Tempi: allineatore su Replicate, dal vivo'], ['whisper', 'Tempi: Whisper']].map(([k, l]) => (
           <button key={k} onClick={() => setMode(k)} data-testid={`proto-mode-${k}`}
             className={`rounded px-3 py-1 text-sm ${mode === k ? 'bg-cyan-600 text-white' : 'bg-slate-800 text-slate-300'}`}>{l}</button>
         ))}
@@ -101,7 +106,7 @@ export default function ProtoProsodyPage() {
         <select value={dialect} onChange={(e) => setDialect(e.target.value)} className="rounded bg-slate-800 px-2 py-1 text-sm" data-testid="proto-dialect">
           <option value="RP">RP</option><option value="US">US</option>
         </select>
-        <input type="file" accept=".mp3,.wav,.flac,.ogg" onChange={(e) => upload(e.target.files[0])} className="text-sm" data-testid="proto-upload-input" />
+        <input type="file" accept="audio/*,video/*" onChange={(e) => upload(e.target.files[0])} className="text-sm" data-testid="proto-upload-input" />
         {busy && <span className="text-sm text-amber-300" data-testid="proto-busy">Analisi in corso…</span>}
         {err && <span className="text-sm text-red-400" data-testid="proto-error">{String(err)}</span>}
       </div>

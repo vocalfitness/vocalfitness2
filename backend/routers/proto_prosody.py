@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 
 from asr import whisper
+from utils.prosody_align import align
 from utils.prosody_proto import analyze
 
 DIR = Path(__file__).resolve().parent.parent / "data" / "proto_prosody"
@@ -22,7 +23,7 @@ SAMPLES = {
 READABLE = {".mp3", ".wav", ".flac", ".ogg"}
 
 
-async def _run(data: bytes, name: str, dialect: str) -> dict:
+async def _run(data: bytes, name: str, dialect: str, use_align: bool = True) -> dict:
     ext = os.path.splitext(name)[1].lower()
     if ext not in READABLE:
         raise HTTPException(400, "Prototipo: solo mp3, wav, flac, ogg")
@@ -36,11 +37,21 @@ async def _run(data: bytes, name: str, dialect: str) -> dict:
     whisper_ms = int((time.perf_counter() - t0) * 1000)
     g = (lambda o, k: o.get(k) if isinstance(o, dict) else getattr(o, k, None))
     words = [{"word": g(w, "word"), "start": float(g(w, "start")), "end": float(g(w, "end"))} for w in (g(r, "words") or [])]
+    t1 = time.perf_counter()
+    al = await align(data, [w["word"] for w in words], dialect) if use_align and words else None
+    align_ms = int((time.perf_counter() - t1) * 1000)
     with tempfile.NamedTemporaryFile(suffix=ext) as f:
         f.write(data)
         f.flush()
-        res = await asyncio.to_thread(analyze, f.name, words, g(r, "text") or "", dialect)
-    res["metrics"]["whisper_ms"] = whisper_ms
+        res = await asyncio.to_thread(analyze, f.name, words, g(r, "text") or "", dialect, al["words"] if al else None)
+    res["metrics"].update(whisper_ms=whisper_ms, align_ms=align_ms if use_align else None, aligner=al["meta"] if al else None)
+    res["degraded"] = bool(use_align and not al)
+    if res["degraded"]:
+        for w in res["words"]:
+            w.update(accent=False, syl=[], phones=[], syl_how="unavailable")
+            w.pop("tonic", None)
+        for grp in res["groups"]:
+            grp["tonic"] = None
     return res
 
 
@@ -55,6 +66,8 @@ def build_proto_prosody_router(get_admin_user) -> APIRouter:
     async def sample(sid: str, refresh: bool = False, mode: str = "whisper"):
         if sid not in SAMPLES:
             raise HTTPException(404, "Clip non trovata")
+        if mode == "live":
+            return await _run((DIR / f"{sid}.wav").read_bytes(), f"{sid}.wav", SAMPLES[sid]["dialect"])
         al_file = DIR / f"{sid}.align.json"
         aligned = mode == "aligned" and al_file.exists()
         cache = DIR / (f"{sid}.aligned.json" if aligned else f"{sid}.json")
@@ -67,7 +80,7 @@ def build_proto_prosody_router(get_admin_user) -> APIRouter:
             res = await asyncio.to_thread(analyze, str(DIR / f"{sid}.wav"), words, base["text"], SAMPLES[sid]["dialect"], al["words"])
             res["metrics"].update(whisper_ms=base["metrics"]["whisper_ms"], aligner=al["meta"])
         else:
-            res = await _run((DIR / f"{sid}.wav").read_bytes(), f"{sid}.wav", SAMPLES[sid]["dialect"])
+            res = await _run((DIR / f"{sid}.wav").read_bytes(), f"{sid}.wav", SAMPLES[sid]["dialect"], use_align=False)
         cache.write_text(json.dumps(res, ensure_ascii=False), encoding="utf-8")
         return res
 

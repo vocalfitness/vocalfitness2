@@ -66,4 +66,22 @@ export async function blobToWav(blob, trimStartMs = 0) {
   }
 }
 
+// Any audio/video file the browser can decode → mono WAV at a fixed rate (no server-side ffmpeg needed).
+export async function fileToWav(file, sampleRate = 22050) {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  const ctx = new Ctx();
+  try {
+    const decoded = await ctx.decodeAudioData(await file.arrayBuffer());
+    const Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    const off = new Off(1, Math.ceil(decoded.duration * sampleRate), sampleRate);
+    const src = off.createBufferSource();
+    src.buffer = decoded;
+    src.connect(off.destination);
+    src.start();
+    return encodeWav(await off.startRendering());
+  } finally {
+    try { await ctx.close(); } catch (_) { /* ignore */ }
+  }
+}
+
 export default blobToWav;
