@@ -1351,22 +1351,43 @@ def build_phoneme_cards_router(db, get_admin_user, get_optional_admin_user=None,
         """Read-only: count referenced audio files per voice (id prefix in filename) and accent."""
         import re as _re
         from collections import Counter
-        from utils.studio_model import voice_for
+        from utils.studio_model import voice_for, RP_VOICE_DANIEL_RETIRED
         old = os.environ.get("ELEVENLABS_DEFAULT_VOICE_ID", "").strip()[:8]
-        names = {old: "vecchia_voce", voice_for("AmE")[:8]: "steve_dapper_us", voice_for("RP")[:8]: "george_rp"}
-        pat = _re.compile(r"/api/uploads/[^\s\"']+\.(?:mp3|wav|ogg|m4a)")
-        totals, cards = Counter(), {}
+        names = {old: "vecchia_voce", RP_VOICE_DANIEL_RETIRED[:8]: "daniel", "_daniel_": "daniel",
+                 voice_for("AmE")[:8]: "steve_dapper_us", voice_for("RP")[:8]: "george_rp"}
+        pat = _re.compile(r"^/api/uploads/.+\.(?:mp3|wav|ogg|m4a)$")
+        sections = (("wordExample", "test_di_livello"), ("isolated", "isolato"), ("examples", "esempi"),
+                    ("commonWords", "parole"), ("mnemonic", "mnemonic"))
+
+        def walk(o, path, out):
+            if isinstance(o, dict):
+                for k, v in o.items():
+                    walk(v, path + [str(k)], out)
+            elif isinstance(o, list):
+                for v in o:
+                    walk(v, path, out)
+            elif isinstance(o, str) and pat.match(o) and "studio" not in path[:1]:
+                out.append((o, path))
+
+        totals, by_section, cards = Counter(), Counter(), {}
         async for d in coll.find({}, {"_id": 0}):
-            per = Counter()
-            for u in set(pat.findall(str(d))):
-                fn = u.rsplit("/", 1)[-1]
+            found, per, seen = [], Counter(), set()
+            walk(d, [], found)
+            for u, path in found:
+                fn, p = u.rsplit("/", 1)[-1], ".".join(path)
                 voice = next((n for k, n in names.items() if k and k in fn), "altro")
-                acc = "AmE" if "AmE" in fn else "RP" if ("_RP" in fn or "-RP" in fn) else "neutro"
-                per[f"{voice}/{acc}"] += 1
-            totals.update(per)
-            if any(k.startswith("vecchia_voce") for k in per):
+                path_acc = "AmE" if ("AmE" in path or "audioAmE" in path) else "RP" if ("RP" in path or "audioRP" in path) else None
+                acc = path_acc or ("AmE" if "AmE" in fn else "RP" if ("_RP" in fn or "-RP" in fn) else "neutro")
+                if (u, acc) in seen:
+                    continue
+                seen.add((u, acc))
+                sec = next((n for k, n in sections if k in p), path[-1] if path else "?")
+                per[f"{voice}/{acc}/{sec}"] += 1
+                totals[f"{voice}/{acc}"] += 1
+                by_section[f"{voice}/{acc}/{sec}"] += 1
+            if any(k.startswith(("vecchia_voce", "daniel")) for k in per):
                 cards[d.get("id")] = dict(per)
-        return {"totals": dict(totals), "cards_with_old_voice": cards}
+        return {"totals": dict(totals), "by_section": dict(by_section), "cards_to_regenerate": cards}
 
 
     @router.get("/admin/phonemes", response_model=List[PhonemeCardSummary])

@@ -3185,3 +3185,11 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - Decisioni utente: self-service asincrono; fonti = catalogo curato (PD/CC verificato) + upload studente con dichiarazione diritti; YouTube/streaming ESCLUSI; provider = Replicate, modello PUBBLICO `vocalfitness/phoneme-aligner` (creato, ancora senza versione); accenti = "stima dichiarata"; tetto clip proposto 60 s (max 90), da confermare.
 - Pacchetto Replicate: sorgente in `/app/replicate_model/` (predict.py, cog.yaml). Immagine costruita SENZA Docker (crane + wheel x86_64 + layer tar, in /tmp/img: non persistente, da rifare). BLOCCO: push rifiutato da r8.im con "Model pushes aren't enabled for your account. Contact us at replicate.com/support" → l'utente deve chiedere l'abilitazione a Replicate. Secret `REPLICATE_API_TOKEN` già salvato.
 - NON installare torch/transformers nel venv del backend (finirebbero in produzione): usare venv separato in /tmp.
+
+## 2026-12-03 — Voci ElevenLabs (Tempo 1, DEPLOYATO)
+- Regola definitiva: RP = solo George (JBFqnCBsd6RMkjVDRZzb); US = solo Steve Dapper US (6GbJjwgRO844U2uhpyKK, secret ELEVENLABS_VOICE_US).
+- Voci ritirate: vecchia clone IT (ELEVENLABS_DEFAULT_VOICE_ID, mIrm7gNC…) → Steve Dapper US; Daniel (onwK4e9ZLuTAKqWW03F9) → George. Nascoste da /api/admin/elevenlabs/voices e rimappate in synthesize_and_store (utils/studio_model.retired_voice_replacement).
+- Level test "Genera EL" usa voice_for(dialect). Preselezioni per accento in BulkAudioGenerator / PhonemeAudioStudioPage (voice_by_dialect).
+- Nuovo GET admin /api/admin/audio/voice-inventory (sola lettura, per voce/accento/sezione).
+- Level test in produzione redirige a home finché config non published (6/6 clip + approvazione admin): non è un bug di routing.
+- TEMPO 2 (rigenerazione di massa) NON avviato: serve inventario prod + campione 2-3 clip + backup prima di sovrascrivere. Clip "neutre" (i-fleece commonWords.audio) da decidere.

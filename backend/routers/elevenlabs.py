@@ -111,11 +111,10 @@ def synthesize_and_store(
     if not client:
         raise RuntimeError("ElevenLabs non configurato (ELEVENLABS_API_KEY mancante)")
 
-    from utils.studio_model import voice_for
+    from utils.studio_model import voice_for, retired_voice_replacement
     vid = (voice_id or "").strip()
-    # Old US clone is retired: empty or retired id → the locked US voice (Steve Dapper US).
-    if not vid or vid == os.environ.get("ELEVENLABS_DEFAULT_VOICE_ID", "").strip():
-        vid = voice_for("AmE")
+    # Retired voices (old IT clone → Steve Dapper US, Daniel → George); empty → Steve Dapper US.
+    vid = (retired_voice_replacement(vid) or vid) if vid else voice_for("AmE")
     if not vid:
         raise RuntimeError("voice_id mancante")
 
@@ -293,11 +292,10 @@ def build_elevenlabs_router(
             )
         try:
             resp = client.voices.get_all()
-            from utils.studio_model import voice_for
-            retired = os.environ.get("ELEVENLABS_DEFAULT_VOICE_ID", "").strip()
+            from utils.studio_model import voice_for, retired_voice_replacement
             voices = []
             for v in (getattr(resp, "voices", None) or []):
-                if getattr(v, "voice_id", None) == retired:
+                if retired_voice_replacement(getattr(v, "voice_id", None) or ""):
                     continue
                 voices.append({
                     "voice_id":    getattr(v, "voice_id", None),

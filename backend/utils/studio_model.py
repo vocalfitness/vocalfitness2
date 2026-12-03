@@ -18,6 +18,17 @@ IMAGE_SLOTS = [
 ]
 MIN_WORDS = 20
 RP_VOICE_GEORGE = "JBFqnCBsd6RMkjVDRZzb"  # library-wide RP voice (George, British) — locked by the owner
+RP_VOICE_DANIEL_RETIRED = "onwK4e9ZLuTAKqWW03F9"  # retired RP voice → always replaced by George
+
+
+def retired_voice_replacement(voice_id: str):
+    """Retired voices map to their locked replacement; None if the id is not retired."""
+    import os
+    if voice_id == os.environ.get("ELEVENLABS_DEFAULT_VOICE_ID", "").strip():
+        return voice_for("AmE")
+    if voice_id == RP_VOICE_DANIEL_RETIRED:
+        return RP_VOICE_GEORGE
+    return None
 
 
 def voice_for(dialect: str) -> str:
