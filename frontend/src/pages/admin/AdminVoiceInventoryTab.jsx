@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import axios from 'axios';
 import { RefreshCw } from 'lucide-react';
+import { VoiceRegenPanel } from './VoiceRegenPanel';
 
 const VOICE = { vecchia_voce: 'Vecchia voce (IT)', daniel: 'Daniel', steve_dapper_us: 'Steve Dapper US', george_rp: 'George', altro: 'Altro / registrazione' };
 const ACC = { AmE: 'US', RP: 'RP', neutro: 'Senza accento' };
@@ -59,6 +60,7 @@ export const AdminVoiceInventoryTab = ({ backendUrl, token }) => {
         <div className="text-4xl font-black text-amber-300">{total}</div>
         <div className="text-xs text-slate-400 mt-1">Le clip senza accento contano doppio (diventano una US e una RP).</div>
       </div>
+      <VoiceRegenPanel backendUrl={backendUrl} token={token} />
       <section className="rounded-xl bg-slate-800 p-5"><h3 className="font-bold mb-2">Da rigenerare, per accento e sezione</h3><Table rows={retired} showSec testid="voice-inventory-retired" /></section>
       <section className="rounded-xl bg-slate-800 p-5" data-testid="voice-inventory-cards">
         <h3 className="font-bold mb-2">Schede coinvolte ({cards.length})</h3>

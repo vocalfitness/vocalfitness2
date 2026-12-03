@@ -3194,3 +3194,6 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - Level test in produzione redirige a home finché config non published (6/6 clip + approvazione admin): non è un bug di routing.
 - TEMPO 2 (rigenerazione di massa) NON avviato: serve inventario prod + campione 2-3 clip + backup prima di sovrascrivere. Clip "neutre" (i-fleece commonWords.audio) da decidere.
 - 2026-12-03: aggiunta scheda Admin "Inventario voci" (AdminVoiceInventoryTab.jsx, data-testid tab-voice-inventory), sola lettura; clip senza accento contano doppio (decisione utente: i-fleece parole → 30 US Steve + 30 RP George). Deploy frontend-only richiesto.
+- 2026-12-03 TEMPO 2 tool (preview, NON deployato): routers/voice_regen.py (/api/admin/audio/regen: plan, start, jobs, jobs/{id}/clips, restore). Ondate: 1 test di livello (6 wordExample), 2 vocali core (vowel non -ame), 3 consonanti, 4 -ame + dittonghi + resto. Backup: voice_regen_backups (snapshot scheda) + voice_regen_log (old_url/new_url per clip); file vecchi mai cancellati; ripristino per clip o ondata. UI: VoiceRegenPanel.jsx dentro "Inventario voci".
+- Fix utils/access.py: le clip wordExample (test di livello) sono pubbliche anche se fuori da leveltest/ (prima i visitatori anonimi ricevevano 401).
+- Ondata 1 eseguita in ANTEPRIMA (6/6 ok). In produzione: da lanciare dall'utente dopo deploy.

@@ -1997,6 +1997,8 @@ api_router.include_router(build_proto_prosody_router(get_admin_user))
 api_router.include_router(build_account_security_router(db, get_admin_user, os.environ['FRONTEND_URL']))
 api_router.include_router(build_studio_bridge_router(db, get_admin_user, emergent_put, emergent_get, UPLOADS_DIR))
 api_router.include_router(build_phoneme_studio_router(db, get_admin_user, emergent_put))
+from routers.voice_regen import build_voice_regen_router
+api_router.include_router(build_voice_regen_router(db, get_admin_user, emergent_put))
 api_router.include_router(build_lecture_rcount_router(db, get_current_user, get_crm_user, os.environ['FRONTEND_URL']))
 
 app.include_router(api_router)

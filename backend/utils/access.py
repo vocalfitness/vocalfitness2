@@ -55,6 +55,8 @@ def build_media_guard(db):
         async for d in db.phoneme_cards.find({}, {"_id": 0}):
             rid = await rr.registry.card_resource(d.get("id", ""))
             found = {p for p in _UPLOAD_RE.findall(str(d)) if p.lower().endswith(_AUDIO_EXT) and not p.startswith(_PUBLIC_PREFIXES)}
+            # Level-test reference words are played to anonymous visitors of the public test.
+            public |= set(_UPLOAD_RE.findall(str([((d.get("audio") or {}).get(x) or {}).get("wordExample") for x in ("AmE", "RP")])))
             if rr.registry.allowed((await rr.registry.all()).get(rid), None):
                 public |= found
             else:
