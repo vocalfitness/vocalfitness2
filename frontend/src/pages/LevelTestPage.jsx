@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  ArrowLeft, ArrowRight, Camera, CameraOff, Sparkles, Lock,
+  ArrowLeft, ArrowRight, Camera, Sparkles, Lock,
   Volume2, Award, Target, Check, Mail, ChevronRight, MessageCircle,
 } from 'lucide-react';
 import { getLevelTestContent, mergeLevelTestContent, LEVEL_TEST_SEGMENTS } from '../data/levelTestContent';
@@ -15,6 +15,8 @@ import MockRecorder from '../components/levelTest/MockRecorder';
 import IsolatedStep from '../components/levelTest/IsolatedStep';
 import BookingFormModal from '../components/BookingFormModal';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { useMirrorCamera } from '../hooks/useMirrorCamera';
+import { MirrorVideo, MirrorStatus, MirrorPip } from '../components/levelTest/MirrorView';
 
 const STEPS = ['welcome', 'mirror', 'aural', 'isolated', 'phrase', 'partial', 'gate', 'verdict'];
 const WHATSAPP_URL = 'https://wa.me/393515765749';
@@ -45,7 +47,8 @@ export default function LevelTestPage() {
   const initialStep = Math.max(0, STEPS.indexOf(searchParams.get('step')));
   const [stepIdx, setStepIdx] = useState(initialStep);
   const [speaking, setSpeaking] = useState(false);
-  const [cameraOn, setCameraOn] = useState(false);
+  // Live mirror: on from the mirror step through the pronunciation steps.
+  const camera = useMirrorCamera();
   const [auralPick, setAuralPick] = useState(null);
   const [lead, setLead] = useState({ email: '', name: '', company: '', phone: '', segment: '', cefr: '' });
   const [consent, setConsent] = useState({ privacy: false, marketing: false });
@@ -119,6 +122,9 @@ export default function LevelTestPage() {
   };
 
   const stepKey = STEPS[stepIdx];
+  // Camera off once the pronunciation steps are over (and on leaving the page — see hook).
+  const { stop: stopCamera } = camera;
+  useEffect(() => { if (stepIdx >= STEPS.indexOf('partial')) stopCamera(); }, [stepIdx, stopCamera]);
   const progress = Math.round(((stepIdx + 1) / STEPS.length) * 100);
 
   // Mock Jarvis "speaking" pulse on each step that has a jarvis line.
@@ -327,17 +333,7 @@ export default function LevelTestPage() {
               <StepHeader title={S.mirror.title} jarvis={S.mirror.jarvis.text} speaking={speaking} onReplay={replayJarvis} />
               <div className="relative mx-auto mt-8 w-full max-w-md aspect-[4/3] rounded-2xl overflow-hidden border-2 border-cyan-500/30 bg-slate-900/60 flex items-center justify-center">
                 <div className="lt-scanline" />
-                {cameraOn ? (
-                  <div className="flex flex-col items-center gap-3 text-cyan-300/80">
-                    <Camera size={44} className="drop-shadow-[0_0_12px_rgba(34,211,238,0.6)]" />
-                    <span className="text-[11px] uppercase tracking-widest font-bold">Anteprima specchio (demo)</span>
-                  </div>
-                ) : (
-                  <div className="flex flex-col items-center gap-3 text-slate-500">
-                    <CameraOff size={44} />
-                    <span className="text-[11px] uppercase tracking-widest font-bold">Telecamera spenta</span>
-                  </div>
-                )}
+                {camera.status === 'on' ? <MirrorVideo stream={camera.stream} /> : <MirrorStatus status={camera.status} />}
                 {/* corner ticks */}
                 {['top-3 left-3','top-3 right-3','bottom-3 left-3','bottom-3 right-3'].map((p) => (
                   <span key={p} className={`absolute ${p} w-4 h-4 border-orange-400/70`} style={{ borderTopWidth: p.includes('top') ? 2 : 0, borderBottomWidth: p.includes('bottom') ? 2 : 0, borderLeftWidth: p.includes('left') ? 2 : 0, borderRightWidth: p.includes('right') ? 2 : 0 }} />
@@ -345,13 +341,20 @@ export default function LevelTestPage() {
               </div>
               <p className="mt-4 text-xs text-slate-500 max-w-md mx-auto">{S.mirror.privacy}</p>
               <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
-                <button
-                  onClick={() => { setCameraOn(true); }}
+                {camera.status !== 'on' && <button
+                  onClick={camera.start}
+                  disabled={camera.status === 'starting'}
                   data-testid="lt-camera-enable"
                   className="inline-flex items-center gap-2 px-8 py-3.5 rounded-full bg-orange-500 hover:bg-orange-400 text-slate-950 font-bold uppercase tracking-wider text-sm transition-all hover:scale-105 shadow-[0_0_28px_rgba(251,146,60,0.5)]"
                 >
-                  <Camera size={17} /> {S.mirror.enableCta}
-                </button>
+                  <Camera size={17} /> {camera.status === 'off' ? S.mirror.enableCta : 'Riprova'}
+                </button>}
+                {camera.status === 'on' && (
+                  <button onClick={() => go(1)} data-testid="lt-camera-continue"
+                    className="inline-flex items-center gap-2 px-8 py-3.5 rounded-full bg-orange-500 hover:bg-orange-400 text-slate-950 font-bold uppercase tracking-wider text-sm transition-all hover:scale-105 shadow-[0_0_28px_rgba(251,146,60,0.5)]">
+                    Continua <ArrowRight size={17} />
+                  </button>
+                )}
                 <button
                   onClick={() => go(1)}
                   data-testid="lt-camera-skip"
@@ -410,6 +413,7 @@ export default function LevelTestPage() {
           {stepKey === 'isolated' && (
             <>
               <StepHeader title={S.isolated.title} jarvis={S.isolated.jarvis.text} speaking={speaking} onReplay={replayJarvis} />
+              <MirrorPip camera={camera} />
               <IsolatedStep
                 sessionId={sessionId}
                 targets={ISOLATED_TARGETS}
@@ -431,6 +435,7 @@ export default function LevelTestPage() {
               <div className="mt-6 max-w-md mx-auto px-6 py-4 rounded-xl bg-slate-900/60 border border-cyan-500/20">
                 <p className="text-lg text-cyan-100 font-medium leading-relaxed">"{PHRASE_TARGET.text}"</p>
               </div>
+              <MirrorPip camera={camera} />
               <div className="mt-8">
                 <MockRecorder
                   label="Leggi la frase"
