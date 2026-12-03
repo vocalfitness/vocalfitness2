@@ -3,7 +3,7 @@ import axios from 'axios';
 import { RefreshCw } from 'lucide-react';
 import { VoiceRegenPanel } from './VoiceRegenPanel';
 
-const VOICE = { vecchia_voce: 'Vecchia voce (IT)', daniel: 'Daniel', steve_dapper_us: 'Steve Dapper US', george_rp: 'George', altro: 'Altro / registrazione' };
+const VOICE = { vecchia_voce: 'Vecchia voce (IT)', daniel: 'Daniel', steve_dapper_us: 'Steve Dapper US', adam_us: 'Adam Radio Announcer', george_rp: 'George', altro: 'Altro / registrazione' };
 const ACC = { AmE: 'US', RP: 'RP', neutro: 'Senza accento' };
 const RETIRED = ['vecchia_voce', 'daniel'];
 // Neutral clips become two (US + RP), so they count double in the regeneration total.

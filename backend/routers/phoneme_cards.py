@@ -1354,7 +1354,7 @@ def build_phoneme_cards_router(db, get_admin_user, get_optional_admin_user=None,
         from utils.studio_model import voice_for, RP_VOICE_DANIEL_RETIRED
         old = os.environ.get("ELEVENLABS_DEFAULT_VOICE_ID", "").strip()[:8]
         names = {old: "vecchia_voce", RP_VOICE_DANIEL_RETIRED[:8]: "daniel", "_daniel_": "daniel",
-                 voice_for("AmE")[:8]: "steve_dapper_us", voice_for("RP")[:8]: "george_rp"}
+                 voice_for("AmE")[:8]: "steve_dapper_us", voice_for("RP")[:8]: "george_rp", "wBXNqKUA": "adam_us"}
         pat = _re.compile(r"^/api/uploads/.+\.(?:mp3|wav|ogg|m4a)$")
         sections = (("wordExample", "test_di_livello"), ("isolated", "isolato"), ("examples", "esempi"),
                     ("commonWords", "parole"), ("mnemonic", "mnemonic"))

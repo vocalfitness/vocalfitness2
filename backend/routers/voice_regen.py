@@ -54,9 +54,12 @@ def build_voice_regen_router(db, get_admin_user, emergent_put) -> APIRouter:
     def now() -> str:
         return datetime.now(timezone.utc).isoformat()
 
-    async def synth(text: str, dialect: str, hint: str, isolated: bool) -> str:
+    def voice(dialect: str, wave: int) -> str:
+        return sm.level_test_voice(dialect) if wave == 1 else sm.voice_for(dialect)
+
+    async def synth(text: str, voice_id: str, hint: str, isolated: bool) -> str:
         from routers.elevenlabs import synthesize_and_store
-        res = await asyncio.to_thread(synthesize_and_store, text=text, voice_id=sm.voice_for(dialect), emergent_put=emergent_put,
+        res = await asyncio.to_thread(synthesize_and_store, text=text, voice_id=voice_id, emergent_put=emergent_put,
                                       **TTS_ARGS, filename_hint=hint, ipa_phoneme=text if isolated else None)
         return res["relative_url"]
 
@@ -100,9 +103,9 @@ def build_voice_regen_router(db, get_admin_user, emergent_put) -> APIRouter:
                         await coll.update_one({"id": cid}, {"$set": norm_ops})
                 for it in entry["items"]:
                     log = {"id": uuid.uuid4().hex, "job_id": job_id, "wave": wave, "card_id": cid, "key": it["key"], "dialect": it["dialect"],
-                           "text": it["text"], "ipa": it.get("ipa", ""), "group": it["group"], "old_url": it["url"], "voice": sm.voice_for(it["dialect"]), "at": now(), "restored": False}
+                           "text": it["text"], "ipa": it.get("ipa", ""), "group": it["group"], "old_url": it["url"], "voice": voice(it["dialect"], wave), "at": now(), "restored": False}
                     try:
-                        url = await synth(sm.plain(it["text"]), it["dialect"], f"{cid}_{it['key']}", it["group"] == "isolated")
+                        url = await synth(sm.plain(it["text"]), log["voice"], f"{cid}_{it['key']}", it["group"] == "isolated")
                         await write(cid, it["key"], url, it)
                         log.update(new_url=url, status="done")
                         done += 1

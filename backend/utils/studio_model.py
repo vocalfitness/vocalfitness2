@@ -19,6 +19,11 @@ IMAGE_SLOTS = [
 MIN_WORDS = 20
 RP_VOICE_GEORGE = "JBFqnCBsd6RMkjVDRZzb"  # library-wide RP voice (George, British) — locked by the owner
 RP_VOICE_DANIEL_RETIRED = "onwK4e9ZLuTAKqWW03F9"  # retired RP voice → always replaced by George
+LEVEL_TEST_US_VOICE = "wBXNqKUATyqu0RtYt25i"  # Adam - Radio Announcer: US voice for the level test ONLY
+
+
+def level_test_voice(dialect: str) -> str:
+    return LEVEL_TEST_US_VOICE if dialect == "AmE" else RP_VOICE_GEORGE
 
 
 def retired_voice_replacement(voice_id: str):
