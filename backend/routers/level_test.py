@@ -446,8 +446,9 @@ def build_level_test_router(db, get_admin_user=None, emergent_put=None, uploads_
         if not url:
             # Fallback synthesis: PLAIN WORD, natural voice (no SSML phoneme).
             from routers.elevenlabs import synthesize_and_store
+            from utils.studio_model import voice_for
             res = synthesize_and_store(
-                slot["word"], os.environ.get("ELEVENLABS_DEFAULT_VOICE_ID", ""),
+                slot["word"], voice_for(dialect),
                 emergent_put=emergent_put, uploads_dir=uploads_dir,
                 filename_hint=f"leveltest_word_{slot['label']}_{dialect}",
             )
