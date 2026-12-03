@@ -24,6 +24,7 @@ import { AdminUsersTab } from './admin/AdminUsersTab';
 import { AdminYouTubeTab } from './admin/AdminYouTubeTab';
 import { AdminMessagingTab } from './admin/AdminMessagingTab';
 import { AdminLevelTestAudioTab } from './admin/AdminLevelTestAudioTab';
+import { AdminVoiceInventoryTab } from './admin/AdminVoiceInventoryTab';
 import { AdminLevelTestCopyTab } from './admin/AdminLevelTestCopyTab';
 import { AdminLmsCopyTab } from './admin/AdminLmsCopyTab';
 import { AdminAsrHealthBadge, AdminLabBudget } from './admin/AdminAsrHealthBadge';
@@ -143,6 +144,9 @@ const AdminPage = () => {
           </Button>
           <Button onClick={() => setActiveTab('audio-studio')} className={activeTab === 'audio-studio' ? 'bg-gradient-to-r from-fuchsia-500 to-amber-500' : 'bg-slate-700 hover:bg-slate-600'} data-testid="tab-audio-studio">
             <AudioLines className="w-4 h-4 mr-2" /> Voice Lab
+          </Button>
+          <Button onClick={() => setActiveTab('voice-inventory')} className={activeTab === 'voice-inventory' ? 'bg-amber-600' : 'bg-slate-700 hover:bg-slate-600'} data-testid="tab-voice-inventory">
+            <AudioLines className="w-4 h-4 mr-2" /> Inventario voci
           </Button>
           <Button onClick={() => setActiveTab('leveltest-audio')} className={activeTab === 'leveltest-audio' ? 'bg-gradient-to-r from-cyan-500 to-emerald-500' : 'bg-slate-700 hover:bg-slate-600'} data-testid="tab-leveltest-audio">
             <AudioLines className="w-4 h-4 mr-2" /> Level Test Audio
@@ -276,6 +280,10 @@ const AdminPage = () => {
         {/* ===================== LEAD INBOX TAB ===================== */}
         {activeTab === 'audio-studio' && (
           <ElevenLabsStudio token={token} language={language} />
+        )}
+
+        {activeTab === 'voice-inventory' && (
+          <AdminVoiceInventoryTab backendUrl={backendUrl} token={token} />
         )}
 
         {activeTab === 'leveltest-audio' && (

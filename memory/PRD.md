@@ -3193,3 +3193,4 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - Nuovo GET admin /api/admin/audio/voice-inventory (sola lettura, per voce/accento/sezione).
 - Level test in produzione redirige a home finché config non published (6/6 clip + approvazione admin): non è un bug di routing.
 - TEMPO 2 (rigenerazione di massa) NON avviato: serve inventario prod + campione 2-3 clip + backup prima di sovrascrivere. Clip "neutre" (i-fleece commonWords.audio) da decidere.
+- 2026-12-03: aggiunta scheda Admin "Inventario voci" (AdminVoiceInventoryTab.jsx, data-testid tab-voice-inventory), sola lettura; clip senza accento contano doppio (decisione utente: i-fleece parole → 30 US Steve + 30 RP George). Deploy frontend-only richiesto.
