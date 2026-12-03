@@ -155,7 +155,7 @@ export default function PhonemeAudioStudioPage() {
         setVoices(v.voices || []);
         setDefaultVoiceId(v.default_voice_id || '');
         setVoiceAme(v.default_voice_id || '');
-        setVoiceRp(v.default_voice_id || '');
+        setVoiceRp(v.voice_by_dialect?.RP || v.default_voice_id || '');
         setVoiceDef(v.default_voice_id || '');
       } catch (e) {
         console.error('Audio Studio load failed:', e);

@@ -111,7 +111,11 @@ def synthesize_and_store(
     if not client:
         raise RuntimeError("ElevenLabs non configurato (ELEVENLABS_API_KEY mancante)")
 
-    vid = (voice_id or os.environ.get("ELEVENLABS_DEFAULT_VOICE_ID", "")).strip()
+    from utils.studio_model import voice_for
+    vid = (voice_id or "").strip()
+    # Old US clone is retired: empty or retired id → the locked US voice (Steve Dapper US).
+    if not vid or vid == os.environ.get("ELEVENLABS_DEFAULT_VOICE_ID", "").strip():
+        vid = voice_for("AmE")
     if not vid:
         raise RuntimeError("voice_id mancante")
 
@@ -289,8 +293,12 @@ def build_elevenlabs_router(
             )
         try:
             resp = client.voices.get_all()
+            from utils.studio_model import voice_for
+            retired = os.environ.get("ELEVENLABS_DEFAULT_VOICE_ID", "").strip()
             voices = []
             for v in (getattr(resp, "voices", None) or []):
+                if getattr(v, "voice_id", None) == retired:
+                    continue
                 voices.append({
                     "voice_id":    getattr(v, "voice_id", None),
                     "name":        getattr(v, "name", ""),
@@ -299,8 +307,8 @@ def build_elevenlabs_router(
                     "description": getattr(v, "description", "") or "",
                     "preview_url": getattr(v, "preview_url", "") or "",
                 })
-            default_id = os.environ.get("ELEVENLABS_DEFAULT_VOICE_ID", "").strip()
-            return {"voices": voices, "default_voice_id": default_id}
+            return {"voices": voices, "default_voice_id": voice_for("AmE"),
+                    "voice_by_dialect": {"AmE": voice_for("AmE"), "RP": voice_for("RP")}}
         except Exception as e:
             logging.error(f"ElevenLabs voices fetch failed: {e}")
             raise HTTPException(status_code=502, detail=f"ElevenLabs error: {e}")

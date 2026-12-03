@@ -1346,6 +1346,29 @@ def build_phoneme_cards_router(db, get_admin_user, get_optional_admin_user=None,
     # ------------------------------------------------------------------ #
     # ADMIN — full CRUD
     # ------------------------------------------------------------------ #
+    @router.get("/admin/audio/voice-inventory")
+    async def voice_inventory(admin: dict = Depends(get_admin_user)):
+        """Read-only: count referenced audio files per voice (id prefix in filename) and accent."""
+        import re as _re
+        from collections import Counter
+        from utils.studio_model import voice_for
+        old = os.environ.get("ELEVENLABS_DEFAULT_VOICE_ID", "").strip()[:8]
+        names = {old: "vecchia_voce", voice_for("AmE")[:8]: "steve_dapper_us", voice_for("RP")[:8]: "george_rp"}
+        pat = _re.compile(r"/api/uploads/[^\s\"']+\.(?:mp3|wav|ogg|m4a)")
+        totals, cards = Counter(), {}
+        async for d in coll.find({}, {"_id": 0}):
+            per = Counter()
+            for u in set(pat.findall(str(d))):
+                fn = u.rsplit("/", 1)[-1]
+                voice = next((n for k, n in names.items() if k and k in fn), "altro")
+                acc = "AmE" if "AmE" in fn else "RP" if ("_RP" in fn or "-RP" in fn) else "neutro"
+                per[f"{voice}/{acc}"] += 1
+            totals.update(per)
+            if any(k.startswith("vecchia_voce") for k in per):
+                cards[d.get("id")] = dict(per)
+        return {"totals": dict(totals), "cards_with_old_voice": cards}
+
+
     @router.get("/admin/phonemes", response_model=List[PhonemeCardSummary])
     async def admin_list(admin: dict = Depends(get_admin_user)):
         docs = await coll.find({}, {"_id": 0}).sort([("order", 1), ("id", 1)]).to_list(1000)

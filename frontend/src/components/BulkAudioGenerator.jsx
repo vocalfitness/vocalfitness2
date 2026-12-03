@@ -96,7 +96,9 @@ export default function BulkAudioGenerator({ card, onFieldChange }) {
         setVoiceByDialect((prev) => {
           const next = { ...prev };
           const def = data.default_voice_id || (data.voices?.[0]?.voice_id ?? '');
-          ['AmE', 'RP', 'default'].forEach((k) => { if (!next[k]) next[k] = def; });
+          const byD = data.voice_by_dialect || {};
+          const retired = (id) => id && !(data.voices || []).some((v) => v.voice_id === id);
+          ['AmE', 'RP', 'default'].forEach((k) => { if (!next[k] || retired(next[k])) next[k] = byD[k] || def; });
           return next;
         });
       })
