@@ -46,7 +46,7 @@ export const MirrorStatus = ({ status, compact = false }) => {
 
 // Small mirror shown while the student pronounces the phonemes.
 export const MirrorPip = ({ camera }) => (
-  <div className="mx-auto mt-6 w-full max-w-[240px]" data-testid="lt-mirror-pip">
+  <div className="mx-auto w-full max-w-[200px] md:max-w-none md:w-64 shrink-0" data-testid="lt-mirror-pip">
     <div className="relative aspect-[4/3] rounded-xl overflow-hidden border border-cyan-500/30 bg-slate-900/60 flex items-center justify-center">
       {camera.status === 'on' ? <MirrorVideo stream={camera.stream} /> : <MirrorStatus status={camera.status} compact />}
     </div>

@@ -11,7 +11,7 @@ import { BACKEND_URL } from '../../lib/backend';
  * kind="phrase": returns phrase_score (lexical accuracy only).
  * 422 (mistracking OR ASR-uncertain) → onError → invalidate + retry.
  */
-export const MockRecorder = ({ label, target, phonemeIpa, expected, kind = 'word', dialect = '', testid, onDone, onError, hideOutcome = false, sessionId = '' }) => {
+export const MockRecorder = ({ label, target, phonemeIpa, expected, kind = 'word', dialect = '', testid, onDone, onError, hideOutcome = false, sessionId = '', compact = false }) => {
   const [phase, setPhase] = useState('idle'); // idle | recording | analysing | done | error
   const [result, setResult] = useState(null);
   const [errorMsg, setErrorMsg] = useState('');
@@ -125,12 +125,14 @@ export const MockRecorder = ({ label, target, phonemeIpa, expected, kind = 'word
 
   return (
     <div className="w-full max-w-md mx-auto text-center" data-testid={testid}>
+      {!compact && (
       <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-slate-900/70 border border-cyan-500/25 mb-6">
         <span className="text-[10px] uppercase tracking-widest text-cyan-300/70 font-bold">{label}</span>
         {target && <span className="text-orange-400 font-mono text-lg drop-shadow-[0_0_10px_rgba(251,146,60,0.5)]">{target}</span>}
       </div>
+      )}
 
-      <div className="h-20 flex items-center justify-center gap-1 mb-6">
+      <div className={`${compact ? 'h-10 mb-3' : 'h-20 mb-6'} flex items-center justify-center gap-1 overflow-hidden`}>
         {Array.from({ length: 28 }).map((_, i) => {
           const h = active ? 20 + Math.abs(Math.sin(i * 0.9)) * 70 : phase === 'done' ? 14 + Math.abs(Math.sin(i)) * 40 : 8;
           return (

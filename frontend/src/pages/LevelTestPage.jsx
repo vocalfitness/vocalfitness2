@@ -295,8 +295,9 @@ export default function LevelTestPage() {
       </nav>
 
       {/* Step body */}
-      <main className="flex-1 flex flex-col items-center justify-center px-4 sm:px-6 py-10 sm:py-14 relative z-10">
-        <div key={stepKey} className="lt-step w-full max-w-2xl mx-auto text-center" data-testid={`lt-step-${stepKey}`}>
+      <main className="flex-1 flex flex-col items-center px-4 sm:px-6 py-6 sm:py-10 relative z-10">
+        {/* my-auto = "safe" centring: tall steps overflow downwards (scrollable), never off the top */}
+        <div key={stepKey} className="lt-step w-full max-w-2xl mx-auto my-auto text-center" data-testid={`lt-step-${stepKey}`}>
 
           {/* ============ WELCOME ============ */}
           {stepKey === 'welcome' && (
@@ -412,9 +413,9 @@ export default function LevelTestPage() {
           {/* ============ ISOLATED (3 phonemes = core of verdict) ============ */}
           {stepKey === 'isolated' && (
             <>
-              <StepHeader title={S.isolated.title} jarvis={S.isolated.jarvis.text} speaking={speaking} onReplay={replayJarvis} />
-              <MirrorPip camera={camera} />
+              <StepHeader compact title={S.isolated.title} jarvis={S.isolated.jarvis.text} speaking={speaking} onReplay={replayJarvis} />
               <IsolatedStep
+                aside={<MirrorPip camera={camera} />}
                 sessionId={sessionId}
                 targets={ISOLATED_TARGETS}
                 copy={S.isolated}
@@ -431,12 +432,14 @@ export default function LevelTestPage() {
           {/* ============ PHRASE ============ */}
           {stepKey === 'phrase' && (
             <>
-              <StepHeader title={S.phrase.title} jarvis={S.phrase.jarvis.text} speaking={speaking} onReplay={replayJarvis} />
-              <div className="mt-6 max-w-md mx-auto px-6 py-4 rounded-xl bg-slate-900/60 border border-cyan-500/20">
+              <StepHeader compact title={S.phrase.title} jarvis={S.phrase.jarvis.text} speaking={speaking} onReplay={replayJarvis} />
+              <div className="mt-6 flex flex-col md:flex-row md:items-center md:justify-center gap-5 md:gap-8">
+              <MirrorPip camera={camera} />
+              <div className="flex-1 min-w-0">
+              <div className="max-w-md mx-auto px-6 py-4 rounded-xl bg-slate-900/60 border border-cyan-500/20">
                 <p className="text-lg text-cyan-100 font-medium leading-relaxed">"{PHRASE_TARGET.text}"</p>
               </div>
-              <MirrorPip camera={camera} />
-              <div className="mt-8">
+              <div className="mt-6">
                 <MockRecorder
                   label="Leggi la frase"
                   target={`/${PHRASE_TARGET.keyPhoneme}/`}
@@ -444,6 +447,7 @@ export default function LevelTestPage() {
                   expected={PHRASE_TARGET.text}
                   kind="phrase"
                   testid="lt-phrase-recorder"
+                  compact
                   onDone={() => {
                     // Phrase is EXPERIENTIAL only (V1): the user reads & records
                     // for the felt experience. It is NEVER part of the verdict —
@@ -452,6 +456,8 @@ export default function LevelTestPage() {
                     // (Charsiu forced alignment).
                   }}
                 />
+              </div>
+              </div>
               </div>
             </>
           )}
@@ -806,11 +812,11 @@ export default function LevelTestPage() {
 }
 
 // ---- small inline helpers ----------------------------------------------
-const StepHeader = ({ title, jarvis, speaking, onReplay }) => (
+const StepHeader = ({ title, jarvis, speaking, onReplay, compact = false }) => (
   <>
-    <p className="text-[11px] uppercase tracking-[0.3em] text-orange-400 font-bold mb-6">{title}</p>
-    <JarvisOrb speaking={speaking} size={104} onReplay={onReplay} />
-    <p className="mt-6 text-sm sm:text-base text-slate-300/90 leading-relaxed max-w-xl mx-auto">{jarvis}</p>
+    <p className={`text-[11px] uppercase tracking-[0.3em] text-orange-400 font-bold ${compact ? 'mb-3' : 'mb-6'}`}>{title}</p>
+    <JarvisOrb speaking={speaking} size={compact ? 72 : 104} onReplay={onReplay} />
+    <p className={`${compact ? 'mt-3 text-sm' : 'mt-6 text-sm sm:text-base'} text-slate-300/90 leading-relaxed max-w-xl mx-auto`}>{jarvis}</p>
   </>
 );
 

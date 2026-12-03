@@ -23,6 +23,7 @@ import MockRecorder from './MockRecorder';
 const LAW_IPA = 'ɔː';
 
 export const IsolatedStep = ({
+  aside = null,
   sessionId, targets, copy = {}, wordAudio, frontViews, playClip, onPhonemeDone,
 }) => {
   const T = copy.teach || {};
@@ -135,15 +136,18 @@ export const IsolatedStep = ({
   };
 
   return (
-    <div className="mt-8">
+    <div className="mt-5">
       {asrDegraded && (
         <div className="mb-6 flex items-start gap-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3" data-testid="lt-asr-degraded">
           <AlertTriangle className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
           <p className="text-xs text-amber-100/90 leading-relaxed">{copy.asrDegraded}</p>
         </div>
       )}
+      {/* Mirror beside the word on md+ so mouth + word fit one laptop screen; stacked on phones. */}
+      <div className="flex flex-col md:flex-row md:items-start md:justify-center gap-5 md:gap-8">
+      <div className="flex flex-col items-center gap-3 shrink-0">
       {/* progress dots */}
-      <div className="flex items-center justify-center gap-3 mb-8" data-testid="lt-isolated-progress">
+      <div className="flex items-center justify-center gap-3" data-testid="lt-isolated-progress">
         {targets.map((t, i) => {
           const done = !!(info[t.ipa] && (info[t.ipa].max_reached || (i < isoIdx)));
           const scored = !!info[t.ipa]?.migliore;
@@ -158,13 +162,16 @@ export const IsolatedStep = ({
         })}
       </div>
 
+      {aside}
+      </div>
+      <div className="flex-1 min-w-0">
       {/* ============ RECORD / SUBMITTING ============ */}
       {(phase === 'record' || phase === 'submitting') && (
         <>
-          <div className="max-w-md mx-auto mb-6 rounded-2xl border border-orange-500/25 bg-slate-900/50 px-6 py-5" data-testid="lt-isolated-prompt">
+          <div className="max-w-md mx-auto mb-4 rounded-2xl border border-orange-500/25 bg-slate-900/50 px-6 py-4" data-testid="lt-isolated-prompt">
             <p className="text-[10px] uppercase tracking-[0.25em] text-cyan-300/70 font-bold mb-2">Pronuncia la parola</p>
             <div className="text-4xl sm:text-5xl font-black text-white leading-none">{current.word}</div>
-            <div className="mt-3 flex items-center justify-center gap-3 text-sm">
+            <div className="mt-2 flex items-center justify-center gap-3 text-sm">
               <span className="text-orange-400 font-mono text-xl drop-shadow-[0_0_10px_rgba(251,146,60,0.5)]">/{current.ipa}/</span>
               <span className="text-slate-400">{current.hint}</span>
             </div>
@@ -195,6 +202,7 @@ export const IsolatedStep = ({
               sessionId={sessionId}
               hideOutcome
               testid="lt-isolated-recorder"
+              compact
               onDone={persistAttempt}
               onError={handleError}
             />
@@ -386,6 +394,9 @@ export const IsolatedStep = ({
           )}
         </div>
       )}
+
+      </div>
+      </div>
 
       {submitError && <p className="mt-4 text-xs text-rose-400 text-center">{submitError}</p>}
     </div>
