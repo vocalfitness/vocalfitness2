@@ -158,7 +158,7 @@ def _candidate_windows(snd, dur, VOI, step, max_formant, max_num) -> list[dict]:
     while t <= dur:
         for i, arr in ((1, F1), (2, F2), (3, F3)):
             try:
-                v = call(formant, "Get value at time", i, t, "hertz", "Linear")
+                v = formant.get_value_at_time(i, t)  # direct API: same value as call(), ~100x faster
                 arr.append(v if (v and v == v) else None)
             except Exception:  # noqa: BLE001
                 arr.append(None)
@@ -217,7 +217,7 @@ def _measure_all_ceilings(path: str) -> Optional[dict]:
         if pitch is None:
             return None
         try:
-            v = call(pitch, "Get value at time", t, "Hertz", "Linear")
+            v = pitch.get_value_at_time(t)
             return v if (v and v == v) else None
         except Exception:  # noqa: BLE001
             return None

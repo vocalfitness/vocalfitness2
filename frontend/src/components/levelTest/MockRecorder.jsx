@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Mic, Square, Check, Loader2, RotateCcw, AlertTriangle } from 'lucide-react';
 import { blobToWav } from '../../lib/blobToWav';
+import { AnalysisViz } from './AnalysisViz';
 import { BACKEND_URL } from '../../lib/backend';
 
 /**
@@ -16,6 +17,10 @@ export const MockRecorder = ({ label, target, phonemeIpa, expected, kind = 'word
   const [result, setResult] = useState(null);
   const [errorMsg, setErrorMsg] = useState('');
   const [micReady, setMicReady] = useState(false);
+  const [vizWav, setVizWav] = useState(null);
+  const [vizResult, setVizResultState] = useState(null);
+  const vizResultRef = useRef(null);
+  const setVizResult = (d) => { vizResultRef.current = d; setVizResultState(d); };
   const mediaRef = useRef(null);
   const chunksRef = useRef([]);
   const streamRef = useRef(null);
@@ -91,6 +96,8 @@ export const MockRecorder = ({ label, target, phonemeIpa, expected, kind = 'word
     try {
       const blob = new Blob(chunksRef.current, { type: chunksRef.current[0]?.type || 'audio/webm' });
       const wav = await blobToWav(blob, 300); // trim first 300ms (cold segment)
+      setVizWav(wav);
+      setVizResult(null);
       const fd = new FormData();
       fd.append('file', wav, 'take.wav');
       fd.append('phoneme_ipa', phonemeIpa || '');
@@ -108,8 +115,7 @@ export const MockRecorder = ({ label, target, phonemeIpa, expected, kind = 'word
         onError && onError({ phonemeIpa, status: resp.status, detail: data && data.detail });
       } else {
         setResult(data);
-        setPhase('done');
-        onDone && onDone(data);
+        setVizResult(data); // AnalysisViz traces the measured F1/F2, then calls finishViz
       }
     } catch (err) {
       setErrorMsg('Errore durante l\u2019analisi. Riprova.');
@@ -119,6 +125,7 @@ export const MockRecorder = ({ label, target, phonemeIpa, expected, kind = 'word
     // NOTE: do NOT stop the stream here — keep the mic warm for the next take.
   };
 
+  const finishViz = () => { setPhase('done'); onDone && onDone(vizResultRef.current); };
   const reset = () => { setPhase('idle'); setResult(null); setErrorMsg(''); };
   const active = phase === 'recording' || phase === 'analysing';
   const wrongWord = result && result.lexical && result.lexical.status === 'wrong';
@@ -132,6 +139,9 @@ export const MockRecorder = ({ label, target, phonemeIpa, expected, kind = 'word
       </div>
       )}
 
+      {phase === 'analysing' && vizWav ? (
+        <div className="mb-1"><AnalysisViz wav={vizWav} result={vizResult} onFinished={finishViz} testid={`${testid}-viz`} /></div>
+      ) : (
       <div className={`${compact ? 'h-10 mb-3' : 'h-20 mb-6'} flex items-center justify-center gap-1 overflow-hidden`}>
         {Array.from({ length: 28 }).map((_, i) => {
           const h = active ? 20 + Math.abs(Math.sin(i * 0.9)) * 70 : phase === 'done' ? 14 + Math.abs(Math.sin(i)) * 40 : 8;
@@ -141,6 +151,7 @@ export const MockRecorder = ({ label, target, phonemeIpa, expected, kind = 'word
           );
         })}
       </div>
+      )}
 
       {phase === 'idle' && (
         <button type="button" onClick={start} disabled={!micReady} data-testid={`${testid}-start`}
@@ -154,7 +165,7 @@ export const MockRecorder = ({ label, target, phonemeIpa, expected, kind = 'word
           <Square size={16} /> Ferma
         </button>
       )}
-      {phase === 'analysing' && (
+      {phase === 'analysing' && !vizWav && (
         <div className="inline-flex items-center gap-3 px-8 py-4 rounded-full bg-cyan-600/80 text-white font-bold uppercase tracking-wider text-sm">
           <Loader2 size={18} className="animate-spin" /> Analisi…
         </div>

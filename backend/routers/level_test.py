@@ -186,6 +186,19 @@ def _get_pool() -> ProcessPoolExecutor:
     return _pool
 
 
+def _warm() -> bool:
+    """Runs in a worker: forces the heavy imports so the first real take is not cold."""
+    return True
+
+
+async def prewarm_pool() -> None:
+    loop = asyncio.get_running_loop()
+    try:
+        await asyncio.gather(*(loop.run_in_executor(_get_pool(), _warm) for _ in range(_MAX_WORKERS)))
+    except Exception:  # noqa: BLE001
+        logger.warning("level-test: pool prewarm failed", exc_info=True)
+
+
 def _measure_from_bytes(raw: bytes):
     """Runs INSIDE a worker process: write bytes to a temp WAV and measure."""
     with tempfile.NamedTemporaryFile(delete=False, suffix=".wav") as tf:
@@ -605,7 +618,11 @@ def build_level_test_router(db, get_admin_user=None, emergent_put=None, uploads_
         if len(raw) > 15 * 1024 * 1024:
             raise HTTPException(status_code=413, detail="Audio troppo grande")
 
-        # ---- Signal A: ASR (Whisper) — what did the user actually say? -----
+        # ---- Signal A (Whisper) and Signal B (Praat) run CONCURRENTLY --------
+        # Praat starts speculatively; its result is simply ignored for phrases or
+        # a blocked (wrong) word. Same inputs, same outputs — only less waiting.
+        loop = asyncio.get_running_loop()
+        meas_task = None if kind == "phrase" else loop.run_in_executor(_get_pool(), _measure_from_bytes, raw)
         transcript = await _transcribe(raw)
 
         # ===================== PHRASE (lexical only) ========================
@@ -655,9 +672,8 @@ def build_level_test_router(db, get_admin_user=None, emergent_put=None, uploads_
             return _wrong_word_result({}, None)
 
         # ============== Signal B: formant measurement ======================
-        loop = asyncio.get_running_loop()
         try:
-            meas = await loop.run_in_executor(_get_pool(), _measure_from_bytes, raw)
+            meas = await meas_task
         except Exception:  # noqa: BLE001
             logger.exception("level-test/score: measurement worker failed")
             raise HTTPException(status_code=500, detail="Errore di analisi")
