@@ -130,7 +130,8 @@ _RHOTICITY_MESSAGE = (
 )
 # Whisper key routing (owner key first, universal fallback) + telemetry live in asr.py.
 
-_MAX_WORKERS = int(os.environ.get("LEVEL_TEST_POOL_WORKERS", "2"))
+# 1 worker: each spawned child re-imports the app (~150-200 MB); prod pods have 512 MiB.
+_MAX_WORKERS = int(os.environ.get("LEVEL_TEST_POOL_WORKERS", "1"))
 _pool: ProcessPoolExecutor | None = None
 
 # Vowel-coherence gate (option b) — TUNABLE. The Level Test is an EXAM: the user
@@ -184,19 +185,6 @@ def _get_pool() -> ProcessPoolExecutor:
             max_workers=_MAX_WORKERS, mp_context=mp.get_context("spawn")
         )
     return _pool
-
-
-def _warm() -> bool:
-    """Runs in a worker: forces the heavy imports so the first real take is not cold."""
-    return True
-
-
-async def prewarm_pool() -> None:
-    loop = asyncio.get_running_loop()
-    try:
-        await asyncio.gather(*(loop.run_in_executor(_get_pool(), _warm) for _ in range(_MAX_WORKERS)))
-    except Exception:  # noqa: BLE001
-        logger.warning("level-test: pool prewarm failed", exc_info=True)
 
 
 def _measure_from_bytes(raw: bytes):

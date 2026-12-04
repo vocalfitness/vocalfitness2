@@ -150,9 +150,6 @@ async def create_indexes():
 async def startup_event():
     """Initialize database indexes and persistent object storage on startup"""
     await create_indexes()
-    # Level test: warm the Praat worker processes so the first take is not cold.
-    from routers.level_test import prewarm_pool
-    asyncio.create_task(prewarm_pool())
     try:
         await seed_admin()
     except Exception as e:
