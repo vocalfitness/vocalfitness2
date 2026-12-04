@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import { Button } from '../../components/ui/button';
 import { Upload, Sparkles, RefreshCw, CheckCircle2, Circle } from 'lucide-react';
+import { AuralClipsSection } from './AuralClipsSection';
 
 /**
  * Level Test · Audio-da-imitare (M2.3) — mini admin panel.
@@ -187,6 +188,8 @@ export const AdminLevelTestAudioTab = ({ backendUrl, token, showToast }) => {
           </div>
         </div>
       ))}
+
+      <AuralClipsSection backendUrl={backendUrl} token={token} showToast={showToast} />
     </div>
   );
 };

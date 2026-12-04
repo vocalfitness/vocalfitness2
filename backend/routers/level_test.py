@@ -460,6 +460,41 @@ def build_level_test_router(db, get_admin_user=None, emergent_put=None, uploads_
         )
         return {"phoneme": phoneme, "dialect": dialect, "url": url, "state": "ready"}
 
+    # ---- AURAL step clips (ship /ɪ/ · sheep /iː/ × RP/US), stored in the config doc ----
+    AURAL_WORDS = {"ship": "ɪ", "sheep": "iː"}
+
+    async def _aural_slots():
+        cfg = await db.level_test_config.find_one({"key": "config"}, {"_id": 0, "aural_clips": 1}) or {}
+        clips = cfg.get("aural_clips") or {}
+        return [{"word": w, "ipa": ipa, "dialect": d, "url": (clips.get(w) or {}).get(d, ""),
+                 "state": "ready" if (clips.get(w) or {}).get(d) else "da_generare"}
+                for w, ipa in AURAL_WORDS.items() for d in ("RP", "AmE")]
+
+    @router.get("/aural-clips")
+    async def aural_clips():
+        return {"slots": await _aural_slots()}
+
+    @router.post("/admin/aural-clips/generate")
+    async def generate_aural_clip(payload: dict = Body(...), admin: dict = Depends(get_admin_user) if get_admin_user else None):
+        word, dialect = (payload or {}).get("word"), (payload or {}).get("dialect")
+        if word not in AURAL_WORDS or dialect not in ("RP", "AmE"):
+            raise HTTPException(status_code=404, detail="Clip d'ascolto inesistente")
+        if not (emergent_put and uploads_dir):
+            raise HTTPException(status_code=503, detail="Generazione audio non configurata")
+        from routers.elevenlabs import synthesize_and_store
+        from utils.studio_model import level_test_voice
+        res = await asyncio.to_thread(synthesize_and_store, word, level_test_voice(dialect), emergent_put=emergent_put,
+                                      uploads_dir=uploads_dir, filename_hint=f"leveltest_aural_{word}_{dialect}")
+        url = res.get("relative_url") or res.get("url", "")
+        old = next(s["url"] for s in await _aural_slots() if s["word"] == word and s["dialect"] == dialect)
+        update = {"$set": {f"aural_clips.{word}.{dialect}": url}}
+        if old:  # keep every previous version (restorable)
+            update["$push"] = {"aural_clips_history": {"word": word, "dialect": dialect, "url": old,
+                                                       "replaced_at": datetime.now(timezone.utc).isoformat()}}
+        await db.level_test_config.update_one({"key": "config"}, update, upsert=True)
+        return {"word": word, "dialect": dialect, "url": url, "voice": level_test_voice(dialect), "state": "ready"}
+
+
     @router.post("/admin/word-examples/upload")
     async def upload_word_example(
         file: UploadFile = File(...),
