@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Mic, Square, Check, Loader2, RotateCcw, AlertTriangle } from 'lucide-react';
 import { blobToWav } from '../../lib/blobToWav';
 import { AnalysisViz } from './AnalysisViz';
+import { LiveMicMeter } from './LiveMicMeter';
 import { BACKEND_URL } from '../../lib/backend';
 
 /**
@@ -127,7 +128,6 @@ export const MockRecorder = ({ label, target, phonemeIpa, expected, kind = 'word
 
   const finishViz = () => { setPhase('done'); onDone && onDone(vizResultRef.current); };
   const reset = () => { setPhase('idle'); setResult(null); setErrorMsg(''); };
-  const active = phase === 'recording' || phase === 'analysing';
   const wrongWord = result && result.lexical && result.lexical.status === 'wrong';
 
   return (
@@ -142,14 +142,12 @@ export const MockRecorder = ({ label, target, phonemeIpa, expected, kind = 'word
       {phase === 'analysing' && vizWav ? (
         <div className="mb-1"><AnalysisViz wav={vizWav} result={vizResult} onFinished={finishViz} testid={`${testid}-viz`} /></div>
       ) : (
-      <div className={`${compact ? 'h-10 mb-3' : 'h-20 mb-6'} flex items-center justify-center gap-1 overflow-hidden`}>
-        {Array.from({ length: 28 }).map((_, i) => {
-          const h = active ? 20 + Math.abs(Math.sin(i * 0.9)) * 70 : phase === 'done' ? 14 + Math.abs(Math.sin(i)) * 40 : 8;
-          return (
-            <span key={i} className={`w-1.5 rounded-full transition-all duration-300 ${active ? 'bg-orange-400' : phase === 'done' ? 'bg-cyan-400/70' : 'bg-slate-600/60'}`}
-              style={{ height: `${h}%`, boxShadow: active ? '0 0 8px rgba(251,146,60,0.7)' : 'none', animation: active ? 'ltBar 0.6s ease-in-out infinite' : 'none', animationDelay: `${i * 0.04}s` }} />
-          );
-        })}
+      <div className={`${compact ? 'h-10 mb-3' : 'h-20 mb-6'} flex items-center justify-center overflow-hidden`}>
+        {phase === 'recording' && streamRef.current ? (
+          <LiveMicMeter stream={streamRef.current} />
+        ) : (
+          <div className={`w-full h-0.5 rounded-full ${phase === 'done' ? 'bg-cyan-400/50' : 'bg-slate-600/60'}`} />
+        )}
       </div>
       )}
 
