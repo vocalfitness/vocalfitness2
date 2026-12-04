@@ -7,8 +7,8 @@ import {
 import { getLevelTestContent, mergeLevelTestContent, LEVEL_TEST_SEGMENTS } from '../data/levelTestContent';
 import { BACKEND_URL } from '../lib/backend';
 import {
-  AURAL_QUESTION, ISOLATED_TARGETS, PHRASE_TARGET,
-  evaluateAural, demoVerdict,
+  ISOLATED_TARGETS, PHRASE_TARGET,
+  demoVerdict,
 } from '../lib/levelTestEngine';
 import JarvisOrb from '../components/levelTest/JarvisOrb';
 import MockRecorder from '../components/levelTest/MockRecorder';
@@ -17,6 +17,7 @@ import BookingFormModal from '../components/BookingFormModal';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { useMirrorCamera } from '../hooks/useMirrorCamera';
 import { MirrorVideo, MirrorStatus, MirrorPip } from '../components/levelTest/MirrorView';
+import { AuralStep } from '../components/levelTest/AuralStep';
 
 const STEPS = ['welcome', 'mirror', 'aural', 'isolated', 'phrase', 'partial', 'gate', 'verdict'];
 const WHATSAPP_URL = 'https://wa.me/393515765749';
@@ -50,6 +51,9 @@ export default function LevelTestPage() {
   // Live mirror: on from the mirror step through the pronunciation steps.
   const camera = useMirrorCamera();
   const [auralPick, setAuralPick] = useState(null);
+  // Step 3: word drawn at random for this test run; answer locked once given.
+  const [auralWord] = useState(() => (Math.random() < 0.5 ? 'ship' : 'sheep'));
+  const [auralResult, setAuralResult] = useState(null);
   const [lead, setLead] = useState({ email: '', name: '', company: '', phone: '', segment: '', cefr: '' });
   const [consent, setConsent] = useState({ privacy: false, marketing: false });
   const [gateSubmitting, setGateSubmitting] = useState(false);
@@ -371,42 +375,8 @@ export default function LevelTestPage() {
           {stepKey === 'aural' && (
             <>
               <StepHeader title={S.aural.title} jarvis={S.aural.jarvis.text} speaking={speaking} onReplay={replayJarvis} />
-              <button
-                onClick={replayJarvis}
-                data-testid="lt-aural-play"
-                className="mt-8 inline-flex items-center gap-3 px-7 py-4 rounded-full bg-slate-900/80 border border-cyan-500/40 hover:border-orange-400 text-cyan-100 font-bold uppercase tracking-wider text-sm transition-all hover:scale-105"
-              >
-                <Volume2 size={18} /> {S.aural.replay} <span className="text-[10px] text-slate-500 normal-case">(demo)</span>
-              </button>
-              <p className="mt-8 text-sm text-slate-300 font-semibold">{S.aural.prompt}</p>
-              <div className="mt-5 grid grid-cols-2 gap-4 max-w-md mx-auto">
-                {[
-                  { ipa: AURAL_QUESTION.ipaA, word: AURAL_QUESTION.wordA },
-                  { ipa: AURAL_QUESTION.ipaB, word: AURAL_QUESTION.wordB },
-                ].map((opt) => {
-                  const sel = auralPick === opt.ipa;
-                  return (
-                    <button
-                      key={opt.ipa}
-                      onClick={() => setAuralPick(opt.ipa)}
-                      data-testid={`lt-aural-option-${opt.ipa}`}
-                      className={`p-5 rounded-xl border-2 transition-all duration-300 ${
-                        sel
-                          ? 'border-orange-400 bg-orange-500/10 shadow-[0_0_24px_rgba(251,146,60,0.35)] scale-105'
-                          : 'border-cyan-500/25 bg-slate-900/50 hover:border-cyan-400/70'
-                      }`}
-                    >
-                      <div className={`font-mono text-3xl ${sel ? 'text-orange-400' : 'text-cyan-200'}`}>/{opt.ipa}/</div>
-                      <div className="mt-2 text-xs uppercase tracking-widest text-slate-400 font-bold">{opt.word}</div>
-                    </button>
-                  );
-                })}
-              </div>
-              {auralPick && (
-                <p className="mt-6 text-xs uppercase tracking-widest font-bold text-emerald-400" data-testid="lt-aural-feedback">
-                  {evaluateAural(auralPick).correct ? 'Orecchio allenato ✓ (demo)' : 'Ci lavoreremo insieme (demo)'}
-                </p>
-              )}
+              <AuralStep copy={S.aural} sessionId={sessionId} word={auralWord} result={auralResult}
+                onResult={(r) => { setAuralResult(r); setAuralPick(r.picked_ipa); }} />
             </>
           )}
 
@@ -686,6 +656,16 @@ export default function LevelTestPage() {
                   ))}
                 </div>
               </div>
+
+              {/* Step 3 listening — soft result, outside the CEFR score */}
+              {auralResult && (
+                <div className="mt-6 max-w-md mx-auto flex items-center justify-between rounded-xl border border-slate-700 bg-slate-900/50 px-5 py-3" data-testid="lt-verdict-ear">
+                  <span className="text-xs font-bold uppercase tracking-widest text-slate-400">Orecchio · ship / sheep</span>
+                  <span className={`text-sm font-bold ${auralResult.correct ? 'text-emerald-400' : 'text-orange-300'}`} data-testid="lt-verdict-ear-value">
+                    {auralResult.correct ? 'Riconosciuto' : 'Da allenare'}
+                  </span>
+                </div>
+              )}
 
               {/* BIRD bidialect divergence demo (hook): let the user HEAR the
                   RP non-rhotic vs US r-coloured contrast. Pulled from the

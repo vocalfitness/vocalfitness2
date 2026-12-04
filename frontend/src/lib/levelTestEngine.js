@@ -16,10 +16,7 @@ export const AURAL_QUESTION = {
   ipaB: 'iː',
   wordA: 'ship',
   wordB: 'sheep',
-  // In M2 this becomes a pre-generated ElevenLabs clip URL; null = stub.
-  audio: null,
-  // The "correct" answer the mock plays.
-  correct: 'iː',
+  // Clips come from /api/level-test/aural-clips; the played word is random per test run.
   prompt: 'ship / sheep',
 };
 
@@ -44,8 +41,9 @@ export const PHRASE_TARGET = {
 };
 
 // ---- MOCK evaluators (M2 swaps these) -----------------------------------
-export function evaluateAural(selected) {
-  return { correct: selected === AURAL_QUESTION.correct };
+export function evaluateAural(playedWord, selectedIpa) {
+  const playedIpa = playedWord === AURAL_QUESTION.wordA ? AURAL_QUESTION.ipaA : AURAL_QUESTION.ipaB;
+  return { correct: selectedIpa === playedIpa };
 }
 
 // Returns a mock formant-style score 0..100 for the isolated phoneme.

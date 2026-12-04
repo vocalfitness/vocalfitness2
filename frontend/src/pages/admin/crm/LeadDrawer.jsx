@@ -46,7 +46,8 @@ const Overview = ({ lead, api, showToast, onChanged }) => {
     catch (e) { showToast('error', errMsg(e)); }
   };
   const rows = [['Email', lead.email], ['Telefono', lead.phone], ['CEFR', lead.englishLevel], ['Ruolo', lead.role], ['Settore', lead.sector],
-    ['Lingua madre', lead.nativeLanguage], ['Sorgente', lead.source], ['Creato', fmtDate(lead.created_at)]];
+    ['Lingua madre', lead.nativeLanguage], ['Sorgente', lead.source],
+    ...(lead.ear ? [['Test · Orecchio', lead.ear === 'riconosciuto' ? 'Riconosciuto' : 'Da allenare']] : []), ['Creato', fmtDate(lead.created_at)]];
   return (
     <div className="space-y-4">
       <div>

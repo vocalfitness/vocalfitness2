@@ -878,6 +878,22 @@ def build_level_test_router(db, get_admin_user=None, emergent_put=None, uploads_
             "primo_a_freddo": ph["primo_a_freddo"], "migliore": ph["migliore"],
         }
 
+    @router.post("/session/aural")
+    async def session_aural(payload: dict = Body(...)):
+        """Step 3 answer (soft, NOT in the CEFR score). First answer wins (locked)."""
+        sid = ((payload or {}).get("session_id") or "").strip()
+        played, picked = (payload or {}).get("played"), (payload or {}).get("picked")
+        if not sid or played not in AURAL_WORDS or picked not in AURAL_WORDS.values():
+            raise HTTPException(status_code=422, detail="Risposta d'ascolto non valida")
+        doc = await db.level_test_sessions.find_one({"session_id": sid}, {"_id": 0, "aural": 1}) or {}
+        if doc.get("aural"):
+            return doc["aural"]
+        aural = {"played": played, "played_ipa": AURAL_WORDS[played], "picked_ipa": picked, "accent": "RP",
+                 "correct": AURAL_WORDS[played] == picked, "answered_at": datetime.now(timezone.utc).isoformat()}
+        await db.level_test_sessions.update_one({"session_id": sid}, {"$set": {"aural": aural},
+                                                "$setOnInsert": {"created_at": aural["answered_at"], "lead_id": None, "phonemes": {}}}, upsert=True)
+        return aural
+
     @router.get("/session/{session_id}")
     async def get_session(session_id: str):
         doc = await db.level_test_sessions.find_one(
@@ -955,6 +971,9 @@ def build_level_test_router(db, get_admin_user=None, emergent_put=None, uploads_
             "dialect_scores": (verdict or {}).get("bidialect"),
             "verdict": verdict,
             "per_phoneme": per_phoneme,
+            # Step 3 listening (soft, outside CEFR): riconosciuto | da_allenare | None (not answered)
+            "aural": (doc or {}).get("aural"),
+            "ear": (("riconosciuto" if doc["aural"]["correct"] else "da_allenare") if (doc or {}).get("aural") else None),
             "consent": {
                 # top-level flags kept for easy CRM querying
                 "privacy": True,
