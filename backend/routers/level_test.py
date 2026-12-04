@@ -182,9 +182,32 @@ def _get_pool() -> ProcessPoolExecutor:
         # 'spawn' → clean workers that don't inherit the asyncio loop / Mongo
         # client from the parent (safe under fork-averse async servers).
         _pool = ProcessPoolExecutor(
-            max_workers=_MAX_WORKERS, mp_context=mp.get_context("spawn")
+            max_workers=_MAX_WORKERS, mp_context=mp.get_context("spawn"), initializer=_worker_init
         )
     return _pool
+
+
+def _worker_init() -> None:
+    """Child setup: lower CPU priority so the web process (and health probes) are
+    served first on a CPU-capped pod; import parselmouth once, up-front."""
+    try:
+        os.nice(10)
+    except OSError:
+        pass
+    import parselmouth  # noqa: F401
+
+
+def _noop() -> bool:
+    return True
+
+
+async def warm_one_worker(delay_s: float = 20.0) -> None:
+    """Start exactly ONE worker shortly after boot (never more: see the OOM incident)."""
+    await asyncio.sleep(delay_s)
+    try:
+        await asyncio.get_running_loop().run_in_executor(_get_pool(), _noop)
+    except Exception:  # noqa: BLE001
+        logger.warning("level-test: worker warm-up failed", exc_info=True)
 
 
 def _measure_from_bytes(raw: bytes):
