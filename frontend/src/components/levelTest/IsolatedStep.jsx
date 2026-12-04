@@ -115,6 +115,8 @@ export const IsolatedStep = ({
       setUnmeasuredMsg(typeof msg === 'string' ? msg : 'Non ti ho sentito chiaramente. Riprova.');
     } else if (err && err.status === 'too_short') {
       setUnmeasuredMsg('Tieni il suono fermo 1-2 secondi: la presa era troppo breve per misurarla.');
+    } else if (err && (err.status === 0 || err.status >= 500)) {
+      setUnmeasuredMsg('Il server non ha risposto in tempo: la tua registrazione non è il problema. Riprova tra qualche secondo.');
     } else if (err && err.status === 'mic_denied') {
       setUnmeasuredMsg('Consenti l\u2019accesso al microfono per continuare, poi riprova.');
     } else {
