@@ -23,6 +23,7 @@ SAMPLES = {
     "us_obama": {"label": "US · Obama, Weekly Address 28/03/2015 (opera del governo USA, pubblico dominio)", "dialect": "US"},
 }
 READABLE = {".mp3", ".wav", ".flac", ".ogg"}
+MAX_CLIP_S = 60
 
 
 async def _run(data: bytes, name: str, dialect: str, use_align: bool = True) -> dict:
@@ -55,6 +56,18 @@ async def _run(data: bytes, name: str, dialect: str, use_align: bool = True) -> 
         for grp in res["groups"]:
             grp["tonic"] = None
     return res
+
+
+def too_long_message(seconds: float) -> str:
+    return f"La clip dura {round(seconds)} secondi: il limite è {MAX_CLIP_S} secondi. Taglia la parte che ti interessa e ricaricala."
+
+
+def _duration(data: bytes, ext: str) -> float:
+    import parselmouth
+    with tempfile.NamedTemporaryFile(suffix=ext) as f:
+        f.write(data)
+        f.flush()
+        return parselmouth.Sound(f.name).duration
 
 
 def build_proto_prosody_router(get_admin_user, db) -> APIRouter:
@@ -111,6 +124,12 @@ def build_proto_prosody_router(get_admin_user, db) -> APIRouter:
         name = file.filename or "clip.mp3"
         if os.path.splitext(name)[1].lower() not in READABLE:
             raise HTTPException(400, "Prototipo: solo mp3, wav, flac, ogg")
+        try:
+            seconds = await asyncio.to_thread(_duration, data, os.path.splitext(name)[1].lower())
+        except Exception:  # noqa: BLE001
+            raise HTTPException(400, "Non riesco a leggere questo file audio")
+        if seconds > MAX_CLIP_S + 0.5:
+            raise HTTPException(400, too_long_message(seconds))
         jid = uuid.uuid4().hex
         await jobs.insert_one({"_id": jid, "status": "running", "name": name, "dialect": dialect,
                                "provider": os.environ.get("ALIGNER_PROVIDER"), "created_at": datetime.now(timezone.utc).isoformat()})

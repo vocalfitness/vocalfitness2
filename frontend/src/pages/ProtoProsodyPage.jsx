@@ -7,6 +7,7 @@ import { fileToWav } from '../lib/blobToWav';
 import { ProsodyChart } from '../components/proto/ProsodyChart';
 
 const API = `${BACKEND_URL}/api/proto/prosody`;
+const MAX_CLIP_S = 60;
 
 const Metric = ({ k, v }) => (
   <div className="rounded bg-slate-800 px-2 py-1 text-xs"><span className="text-slate-400">{k}: </span><span className="font-mono text-slate-100">{v}</span></div>
@@ -94,6 +95,9 @@ export default function ProtoProsodyPage() {
     setBusy(true); setErr('');
     try {
       const wav = await fileToWav(file).catch(() => { throw new Error('Questo browser non riesce a leggere il file'); });
+      const head = new DataView(await wav.slice(0, 44).arrayBuffer());
+      const seconds = (wav.size - 44) / head.getUint32(28, true);
+      if (seconds > MAX_CLIP_S + 0.5) throw new Error(`La clip dura ${Math.round(seconds)} secondi: il limite è ${MAX_CLIP_S} secondi. Taglia la parte che ti interessa e ricaricala.`);
       const fd = new FormData();
       fd.append('file', wav, `${file.name.replace(/\.[^.]+$/, '')}.wav`); fd.append('dialect', dialect);
       await axios.post(`${API}/analyze`, fd, { headers });
@@ -118,7 +122,8 @@ export default function ProtoProsodyPage() {
         <select value={dialect} onChange={(e) => setDialect(e.target.value)} className="rounded bg-slate-800 px-2 py-1 text-sm" data-testid="proto-dialect">
           <option value="RP">RP</option><option value="US">US</option>
         </select>
-        <input type="file" accept="audio/*,video/*" onChange={(e) => upload(e.target.files[0])} className="text-sm" data-testid="proto-upload-input" />
+        <input type="file" accept="audio/*,video/*" title="Massimo 60 secondi" onChange={(e) => upload(e.target.files[0])} className="text-sm" data-testid="proto-upload-input" />
+        <span className="text-xs text-slate-400" data-testid="proto-limit-hint">Massimo 60 secondi</span>
         {busy && <span className="text-sm text-amber-300" data-testid="proto-busy">Invio…</span>}
         {err && <span className="text-sm text-red-400" data-testid="proto-error">{String(err)}</span>}
       </div>
