@@ -3282,3 +3282,10 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - Letture "Ascolta e allenati": TTS_VERSION v3; rigenerazione di sistema all'avvio (regenerate_outdated) e su richiesta, senza consumare la quota 20/giorno; id lettura = hash(accent|testo).
 - Inventario clip Steve pubblicate: GET /api/admin/audio/regen/steve-inventory (preview: 35 clip, scheda ae-trap). Non rigenerate.
 - Desktop ≥1024px: griglia clip 2–3 colonne, esercizio/risultato a due colonne, max 1100px, testo ×1.5; telefono invariato.
+
+## 10/12/2026 (5) — Deploy unico approvato ("VAI") e avviato
+Backlog post-deploy (non iniziato, su richiesta utente):
+- Piano: rifare con Adam (US) le 35 clip Steve della scheda /æ/ americana (audio modello di pronuncia); clip singoli fonemi con IPA come audio modello → George (RP) / Adam (US), non Steve. Ascolto utente prima della pubblicazione.
+- Inventario clip basato sui dati salvati di ogni clip (voce, impostazioni, data), non sul nome file.
+- Poi: completamento level test con narrazione Steve (versione D).
+- Riferire righe SHADOWING_CLIENT_ERROR in produzione dopo il deploy.
