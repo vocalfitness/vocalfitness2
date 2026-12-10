@@ -200,7 +200,10 @@ export default function ShadowingSessionPage() {
       const { data } = await axios.post(`${SH_API}/attempt`, fd, { headers: authHeaders() });
       for (let i = 0; i < 90; i += 1) {
         await new Promise((r) => setTimeout(r, 1500));
-        const { data: j } = await axios.get(`${SH_API}/attempts/${data.id}`, { headers: authHeaders() });
+        const j = await axios.get(`${SH_API}/attempts/${data.id}`, { headers: authHeaders() }).then((r) => r.data).catch((pe) => {
+          if (pe.response && pe.response.status < 500) throw pe;
+          return {};
+        });
         if (j.status === 'done') {
           setRes(j.result); setStage('result');
           axios.get(`${SH_API}/attempts`, { params: { src, piece: piece.id }, headers: authHeaders() }).then((h) => setHistory(h.data)).catch(() => {});
@@ -210,8 +213,11 @@ export default function ShadowingSessionPage() {
       }
       throw new Error('Il confronto sta impiegando troppo: riprova.');
     } catch (e) {
-      if (!e.response) reportShadowingError(e, { stage: 'send', src, piece: piece?.id });
-      setErr(e.response?.data?.detail || e.message); setStage('listen');
+      const status = e.response?.status;
+      const detail = typeof e.response?.data?.detail === 'string' ? e.response.data.detail : '';
+      const busy = e.isAxiosError && (!e.response || status >= 500);
+      if (!e.response || status >= 500) reportShadowingError(e, { stage: `send${status ? `-${status}` : ''}`, src, piece: piece?.id });
+      setErr(detail || (busy ? 'Il server è occupato in questo momento: riprova tra qualche secondo.' : e.message)); setStage('listen');
     }
   };
   const rec = useCountdownRecorder(maxS, send, (e) => { reportShadowingError(e, { stage: 'recorder', src, piece: piece?.id }); setErr('La registrazione si è interrotta: riprova.'); setStage('listen'); });

@@ -16,6 +16,7 @@ from asr import whisper
 from utils.prosody_align import AlignerError, align, align_phones, phones_for
 from utils import prosody_compare as pc
 from utils.prosody_proto import analyze, is_cut
+from utils.cpu_pool import run_cpu
 
 DIR = Path(__file__).resolve().parent.parent / "data" / "proto_prosody"
 SAMPLES = {
@@ -59,7 +60,7 @@ async def _run(data: bytes, name: str, dialect: str, use_align: bool = True) -> 
     with tempfile.NamedTemporaryFile(suffix=ext) as f:
         f.write(data)
         f.flush()
-        res = await asyncio.to_thread(analyze, f.name, words, g(r, "text") or "", dialect, al["words"] if al else None, _cfg())
+        res = await run_cpu(analyze, f.name, words, g(r, "text") or "", dialect, al["words"] if al else None, _cfg())
     res["metrics"].update(whisper_ms=whisper_ms, align_ms=align_ms if use_align else None, aligner=al["meta"] if al else None)
     res["degraded"] = bool(use_align and not al)
     if res["degraded"]:
@@ -115,7 +116,7 @@ async def _compare(sid: str, seg: dict, data: bytes) -> dict:
 
 
 async def compare_attempt(full: dict, wav_path: str, dialect: str, seg: dict, data: bytes) -> dict:
-    model, prons = await asyncio.to_thread(model_segment, full, wav_path, dialect, seg)
+    model, prons = await run_cpu(model_segment, full, wav_path, dialect, seg)
     def opener():
         buf = io.BytesIO(data)
         buf.name = "student.wav"
@@ -135,7 +136,7 @@ async def compare_attempt(full: dict, wav_path: str, dialect: str, seg: dict, da
     with tempfile.NamedTemporaryFile(suffix=".wav") as f:
         f.write(data)
         f.flush()
-        student = await asyncio.to_thread(analyze, f.name, words, model["text"], model["dialect"], al["words"], _cfg())
+        student = await run_cpu(analyze, f.name, words, model["text"], model["dialect"], al["words"], _cfg())
     student["metrics"].update(align_ms=align_ms, aligner=al["meta"])
     return {**base, "model": model, "student": student, "comparison": pc.compare(model, student)}
 
@@ -151,7 +152,7 @@ async def _rebuild(sid: str) -> dict:
         al = await align_phones(wav.read_bytes(), phones_for([w["word"] for w in words], dialect), strict=True)
         al_f.write_text(json.dumps(al, ensure_ascii=False), encoding="utf-8")
     al = json.loads(al_f.read_text(encoding="utf-8"))
-    res = await asyncio.to_thread(analyze, str(wav), words, base["text"], dialect, al["words"], _cfg())
+    res = await run_cpu(analyze, str(wav), words, base["text"], dialect, al["words"], _cfg())
     res["metrics"].update(whisper_ms=base["metrics"]["whisper_ms"], aligner=al["meta"])
     (DIR / f"{sid}.aligned.json").write_text(json.dumps(res, ensure_ascii=False), encoding="utf-8")
     return res
@@ -232,7 +233,7 @@ def build_proto_prosody_router(get_admin_user, db) -> APIRouter:
         if os.path.splitext(name)[1].lower() not in READABLE:
             raise HTTPException(400, "Prototipo: solo mp3, wav, flac, ogg")
         try:
-            seconds = await asyncio.to_thread(_duration, data, os.path.splitext(name)[1].lower())
+            seconds = await run_cpu(_duration, data, os.path.splitext(name)[1].lower())
         except Exception:  # noqa: BLE001
             raise HTTPException(400, "Non riesco a leggere questo file audio")
         if seconds > MAX_CLIP_S + 0.5:
@@ -262,7 +263,7 @@ def build_proto_prosody_router(get_admin_user, db) -> APIRouter:
         if not data or len(data) > 10 * 1024 * 1024:
             raise HTTPException(400, "Audio vuoto o oltre 10 MB")
         try:
-            seconds = await asyncio.to_thread(_duration, data, ".wav")
+            seconds = await run_cpu(_duration, data, ".wav")
         except Exception:  # noqa: BLE001
             raise HTTPException(400, "Non riesco a leggere questa registrazione")
         limit = seg["dur"] + 3

@@ -16,6 +16,7 @@ from routers.proto_prosody import DIR, MAX_CLIP_S, READABLE, SAMPLES, _duration,
 from storage_helper import get_object, put_object
 from utils import prosody_compare as pc
 from utils.access import can
+from utils.cpu_pool import run_cpu
 from utils.prosody_rules import predict
 from utils.studio_model import voice_for
 
@@ -245,7 +246,7 @@ def build_shadowing_router(db, get_current_user) -> APIRouter:
         if ext not in READABLE or not data or len(data) > 10 * 1024 * 1024:
             raise HTTPException(400, "Carica un file audio (mp3, wav, ogg) fino a 10 MB")
         try:
-            seconds = await asyncio.to_thread(_duration, data, ext)
+            seconds = await run_cpu(_duration, data, ext)
         except Exception:  # noqa: BLE001
             raise HTTPException(400, "Non riesco a leggere questo file audio")
         if seconds > MAX_CLIP_S + 0.5:
@@ -313,7 +314,7 @@ def build_shadowing_router(db, get_current_user) -> APIRouter:
             raise HTTPException(404, "Pezzo non trovato")
         data = await file.read()
         try:
-            seconds = await asyncio.to_thread(_duration, data, ".wav")
+            seconds = await run_cpu(_duration, data, ".wav")
         except Exception:  # noqa: BLE001
             raise HTTPException(400, "Non riesco a leggere la registrazione: riprova")
         if seconds > p["dur"] + 3.5:
@@ -324,7 +325,7 @@ def build_shadowing_router(db, get_current_user) -> APIRouter:
 
         async def work():
             try:
-                snr = await asyncio.to_thread(snr_db, data)
+                snr = await run_cpu(snr_db, data)
                 if snr < MIN_SNR_DB:
                     await attempts.update_one({"_id": jid}, {"$set": {"status": "done", "snr_db": snr,
                                                                       "result": {"gate": {"ok": False, "noisy": True, "message": NOISY_MSG, "missing": [], "wrong": []}}}})
