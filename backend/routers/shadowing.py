@@ -21,7 +21,7 @@ from utils.prosody_align import align_phones, fill_missing
 from utils.prosody_proto import analyze
 from utils.prosody_rules import predict
 from utils.spoken_text import tokens as spoken_tokens
-from utils.studio_model import RP_VOICE_GEORGE, US_VOICE_STEVE
+from utils.studio_model import RP_VOICE_GEORGE, US_VOICE_STEVE, voice_profile
 
 CATALOG = {
     "rp_golding": {"name": "Ruth Golding", "desc": "legge Conan Doyle · racconto", "level": "facile"},
@@ -35,9 +35,8 @@ TTS_MAX = 300
 MIN_PIECE_S = 1.0
 TTS_PER_DAY = 20
 MIN_SNR_DB = 24.0
-TTS_MODEL = "eleven_multilingual_v2"
-TTS_SETTINGS = {"stability": 0.45, "similarity_boost": 0.85, "style": 0.0, "use_speaker_boost": True}
-TTS_VERSION = "v2"
+GEORGE_TTS = {"model_id": "eleven_multilingual_v2", "stability": 0.45, "similarity_boost": 0.85, "style": 0.0, "use_speaker_boost": True}
+TTS_VERSION = "v3"
 NOISY_MSG = "C'è rumore di fondo: spostati in un posto più silenzioso e riprova."
 JOB_TIMEOUT_S = 150
 GENERIC_FAIL = "Qualcosa non ha funzionato. Riprova."
@@ -236,13 +235,18 @@ def student_view(r: dict, piece: dict) -> dict:
                            "student": [[w["raw_start"], w["raw_end"]] for w in r["student"]["words"]]}}
 
 
-def tts_audio(text: str, accent: str, settings: dict = None) -> bytes:
+def _stale(d: dict) -> bool:
+    return d.get("status") == "running" and (d.get("started_at") or d.get("created_at") or "") < datetime.fromtimestamp(time.time() - 300, timezone.utc).isoformat()
+
+
+def tts_audio(text: str, accent: str) -> bytes:
     from routers.elevenlabs import _get_elevenlabs_client
     from elevenlabs import VoiceSettings
-    client = _get_elevenlabs_client()
-    return b"".join(client.text_to_speech.convert(
-        text=text, voice_id=US_VOICE_STEVE if accent == "US" else RP_VOICE_GEORGE, model_id=TTS_MODEL,
-        voice_settings=VoiceSettings(**(settings or TTS_SETTINGS)), output_format="mp3_44100_128"))
+    vid = US_VOICE_STEVE if accent == "US" else RP_VOICE_GEORGE
+    cfg = dict(voice_profile(vid) or GEORGE_TTS)
+    model_id = cfg.pop("model_id")
+    return b"".join(_get_elevenlabs_client().text_to_speech.convert(
+        text=text, voice_id=vid, model_id=model_id, voice_settings=VoiceSettings(**cfg), output_format="mp3_44100_128"))
 
 
 def snr_db(data: bytes) -> float:
@@ -359,34 +363,65 @@ def build_shadowing_router(db, get_current_user) -> APIRouter:
         spawn(build_source(sid, data, ext, _accent(accent)))
         return {"id": sid, "status": "running"}
 
+    async def generate(sid: str, text: str, accent: str):
+        try:
+            cached = os.path.join(CACHE, f"{sid}.mp3")
+            if os.path.exists(cached):
+                os.remove(cached)
+            tk = spoken_tokens(text, accent == "RP")
+            await sources.update_one({"_id": sid}, {"$set": {"display": tk["display"], "tts_text": tk["tts"]}})
+            data = await asyncio.wait_for(asyncio.to_thread(tts_audio, tk["tts"], accent), 60)
+        except Exception as e:  # noqa: BLE001
+            log.exception("shadowing tts %s failed", sid)
+            await sources.update_one({"_id": sid}, {"$set": {"status": "failed", "error": GENERIC_FAIL, "detail": repr(e)[:500]}})
+            return
+        await build_tts_source(sid, data, accent, tk)
+
+    async def regenerate(d: dict):
+        await sources.update_one({"_id": d["_id"]}, {"$set": {"status": "running", "version": TTS_VERSION, "error": None,
+                                                              "started_at": datetime.now(timezone.utc).isoformat()}})
+        await generate(d["_id"], d["text"], d["dialect"])
+
+    async def regenerate_outdated():
+        """System job: re-reads every saved reading with the current voice settings (never counts toward the daily limit)."""
+        await asyncio.sleep(30)
+        done = 0
+        async for d in sources.find({"kind": "tts", "$or": [{"version": {"$ne": TTS_VERSION}}, {"status": "running"}]},
+                                     {"text": 1, "dialect": 1, "status": 1, "version": 1, "started_at": 1, "created_at": 1}):
+            try:
+                await regenerate(d)
+                done += 1
+            except Exception:  # noqa: BLE001
+                log.exception("shadowing regen %s failed", d["_id"])
+        if done:
+            log.info("shadowing: %d saved readings regenerated with voice settings %s", done, TTS_VERSION)
+
+    @router.on_event("startup")
+    async def _regen_on_start():
+        spawn(regenerate_outdated())
+
     @router.post("/tts")
     async def tts(body: dict = Body(...), user: dict = Depends(student)):
         text, accent = (body.get("text") or "").strip(), _accent(body.get("accent"))
         if not text or len(text) > TTS_MAX:
             raise HTTPException(400, f"Testo vuoto o oltre {TTS_MAX} caratteri")
-        sid = "t_" + hashlib.sha256(f"{TTS_VERSION}|{accent}|{text}".encode()).hexdigest()[:20]
-        d = await sources.find_one({"_id": sid}, {"status": 1})
+        sid = "t_" + hashlib.sha256(f"{accent}|{text}".encode()).hexdigest()[:20]
+        d = await sources.find_one({"_id": sid}, {"status": 1, "version": 1, "text": 1, "dialect": 1, "started_at": 1, "created_at": 1})
+        if d and (_stale(d) or (d.get("version") != TTS_VERSION and d["status"] != "running")):
+            spawn(regenerate(d))
+            return {"id": sid, "status": "running"}
         if d and d["status"] != "failed":
             return {"id": sid, "status": d["status"]}
         day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-        if await sources.count_documents({"kind": "tts", "created_by": user["username"], "created_at": {"$gte": day}}) >= TTS_PER_DAY:
+        if not d and await sources.count_documents({"kind": "tts", "created_by": user["username"], "created_at": {"$gte": day}}) >= TTS_PER_DAY:
             raise HTTPException(429, f"Hai già creato {TTS_PER_DAY} letture nuove oggi: domani potrai crearne altre. "
                                      "Le letture che hai già fatto restano sempre disponibili.")
-        await sources.update_one({"_id": sid}, {"$set": {"kind": "tts", "owner": None, "dialect": accent, "ext": ".mp3", "text": text,
-                                                         "name": "Voce di George (britannico)" if accent == "RP" else "Voce di Steve (americano)", "created_by": user["username"],
-                                                         "status": "running", "created_at": datetime.now(timezone.utc).isoformat()}}, upsert=True)
-
-        async def gen():
-            try:
-                tk = spoken_tokens(text, accent == "RP")
-                await sources.update_one({"_id": sid}, {"$set": {"display": tk["display"], "tts_text": tk["tts"]}})
-                data = await asyncio.wait_for(asyncio.to_thread(tts_audio, tk["tts"], accent), 60)
-            except Exception as e:  # noqa: BLE001
-                log.exception("shadowing tts %s failed", sid)
-                await sources.update_one({"_id": sid}, {"$set": {"status": "failed", "error": GENERIC_FAIL, "detail": repr(e)[:500]}})
-                return
-            await build_tts_source(sid, data, accent, tk)
-        spawn(gen())
+        now = datetime.now(timezone.utc).isoformat()
+        await sources.update_one({"_id": sid}, {"$set": {"kind": "tts", "owner": None, "dialect": accent, "ext": ".mp3", "text": text, "version": TTS_VERSION,
+                                                         "name": "Voce di George (britannico)" if accent == "RP" else "Voce di Steve (americano)",
+                                                         "status": "running", "started_at": now},
+                                                "$setOnInsert": {"created_by": user["username"], "created_at": now}}, upsert=True)
+        spawn(generate(sid, text, accent))
         return {"id": sid, "status": "running"}
 
     @router.get("/sources/{src}")
@@ -394,7 +429,7 @@ def build_shadowing_router(db, get_current_user) -> APIRouter:
         d = await sources.find_one({"_id": src}, {"analysis": 0})
         if not d or (d["kind"] == "upload" and d["owner"] != user["username"]):
             raise HTTPException(404, "Audio non trovato")
-        if d["status"] == "running" and d["created_at"] < datetime.fromtimestamp(time.time() - 300, timezone.utc).isoformat():
+        if _stale(d):
             d["status"], d["error"] = "failed", GENERIC_FAIL
         return {"id": src, "status": d["status"], "error": d.get("error")}
 
@@ -460,7 +495,7 @@ def build_shadowing_router(db, get_current_user) -> APIRouter:
         d = await attempts.find_one({"_id": jid, "owner": user["username"]})
         if not d:
             raise HTTPException(404, "Tentativo non trovato")
-        if d["status"] == "running" and d["created_at"] < datetime.fromtimestamp(time.time() - 300, timezone.utc).isoformat():
+        if d["status"] == "running" and d.get("started_at", d["created_at"]) < datetime.fromtimestamp(time.time() - 300, timezone.utc).isoformat():
             d["status"], d["error"] = "failed", GENERIC_FAIL
         return {"id": d.pop("_id"), **{k: d.get(k) for k in ("status", "result", "error", "piece", "src")}}
 

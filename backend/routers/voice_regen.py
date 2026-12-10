@@ -167,4 +167,24 @@ def build_voice_regen_router(db, get_admin_user, emergent_put) -> APIRouter:
             n += 1
         return {"restored": n}
 
+    @router.get("/steve-inventory")
+    async def steve_inventory(_: dict = Depends(get_admin_user)):
+        """Read-only: published clips whose file name carries the Steve Dapper US voice id."""
+        import re
+        from bson import json_util
+        tag = re.compile(r"[\w/.-]*" + sm.US_VOICE_STEVE[:8] + r"[\w.-]*")
+        out, total = {}, 0
+        for name in await db.list_collection_names():
+            if name.startswith(("voice_regen", "shadow_")):
+                continue
+            per = {}
+            async for d in db[name].find({}):
+                urls = set(tag.findall(json_util.dumps(d)))
+                if urls:
+                    per[str(d.get("id") or d.get("_id"))] = len(urls)
+            if per:
+                out[name] = {"docs": len(per), "clips": sum(per.values()), "by_doc": per}
+                total += sum(per.values())
+        return {"voice_id": sm.US_VOICE_STEVE, "total_clips": total, "collections": out}
+
     return router

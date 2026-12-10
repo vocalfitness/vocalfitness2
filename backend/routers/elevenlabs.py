@@ -111,12 +111,16 @@ def synthesize_and_store(
     if not client:
         raise RuntimeError("ElevenLabs non configurato (ELEVENLABS_API_KEY mancante)")
 
-    from utils.studio_model import voice_for, retired_voice_replacement
+    from utils.studio_model import voice_for, retired_voice_replacement, voice_profile
     vid = (voice_id or "").strip()
     # Retired voices (old IT clone → Steve Dapper US, Daniel → George); empty → Steve Dapper US.
     vid = (retired_voice_replacement(vid) or vid) if vid else voice_for("AmE")
     if not vid:
         raise RuntimeError("voice_id mancante")
+    profile = voice_profile(vid)
+    if profile:
+        model_id, stability, similarity_boost = profile["model_id"], profile["stability"], profile["similarity_boost"]
+        style, use_speaker_boost = profile["style"], profile["use_speaker_boost"]
 
     # SSML IPA wrapping + auto-switch to SSML-compatible English model.
     # We first strip any surrounding /…/ notation the caller may have
@@ -198,7 +202,7 @@ def synthesize_and_store(
     #
     # Explicit safety net: only Eleven V3 does NOT support SSML phoneme
     # tags — in that specific case we fall back to multilingual_v2.
-    if ssml_used and (model_id or "").startswith("eleven_v3"):
+    if ssml_used and (model_id or "").startswith(("eleven_v3", "eleven_v4")):
         model_id = "eleven_multilingual_v2"
 
     from elevenlabs import VoiceSettings

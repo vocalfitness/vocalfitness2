@@ -19,8 +19,15 @@ IMAGE_SLOTS = [
 MIN_WORDS = 20
 RP_VOICE_GEORGE = "JBFqnCBsd6RMkjVDRZzb"  # library-wide RP voice (George, British) — locked by the owner
 US_VOICE_STEVE = "6GbJjwgRO844U2uhpyKK"  # Steve Dapper (US): Shadowing Lab "Ascolta e allenati", locked by the owner
+# Official generation settings for Steve Dapper US (owner's choice "D", 10/12/2026): every Steve clip uses exactly these.
+STEVE_TTS = {"model_id": "eleven_v4", "stability": 0.40, "similarity_boost": 0.75, "style": 0.25, "use_speaker_boost": True}
 RP_VOICE_DANIEL_RETIRED = "onwK4e9ZLuTAKqWW03F9"  # retired RP voice → always replaced by George
 LEVEL_TEST_US_VOICE = "wBXNqKUATyqu0RtYt25i"  # Adam - Radio Announcer: US voice for the level test ONLY
+
+
+def voice_profile(voice_id: str):
+    """Locked model + settings for a voice, or None when the caller's settings apply."""
+    return STEVE_TTS if voice_id == US_VOICE_STEVE else None
 
 
 def level_test_voice(dialect: str) -> str:

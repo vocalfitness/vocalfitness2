@@ -24,7 +24,7 @@ export const Melody = ({ model = [], student, accentX, color = '#22d3ee', testid
   const f = scale(curves, w, h);
   const dot = accentX != null && model.length ? f([accentX, yAt(model, accentX)]) : null;
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="h-24 w-full" data-testid={testid} aria-hidden>
+    <svg viewBox={`0 0 ${w} ${h}`} className="h-24 w-full lg:h-44" data-testid={testid} aria-hidden>
       {model.length > 1 && <path d={path(model, f)} fill="none" stroke={student ? '#94a3b8' : color} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />}
       {student?.length > 1 && <path d={path(student, f)} fill="none" stroke="#fb923c" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />}
       {dot && <circle cx={dot[0]} cy={dot[1]} r="8" fill={student ? '#f8fafc' : '#fb923c'} />}
@@ -34,7 +34,7 @@ export const Melody = ({ model = [], student, accentX, color = '#22d3ee', testid
 
 export const fitSize = (words) => {
   const n = words.join(' ').length;
-  return n <= 22 ? 28 : n <= 36 ? 25 : n <= 55 ? 22 : n <= 80 ? 20 : 18;
+  return `calc(${n <= 22 ? 28 : n <= 36 ? 25 : n <= 55 ? 22 : n <= 80 ? 20 : 18}px * var(--sh-scale, 1))`;
 };
 
 export const Words = ({ words, accent, className = '' }) => (
