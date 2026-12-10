@@ -3302,3 +3302,10 @@ Backlog post-deploy (non iniziato, su richiesta utente):
 - Link scaduto → «Chiedi un nuovo link» → /password-dimenticata (anche dal login «Password dimenticata?»).
 - Test: backend/tests/check_setup_link.py (link 7.0 giorni, password impostata, link riusato 400, login 200).
 - Dati di prova solo nel DB preview; produzione: nessuna classe, capienza default 100 (nessuna group_class_settings).
+
+## 2026-12-10 — Speak Right 101 classes + no-plaintext-password emails (DEPLOYED after user "VAI")
+- Group classes (capacity 100 via lms_config key group_class_settings, default 100), survey, calendar, reminders, «La mia classe».
+- All system emails: no plaintext passwords; new accounts get 7-day single-use «Imposta la tua password» link; existing accounts keep their password.
+- PayPal subscription activation (monthly/annual) verified in preview: tests/check_paywall_activation.py → ALL PASS.
+- Post-deploy: read-only prod DB check requested to deployer (group_classes/group_enrollments = 0, no admissions+sr101 users/leads, no group_class_settings → 100).
+- Backlog: regenerate 35 American /æ/ clips with Adam; George/Adam for IPA model clips; metadata-based clip inventory; Level Test narration Steve preset D.
