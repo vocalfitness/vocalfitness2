@@ -47,6 +47,7 @@ export const Tool = () => {
   const [data, setData] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [pane, setPane] = useState(null);
   useEffect(() => { axios.get(`${API}/limits`, { headers: authHeaders() }).then((r) => setLimits(r.data)).catch(() => {}); }, []);
 
   const run = async (source = text) => {
@@ -86,8 +87,8 @@ export const Tool = () => {
         {error && <p className="mt-4 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700" data-testid="tr-error">{error}</p>}
       </div>
       {data?.truncated && !data.premium && <Upsell limits={limits} />}
-      {data && <Result key={`${data.dialect}-${data.premium}`} data={data} />}
-      {data && !data.premium && <CsUpsell />}
+      {data && <Result key={`${data.dialect}-${data.premium}`} data={data} onPane={setPane} />}
+      {data && !data.premium && pane !== 'prosody' && <CsUpsell />}
     </div>
   );
 };

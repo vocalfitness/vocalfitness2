@@ -12,12 +12,15 @@ import numpy as np
 from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 
-from routers.proto_prosody import DIR, MAX_CLIP_S, READABLE, SAMPLES, _duration, _model, _run, compare_attempt, too_long_message
+from routers.proto_prosody import DIR, MAX_CLIP_S, READABLE, SAMPLES, _cfg, _duration, _model, _run, compare_attempt, too_long_message
 from storage_helper import get_object, put_object
 from utils import prosody_compare as pc
 from utils.access import can
 from utils.cpu_pool import run_cpu
+from utils.prosody_align import align_phones, fill_missing
+from utils.prosody_proto import analyze
 from utils.prosody_rules import predict
+from utils.spoken_text import tokens as spoken_tokens
 from utils.studio_model import RP_VOICE_GEORGE, US_VOICE_STEVE
 
 CATALOG = {
@@ -32,6 +35,9 @@ TTS_MAX = 300
 MIN_PIECE_S = 1.0
 TTS_PER_DAY = 20
 MIN_SNR_DB = 24.0
+TTS_MODEL = "eleven_multilingual_v2"
+TTS_SETTINGS = {"stability": 0.45, "similarity_boost": 0.85, "style": 0.0, "use_speaker_boost": True}
+TTS_VERSION = "v2"
 NOISY_MSG = "C'è rumore di fondo: spostati in un posto più silenzioso e riprova."
 JOB_TIMEOUT_S = 150
 GENERIC_FAIL = "Qualcosa non ha funzionato. Riprova."
@@ -69,14 +75,24 @@ def _curve(a: dict, t0: float, t1: float, n: int = 24) -> list:
     return [[round(float((tm[i] - t0) / max(0.01, t1 - t0)), 3), round(float(smooth[i]), 1)] for i in idx]
 
 
+def _wp(w: dict) -> str:
+    return w["word"] + (" " + w["punct"] if w["punct"] in ("–", "—") else w["punct"])
+
+
 def _piece(full: dict, a: int, b: int) -> dict:
-    ws = full["words"][a:b + 1]
-    seg = {"id": f"p{a}-{b}", "first": a, "last": b, "start": ws[0]["raw_start"], "end": ws[-1]["raw_end"],
-           "dur": round(ws[-1]["raw_end"] - ws[0]["raw_start"], 2), "text": " ".join(w["word"] + w["punct"] for w in ws)}
+    allw = full["words"]
+    ws = allw[a:b + 1]
+    start, end = ws[0]["raw_start"], ws[-1]["raw_end"]
+    prev_end = allw[a - 1]["raw_end"] if a else 0.0
+    next_start = allw[b + 1]["raw_start"] if b + 1 < len(allw) else full["duration"]
+    seg = {"id": f"p{a}-{b}", "first": a, "last": b, "start": start, "end": end,
+           "play_start": round(max(prev_end + (start - prev_end) / 2, start - 0.1, 0.0), 3),
+           "play_end": round(min(end + (next_start - end) / 2, end + 0.12), 3),
+           "dur": round(end - start, 2), "text": " ".join(_wp(w) for w in ws)}
     acc, _ = pc.nucleus(full, list(range(a, b + 1)))
     aw = full["words"][acc]
     mid = (aw["raw_start"] + aw["raw_end"]) / 2
-    return {**seg, "words": [w["word"] + w["punct"] for w in ws], "accent": acc - a,
+    return {**seg, "words": [_wp(w) for w in ws], "accent": acc - a,
             "accent_x": round((mid - seg["start"]) / max(0.01, seg["dur"]), 3), "melody": _curve(full, seg["start"], seg["end"]),
             "ipa": " ".join(t["ipa"] or "…" for t in pc.transcribe(" ".join(w["word"] for w in ws), full["dialect"], weak=True) if "ipa" in t)}
 
@@ -88,6 +104,14 @@ STARTERS = {"and", "but", "or", "so", "because", "that", "which", "who", "when",
 NO_END = {"a", "an", "the", "of", "to", "in", "on", "for", "by", "with", "and", "or", "but", "its", "his", "her", "their", "my", "your",
           "our", "this", "that", "these", "those", "is", "are", "was", "were", "has", "have", "very", "far", "some", "any", "no", "from",
           "at", "as", "more", "most", "so", "not", "be", "been", "will", "would", "can", "could"}
+
+NUMBER_WORDS = {"zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen",
+                "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty", "thirty", "forty", "fifty", "sixty",
+                "seventy", "eighty", "ninety", "hundred", "thousand", "million", "billion", "trillion", "point", "oh"}
+
+
+def _numberish(w: str) -> bool:
+    return all(x in NUMBER_WORDS for x in w.split("-") if x)
 
 
 def _split_long(words: list, g: list) -> list:
@@ -105,7 +129,9 @@ def _split_long(words: list, g: list) -> list:
         score = 10 * max(0.0, nxt["raw_start"] - prev["raw_end"])
         score += 2.0 if prev["punct"] in (",", ";", ":", "–", "—") else 0.0
         score += 1.0 if nw in STARTERS else 0.4 if nw == "of" else 0.0
-        score -= 1.5 if pw in NO_END else 0.0
+        score -= 1.5 if pw in NO_END or _numberish(pw) else 0.0
+        if _numberish(pw) and (_numberish(nw) or nw in ("and", "percent", "dollars", "euros", "pounds", "cents")):
+            continue
         score -= 1.0 if prev["word"][:1].isupper() and nxt["word"][:1].isupper() else 0.0
         score -= abs(span(left) - span(right)) / span(g)
         if best is None or score > best:
@@ -210,6 +236,15 @@ def student_view(r: dict, piece: dict) -> dict:
                            "student": [[w["raw_start"], w["raw_end"]] for w in r["student"]["words"]]}}
 
 
+def tts_audio(text: str, accent: str, settings: dict = None) -> bytes:
+    from routers.elevenlabs import _get_elevenlabs_client
+    from elevenlabs import VoiceSettings
+    client = _get_elevenlabs_client()
+    return b"".join(client.text_to_speech.convert(
+        text=text, voice_id=US_VOICE_STEVE if accent == "US" else RP_VOICE_GEORGE, model_id=TTS_MODEL,
+        voice_settings=VoiceSettings(**(settings or TTS_SETTINGS)), output_format="mp3_44100_128"))
+
+
 def snr_db(data: bytes) -> float:
     import parselmouth
     with tempfile.NamedTemporaryFile(suffix=".wav") as f:
@@ -267,6 +302,24 @@ def build_shadowing_router(db, get_current_user) -> APIRouter:
             log.exception("shadowing source %s failed", sid)
             await sources.update_one({"_id": sid}, {"$set": {"status": "failed", "error": friendly(e), "detail": repr(e)[:500]}})
 
+    async def build_tts_source(sid: str, data: bytes, dialect: str, tk: dict):
+        try:
+            key = f"shadowing/{sid}.mp3"
+            if not await asyncio.to_thread(put_object, key, data, "audio/mpeg"):
+                raise RuntimeError("audio upload failed")
+            al = await asyncio.wait_for(align_phones(data, tk["prons"], strict=True), JOB_TIMEOUT_S)
+            fill_missing(al["words"])
+            words = [{"word": w, "start": a["start"], "end": a["end"]} for w, a in zip(tk["words"], al["words"])]
+            with tempfile.NamedTemporaryFile(suffix=".mp3") as f:
+                f.write(data)
+                f.flush()
+                res = await run_cpu(analyze, f.name, words, tk["display"], dialect, al["words"], _cfg())
+            res["metrics"].update(aligner=al["meta"], source="known_text")
+            await sources.update_one({"_id": sid}, {"$set": {"status": "ready", "analysis": res, "audio_key": key}})
+        except Exception as e:  # noqa: BLE001
+            log.exception("shadowing tts source %s failed", sid)
+            await sources.update_one({"_id": sid}, {"$set": {"status": "failed", "error": friendly(e), "detail": repr(e)[:500]}})
+
     @router.get("/clips")
     async def clips(accent: str = "RP", _: dict = Depends(student)):
         out = []
@@ -311,7 +364,7 @@ def build_shadowing_router(db, get_current_user) -> APIRouter:
         text, accent = (body.get("text") or "").strip(), _accent(body.get("accent"))
         if not text or len(text) > TTS_MAX:
             raise HTTPException(400, f"Testo vuoto o oltre {TTS_MAX} caratteri")
-        sid = "t_" + hashlib.sha256(f"{accent}|{text}".encode()).hexdigest()[:20]
+        sid = "t_" + hashlib.sha256(f"{TTS_VERSION}|{accent}|{text}".encode()).hexdigest()[:20]
         d = await sources.find_one({"_id": sid}, {"status": 1})
         if d and d["status"] != "failed":
             return {"id": sid, "status": d["status"]}
@@ -324,18 +377,15 @@ def build_shadowing_router(db, get_current_user) -> APIRouter:
                                                          "status": "running", "created_at": datetime.now(timezone.utc).isoformat()}}, upsert=True)
 
         async def gen():
-            from routers.elevenlabs import _get_elevenlabs_client
-            from elevenlabs import VoiceSettings
             try:
-                client = _get_elevenlabs_client()
-                data = b"".join(await asyncio.to_thread(lambda: list(client.text_to_speech.convert(
-                    text=text, voice_id=US_VOICE_STEVE if accent == "US" else RP_VOICE_GEORGE, model_id="eleven_multilingual_v2",
-                    voice_settings=VoiceSettings(stability=0.45, similarity_boost=0.85, style=0.0, use_speaker_boost=True), output_format="mp3_44100_128"))))
+                tk = spoken_tokens(text, accent == "RP")
+                await sources.update_one({"_id": sid}, {"$set": {"display": tk["display"], "tts_text": tk["tts"]}})
+                data = await asyncio.wait_for(asyncio.to_thread(tts_audio, tk["tts"], accent), 60)
             except Exception as e:  # noqa: BLE001
                 log.exception("shadowing tts %s failed", sid)
                 await sources.update_one({"_id": sid}, {"$set": {"status": "failed", "error": GENERIC_FAIL, "detail": repr(e)[:500]}})
                 return
-            await build_source(sid, data, ".mp3", accent)
+            await build_tts_source(sid, data, accent, tk)
         spawn(gen())
         return {"id": sid, "status": "running"}
 

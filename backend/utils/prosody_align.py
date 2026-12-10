@@ -102,3 +102,17 @@ async def align_phones(wav: bytes, prons: list, strict: bool = False) -> dict | 
             raise AlignerError(f"L'allineatore non ha risposto entro {MODAL_TIMEOUT_S} secondi: riprova tra poco."
                                if isinstance(e, asyncio.TimeoutError) else "Allineatore non disponibile: riprova tra poco.") from e
         return None
+
+
+def fill_missing(words: list) -> list:
+    """Gives a time span to words the aligner could not place (no phones), between their neighbours."""
+    known = [i for i, w in enumerate(words) if "start" in w]
+    if not known:
+        raise AlignerError("Allineatore non disponibile: riprova tra poco.")
+    for i, w in enumerate(words):
+        if "start" in w:
+            continue
+        prev = next((words[k]["end"] for k in range(i - 1, -1, -1) if "start" in words[k]), words[known[0]]["start"])
+        nxt = next((words[k]["start"] for k in range(i + 1, len(words)) if "start" in words[k]), max(prev, words[known[-1]]["end"]))
+        w["start"], w["end"] = prev, max(prev, nxt)
+    return words

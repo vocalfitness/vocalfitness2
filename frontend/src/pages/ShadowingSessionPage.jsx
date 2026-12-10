@@ -12,26 +12,28 @@ import { SH_BG, TopBar, BigButton, Melody, Words, Bold, fitSize } from '../compo
 import { FAIL, SLOW, studentMessage, withRetry } from '../components/shadowing/net';
 import { SH_API } from './ShadowingHomePage';
 import { ShadowingErrorBoundary, reportShadowingError } from '../components/shadowing/ErrorBoundary';
+import { useWordCompare } from '../components/shadowing/useWordCompare';
 
 const clean = (w) => w.replace(/[^\w'-]/g, '');
 
 // Plays only [from, to] of the clip; re-seeks if the browser ignored the seek and stops by timer too (iOS Safari).
-const playSpan = (a, from, to, rate = 1) => new Promise((done) => {
+const playSpan = (a, from, to, rate = 1, pad = true) => new Promise((done) => {
   clearTimeout(a._stopTimer);
   a.pause();
   a.ontimeupdate = null;
   a.playbackRate = rate; a.defaultPlaybackRate = rate;
   a.preservesPitch = true; a.webkitPreservesPitch = true;
-  const start = Math.max(0, from - 0.04);
+  const start = Math.max(0, pad ? from - 0.04 : from);
+  const stopAt = pad ? to + 0.06 : to;
   let finished = false;
   const finish = () => { if (finished) return; finished = true; a.pause(); a.ontimeupdate = null; clearTimeout(a._stopTimer); done(); };
   a.ontimeupdate = () => {
     if (a.currentTime < start - 0.25 || a.currentTime > to + 1) { a.currentTime = start; return; }
-    if (a.currentTime >= to + 0.06) finish();
+    if (a.currentTime >= stopAt) finish();
   };
   const go = () => {
     a.currentTime = start;
-    a.play().then(() => { a.playbackRate = rate; a._stopTimer = setTimeout(finish, ((to - start) / rate + 0.6) * 1000); }).catch(finish);
+    a.play().then(() => { a.playbackRate = rate; a._stopTimer = setTimeout(finish, ((stopAt - start) / rate + 0.5) * 1000); }).catch(finish);
   };
   if (a.readyState >= 1) go(); else a.addEventListener('loadedmetadata', go, { once: true });
 });
@@ -58,6 +60,13 @@ const CARDS = [['pause', 'Pause'], ['accent', 'Accento'], ['melody', 'Melodia'],
 
 const Progress = ({ n, i }) => (
   <div className="flex gap-2" data-testid="sh-progress">{Array.from({ length: n }, (_, k) => <span key={k} className={`h-2 flex-1 rounded-full ${k < i ? 'bg-cyan-400' : k === i ? 'bg-orange-400' : 'bg-[#26304f]'}`} />)}</div>
+);
+
+export const NavRow = ({ onPrev, onSkip, canPrev }) => (
+  <div className="mt-6 grid grid-cols-2 gap-3" data-testid="sh-nav">
+    <button type="button" onClick={onPrev} disabled={!canPrev} className="min-h-[48px] rounded-2xl border border-[#2c3a5e] px-3 text-base font-bold text-slate-300 disabled:opacity-30" data-testid="sh-prev">← Pezzo precedente</button>
+    <button type="button" onClick={onSkip} className="min-h-[48px] rounded-2xl border border-[#2c3a5e] px-3 text-base font-bold text-slate-300" data-testid="sh-skip">Salta questo pezzo →</button>
+  </div>
 );
 
 const Listen = ({ piece, last, heard, onPlay, onRec }) => {
@@ -112,7 +121,11 @@ const Recording = ({ piece, rec, maxS }) => (
   </div>
 );
 
-const Result = ({ piece, res, onModel, onMine, onRetry, onNext, lastPiece, onWord, history }) => {
+const Pill = ({ on, children, testid }) => (
+  <span className={`rounded-full px-3 py-1 text-base font-extrabold transition-colors duration-150 ${on ? 'bg-cyan-400 text-slate-950' : 'bg-[#1e2a4a] text-slate-400'}`} data-testid={testid}>{children}</span>
+);
+
+const Result = ({ piece, res, onModel, onMine, onRetry, onNext, lastPiece, onWord, wordPhase, history }) => {
   if (!res.gate.ok) {
     return (
       <div className="flex flex-1 flex-col pt-6" data-testid="sh-gate">
@@ -133,6 +146,7 @@ const Result = ({ piece, res, onModel, onMine, onRetry, onNext, lastPiece, onWor
             className={`min-h-[44px] rounded-lg px-0.5 underline decoration-dotted decoration-2 underline-offset-8 active:bg-[#1e2a4a] ${i === piece.accent ? 'text-orange-400' : ''}`}>{w}</button>{' '}</React.Fragment>)}
         </p>
         <p className="mt-1 text-base text-slate-400">Tocca una parola: senti prima il modello, poi te.</p>
+        <p className="mt-2 flex items-center gap-2" data-testid="sh-word-phase"><Pill on={wordPhase === 'model'} testid="sh-phase-model">Modello</Pill><span className="text-slate-500">→</span><Pill on={wordPhase === 'mine'} testid="sh-phase-mine">Tu</Pill></p>
         <div className="mt-4 grid grid-cols-2 gap-3">
           <button type="button" onClick={onModel} className="flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border border-[#2c3a5e] text-lg font-bold" data-testid="sh-play-model"><span className="h-1 w-5 rounded bg-slate-400" /><Play className="h-5 w-5 fill-current" />Modello</button>
           <button type="button" onClick={onMine} className="flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border border-[#2c3a5e] text-lg font-bold" data-testid="sh-play-mine"><span className="h-1 w-5 rounded bg-orange-400" /><Play className="h-5 w-5 fill-current" />Tu</button>
@@ -179,18 +193,23 @@ export default function ShadowingSessionPage() {
   const [slow, setSlow] = useState(false);
   const audio = useRef(new Audio());
   const mine = useRef(null);
+  const modelUrl = useRef(null);
 
   useEffect(() => {
     if (!access?.['shadowing-lab']) return;
     withRetry(() => axios.get(`${SH_API}/lesson/${src}`, { headers: authHeaders(), timeout: 20000 })).then(setLes).catch((e) => setErr(studentMessage(e)));
-    withRetry(() => axios.get(`${SH_API}/audio/${src}`, { headers: authHeaders(), responseType: 'blob', timeout: 20000 })).then((b) => { audio.current.src = URL.createObjectURL(b); }).catch((e) => setErr(studentMessage(e)));
+    withRetry(() => axios.get(`${SH_API}/audio/${src}`, { headers: authHeaders(), responseType: 'blob', timeout: 20000 })).then((b) => { modelUrl.current = URL.createObjectURL(b); audio.current.src = modelUrl.current; }).catch((e) => setErr(studentMessage(e)));
   }, [src, access]);
 
   const sentence = les?.sentences[pos[0]];
   const piece = sentence?.pieces[pos[1]];
   const maxS = piece ? piece.dur + 3 : 0;
 
-  const playModel = (rate = 1) => { setErr(''); return playSpan(audio.current, piece.start, piece.end, rate).then(() => setHeard(true)); };
+  const playModel = (rate = 1) => {
+    setErr('');
+    const exact = piece.play_start != null;
+    return playSpan(audio.current, exact ? piece.play_start : piece.start, exact ? piece.play_end : piece.end, rate, !exact).then(() => setHeard(true));
+  };
 
   const send = async (blob, trimMs) => {
     setStage('wait'); setErr(''); setSlow(false);
@@ -223,22 +242,27 @@ export default function ShadowingSessionPage() {
     } finally { clearTimeout(slowTimer); }
   };
   const rec = useCountdownRecorder(maxS, send, (e) => { reportShadowingError(e, { stage: 'recorder', src, piece: piece?.id }); setErr('La registrazione si è interrotta: riprova.'); setStage('listen'); });
-  const mineAudio = useRef(new Audio());
-  const playWord = async (i) => {
-    const wt = res.word_times;
-    await playSpan(audio.current, ...wt.model[i]);
-    mineAudio.current.src = mine.current;
-    await playSpan(mineAudio.current, ...wt.student[i]);
+  const words = useWordCompare();
+  const playWord = (i) => {
+    audio.current.pause();
+    words.play(modelUrl.current, res.word_times.model[i], mine.current, res.word_times.student[i])
+      .catch((e) => reportShadowingError(e, { stage: 'word', src, piece: piece?.id }));
   };
   const record = () => { audio.current.pause(); setErr(''); setStage('rec'); rec.start().catch((e) => { reportShadowingError(e, { stage: 'mic', src, piece: piece?.id }); setErr('Non riesco ad accedere al microfono: controlla i permessi.'); setStage('listen'); }); };
   useEffect(() => { if (stage === 'rec' && rec.phase === null) setStage((s) => (s === 'rec' ? 'listen' : s)); }, [rec.phase]);
 
   const lastPiece = les && pos[0] === les.sentences.length - 1 && pos[1] === sentence.pieces.length - 1;
+  const goTo = (p) => { rec.stop(); audio.current.pause(); setPos(p); setHeard(false); setRes(null); setHistory([]); setErr(''); setStage('listen'); };
   const next = () => {
     if (lastPiece) { nav('/lms/shadowing'); return; }
-    setPos(pos[1] < sentence.pieces.length - 1 ? [pos[0], pos[1] + 1] : [pos[0] + 1, 0]);
-    setHeard(false); setRes(null); setHistory([]); setStage('listen');
+    goTo(pos[1] < sentence.pieces.length - 1 ? [pos[0], pos[1] + 1] : [pos[0] + 1, 0]);
   };
+  const canPrev = pos[0] > 0 || pos[1] > 0;
+  const prev = () => {
+    if (!canPrev) return;
+    goTo(pos[1] > 0 ? [pos[0], pos[1] - 1] : [pos[0] - 1, les.sentences[pos[0] - 1].pieces.length - 1]);
+  };
+  const retry = () => { setErr(''); setRes(null); setStage('listen'); };
 
   if (!access) return <div className={SH_BG} />;
   if (!access['shadowing-lab']) return <LMSPremiumPaywall variant="fullscreen" cardId="shadowing-lab" cardLabel="VocalFitness" labelPrefix="Shadowing Lab" />;
@@ -247,17 +271,25 @@ export default function ShadowingSessionPage() {
       <div className="mx-auto flex min-h-screen max-w-md flex-col px-5 pb-24">
         {stage !== 'rec' && <TopBar to="/lms/shadowing" back={stage === 'result' ? 'Voci' : 'Voci'} right={les ? `${les.name} · ${les.accent}` : ''} />}
         {!les && !err && <Loader2 className="mx-auto mt-20 h-8 w-8 animate-spin text-cyan-300" />}
-        {err && <p className="rounded-2xl bg-red-500/10 p-4 text-base text-red-300" data-testid="sh-error">{err}</p>}
+        <ShadowingErrorBoundary context={{ stage, src, piece: piece?.id }} onReset={() => { rec.stop(); retry(); }}
+          onPrev={canPrev ? prev : null} onSkip={les ? next : null} onExit={() => nav('/lms/shadowing')}>
+        {err && (
+          <div className="rounded-2xl bg-red-500/10 p-4" data-testid="sh-error-box">
+            <p className="text-base text-red-300" data-testid="sh-error">{err}</p>
+            {piece && stage === 'listen' && <button type="button" onClick={retry} className="mt-3 min-h-[44px] rounded-xl bg-orange-400 px-5 text-base font-extrabold text-slate-950" data-testid="sh-error-retry">Riprova</button>}
+            {!les && <button type="button" onClick={() => nav('/lms/shadowing')} className="mt-3 min-h-[44px] rounded-xl border border-[#2c3a5e] px-5 text-base font-bold text-slate-200" data-testid="sh-error-exit">Torna alle voci</button>}
+          </div>
+        )}
         {piece && stage !== 'rec' && (
           <div className="space-y-3"><div className="flex justify-between text-lg text-slate-300"><span data-testid="sh-sentence-n">Frase {pos[0] + 1} di {les.sentences.length}</span><span data-testid="sh-piece-n">Pezzo {pos[1] + 1} di {sentence.pieces.length}</span></div><Progress n={les.sentences.length} i={pos[0]} /></div>
         )}
-        <ShadowingErrorBoundary context={{ stage, src, piece: piece?.id }} onReset={() => { rec.stop(); setRes(null); setStage('listen'); }}>
         {piece && stage === 'listen' && <Listen piece={piece} last={pos[1] === sentence.pieces.length - 1} heard={heard} onPlay={playModel} onRec={record} />}
+        {piece && (stage === 'listen' || stage === 'result') && <NavRow onPrev={prev} onSkip={next} canPrev={canPrev} />}
         {piece && stage === 'rec' && <Recording piece={piece} rec={rec} maxS={maxS} />}
         {stage === 'wait' && <div className="mt-24 text-center" data-testid="sh-wait"><Loader2 className="mx-auto h-10 w-10 animate-spin text-cyan-300" /><p className="mt-4 text-xl text-slate-300" data-testid="sh-wait-msg">{slow ? SLOW : 'Confronto la tua voce con il modello…'}</p></div>}
         {piece && stage === 'result' && res && (
-          <Result piece={piece} res={res} lastPiece={lastPiece} onWord={playWord} history={history} onModel={() => playModel(1)} onMine={() => new Audio(mine.current).play()}
-            onRetry={() => { setRes(null); setStage('listen'); }} onNext={next} />
+          <Result piece={piece} res={res} lastPiece={lastPiece} onWord={playWord} wordPhase={words.phase} history={history} onModel={() => playModel(1)} onMine={() => new Audio(mine.current).play()}
+            onRetry={retry} onNext={next} />
         )}
         </ShadowingErrorBoundary>
       </div>

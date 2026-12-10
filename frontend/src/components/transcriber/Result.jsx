@@ -135,7 +135,7 @@ const Legend = ({ tokens }) => {
   );
 };
 
-export const Result = ({ data }) => {
+export const Result = ({ data, onPane }) => {
   const [view, setView] = useState('stacked');
   const [copied, setCopied] = useState(false);
   const [picked, setPicked] = useState(null);
@@ -150,6 +150,7 @@ export const Result = ({ data }) => {
   const [pdfError, setPdfError] = useState('');
   const [pane, setPane] = useState(available.includes(1) ? 'spoken' : 'ipa');
   useEffect(() => { setEdit(null); setPdfError(''); }, [data, mode]);
+  useEffect(() => { if (onPane) onPane(pane); }, [pane, onPane]);
   const pdf = async () => {
     setPdfBusy(true);
     setPdfError('');

@@ -13,7 +13,8 @@ from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, UploadF
 from fastapi.responses import FileResponse
 
 from asr import whisper
-from utils.prosody_align import AlignerError, align, align_phones, phones_for
+from utils.prosody_align import AlignerError, align, align_phones, fill_missing, phones_for
+from utils.spoken_text import expand
 from utils import prosody_compare as pc
 from utils.prosody_proto import analyze, is_cut
 from utils.cpu_pool import run_cpu
@@ -122,7 +123,7 @@ async def compare_attempt(full: dict, wav_path: str, dialect: str, seg: dict, da
         buf.name = "student.wav"
         return buf
     r = await whisper(opener, "proto_prosody_compare", language="en")
-    heard = ((r.get("text") if isinstance(r, dict) else getattr(r, "text", "")) or "").split()
+    heard = expand((r.get("text") if isinstance(r, dict) else getattr(r, "text", "")) or "", dialect == "RP").split()
     gate = pc.text_gate([w["word"] for w in model["words"]], heard)
     base = {"segment": seg, "gate": gate}
     if not gate["ok"]:
@@ -132,6 +133,7 @@ async def compare_attempt(full: dict, wav_path: str, dialect: str, seg: dict, da
     if not al:
         raise AlignerError("Allineatore non configurato")
     align_ms = int((time.perf_counter() - t0) * 1000)
+    fill_missing(al["words"])
     words = [{"word": m["word"], "start": a["start"], "end": a["end"]} for m, a in zip(model["words"], al["words"])]
     with tempfile.NamedTemporaryFile(suffix=".wav") as f:
         f.write(data)
