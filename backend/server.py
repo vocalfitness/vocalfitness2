@@ -1962,6 +1962,7 @@ from routers.lecture_extras import build_lecture_extras_router
 from routers.lecture_window import build_lecture_window_router
 from routers.paywall_activation import build_paywall_activation_router
 from routers.group_course import build_group_course_router
+from routers.group_classes import build_group_classes_router
 from routers.transcriber import build_transcriber_router
 from routers.account_security import build_account_security_router
 from routers.phoneme_studio import build_phoneme_studio_router
@@ -1997,7 +1998,9 @@ api_router.include_router(build_lectures_router(db, get_current_user, get_admin_
 api_router.include_router(build_lecture_extras_router(db, get_current_user, get_crm_user, emergent_put, emergent_get, os.environ['FRONTEND_URL']))
 api_router.include_router(build_lecture_window_router(db, get_crm_user, os.environ['FRONTEND_URL']))
 api_router.include_router(build_paywall_activation_router(db, get_admin_user, os.environ['FRONTEND_URL']))
-api_router.include_router(build_group_course_router(db, os.environ['FRONTEND_URL']))
+group_classes_router = build_group_classes_router(db, get_admin_user, get_current_user, os.environ['FRONTEND_URL'])
+api_router.include_router(group_classes_router)
+api_router.include_router(build_group_course_router(db, os.environ['FRONTEND_URL'], group_classes_router.enroll))
 api_router.include_router(build_transcriber_router(build_user_deps.optional_user))
 from routers.proto_prosody import build_proto_prosody_router
 api_router.include_router(build_proto_prosody_router(get_admin_user, db))

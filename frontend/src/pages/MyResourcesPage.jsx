@@ -29,9 +29,11 @@ export default function MyResourcesPage() {
   const { user, isAuthenticated, loading, logout } = useAuth();
   const navigate = useNavigate();
   const [items, setItems] = useState(null);
+  const [myClass, setMyClass] = useState(null);
   useEffect(() => {
     if (!isAuthenticated) return;
     axios.get(`${BACKEND_URL}/api/resources/mine`, { headers: authHeaders() }).then((r) => setItems(r.data)).catch(() => setItems([]));
+    axios.get(`${BACKEND_URL}/api/my-class`, { headers: authHeaders() }).then((r) => setMyClass(r.data.enrolled ? r.data : null)).catch(() => {});
   }, [isAuthenticated]);
   if (loading) return null;
   if (!isAuthenticated) return <Navigate to="/login?next=/lms" replace />;
@@ -45,6 +47,7 @@ export default function MyResourcesPage() {
         <div className="mt-10 grid lg:grid-cols-[1fr_300px] gap-6 items-start">
           <div className="grid sm:grid-cols-2 gap-4" data-testid="my-resources-grid">
             {!items && <Loader2 className="w-6 h-6 animate-spin text-cyan-300" />}
+            {myClass && <Tile r={{ id: 'my-class', label: `La mia classe · ${myClass.class_name}`, kind: 'lesson', path: '/lms/la-mia-classe' }} i={0} />}
             {items && items.map((r, i) => <Tile key={r.id} r={r} i={i} />)}
             {items && <Tile r={{ id: 'transcriber', label: 'Trascrittore fonetico IPA', kind: 'tool', path: '/trascrizione-fonetica' }} i={items.length} />}
             {items && !items.length && <p className="text-slate-400 text-sm" data-testid="my-resources-empty">Al momento non hai risorse attive. Scrivi a admissions@vocalfitness.org.</p>}

@@ -384,6 +384,11 @@ def build_crm_groups_router(
             {"_id": 0, "id": 1, "lead_id": 1, "type": 1, "title": 1, "at": 1},
         ).sort("at", -1).to_list(20)
 
+        class_events = await db.group_class_events.find(
+            {"at": {"$gt": (_as_dt(admin.get("classes_seen_at")) or datetime.fromtimestamp(0, tz=timezone.utc)).isoformat()}},
+            {"_id": 0, "id": 1, "type": 1, "title": 1, "at": 1, "class_id": 1},
+        ).sort("at", -1).to_list(20)
+
         unread = sum(c["count"] for c in conversations)
         return {
             "unread_messages": unread,
@@ -393,12 +398,14 @@ def build_crm_groups_router(
             "tasks_due_count": len(tasks_due),
             "tasks_due": tasks_due[:6],
             "offer_events": offer_events[:6],
-            "total": unread + len(new_leads) + len(tasks_due) + len(offer_events),
+            "class_events": class_events[:8],
+            "total": unread + len(new_leads) + len(tasks_due) + len(offer_events) + len(class_events),
         }
 
     @router.post("/admin/notifications/leads-seen")
     async def leads_seen(what: str = "leads", admin: dict = Depends(get_admin_user)):
-        fields = {"leads": ["leads_seen_at"], "offers": ["offers_seen_at"], "all": ["leads_seen_at", "offers_seen_at"]}.get(what, ["leads_seen_at"])
+        fields = {"leads": ["leads_seen_at"], "offers": ["offers_seen_at"], "classes": ["classes_seen_at"],
+                  "all": ["leads_seen_at", "offers_seen_at", "classes_seen_at"]}.get(what, ["leads_seen_at"])
         await db.users.update_one({"id": admin["id"]}, {"$set": {f: _now_iso() for f in fields}})
         return {"ok": True}
 

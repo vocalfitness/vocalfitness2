@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { Bell, MessageSquare, Inbox, X, BellRing, CheckCheck, CalendarClock, FileText } from 'lucide-react';
+import { Bell, MessageSquare, Inbox, X, BellRing, CheckCheck, CalendarClock, FileText, Users } from 'lucide-react';
 import { Toaster, toast } from 'sonner';
 import { useAuth } from '../../context/AuthContext';
 import { BACKEND_URL } from '../../lib/backend';
@@ -133,7 +133,7 @@ const SimpleRow = ({ icon: Icon, tone, title, sub, onOpen, testId }) => (
   </button>
 );
 
-const NotificationPanel = ({ data, onClose, onNavigate, onLeadsSeen, onOffersSeen }) => {
+const NotificationPanel = ({ data, onClose, onNavigate, onLeadsSeen, onOffersSeen, onClassesSeen }) => {
   const [perm, setPerm] = useState(typeof Notification !== 'undefined' ? Notification.permission : 'unsupported');
   const askPermission = async () => setPerm(await Notification.requestPermission());
   const empty = data && data.total === 0;
@@ -172,6 +172,17 @@ const NotificationPanel = ({ data, onClose, onNavigate, onLeadsSeen, onOffersSee
             </div>
             {data.offer_events.map((e) => (
               <SimpleRow key={e.id} icon={FileText} tone="violet" title={e.title} sub={timeAgo(e.at)} testId={`notif-offer-${e.id}`} onOpen={() => onNavigate(`/admin?tab=leads&lead=${e.lead_id}`)} />
+            ))}
+          </div>
+        )}
+        {data?.class_events?.length > 0 && (
+          <div className="border-t border-white/5">
+            <div className="px-4 pt-3 pb-1 flex items-center justify-between">
+              <p className="text-[11px] uppercase tracking-widest text-slate-500">Classi Speak Right 101</p>
+              <button onClick={onClassesSeen} className="text-[11px] text-amber-400 hover:text-amber-300 flex items-center gap-1" data-testid="notif-classes-seen-btn"><CheckCheck className="w-3 h-3" /> Segna come visti</button>
+            </div>
+            {data.class_events.map((e) => (
+              <SimpleRow key={e.id} icon={e.type === 'enrolled' ? Users : CalendarClock} tone={e.type === 'enrolled' ? 'violet' : 'rose'} title={e.title} sub={timeAgo(e.at)} testId={`notif-class-${e.id}`} onOpen={() => onNavigate('/admin?tab=group-classes')} />
             ))}
           </div>
         )}
@@ -214,7 +225,7 @@ export const AdminNotificationCenter = () => {
     <>
       <Toaster theme="dark" position="top-right" richColors closeButton duration={8000} />
       <div className="fixed bottom-5 left-5 z-40">
-        {open && <NotificationPanel data={data} onClose={() => setOpen(false)} onNavigate={go} onLeadsSeen={markSeen('leads')} onOffersSeen={markSeen('offers')} />}
+        {open && <NotificationPanel data={data} onClose={() => setOpen(false)} onNavigate={go} onLeadsSeen={markSeen('leads')} onOffersSeen={markSeen('offers')} onClassesSeen={markSeen('classes')} />}
         <button
           onClick={() => setOpen((o) => !o)}
           className={`relative w-12 h-12 rounded-full flex items-center justify-center shadow-xl border transition-[transform,background-color] duration-200 hover:scale-105 ${total > 0 ? 'bg-amber-500 border-amber-300 text-slate-950' : 'bg-slate-800 border-white/10 text-slate-200'}`}

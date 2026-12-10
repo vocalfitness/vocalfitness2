@@ -27,19 +27,6 @@ def _btn(href: str, label: str) -> str:
     return f'<p style="margin:22px 0"><a href="{href}" style="background:#2563eb;color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:700">{label}</a></p>'
 
 
-def customer_email(outcome: str, name: str, username: str, password: Optional[str], site: str) -> tuple:
-    hi = _p(f"Ciao {_html.escape(name)}," if name else "Ciao,")
-    sign = _p("Per qualsiasi domanda scrivi a admissions@vocalfitness.org o su WhatsApp al +39 351 576 5749.") + _p("Prof. Steve Dapper · Vocal Fitness®")
-    if outcome == "already_active":
-        return "Pagamento ricevuto · Speak Right 101", hi + _p("abbiamo ricevuto il tuo pagamento per il corso di gruppo <b>Speak Right 101</b>. Il tuo account Vocal Fitness è già attivo: continua ad accedere come sempre.") + _p("Ti scriviamo a breve con le istruzioni per la valutazione diagnostica e il calendario del gruppo.") + sign
-    creds = (_p(f"<b>Username:</b> {_html.escape(username)}<br><b>Password:</b> <code style=\"font-size:15px\">{password}</code>") if password
-             else _p(f"Accedi con il tuo account di sempre (<b>{_html.escape(username)}</b>). Non ricordi la password? <a href=\"{site}/password-dimenticata\">Reimpostala qui</a>."))
-    body = (hi + _p("benvenuto nel corso di gruppo <b>Speak Right 101</b>! Il pagamento è confermato e il tuo accesso completo al portale Vocal Fitness è <b>già attivo</b>: Phonetic Lab, Vocal Lab, lezioni di vocali e consonanti, Connected Speech e Lectures.")
-            + creds + _btn(f"{site}/login", "Accedi a Vocal Fitness")
-            + _p("Ti scriviamo a breve con le istruzioni per la valutazione diagnostica gratuita e il calendario del gruppo.") + sign)
-    return "Benvenuto in Speak Right 101 · il tuo accesso è attivo", body
-
-
 OUTCOME_TXT = {
     "created": "Account <b>nuovo</b> creato come <b>group</b> (senza scadenza) · credenziali inviate al cliente.",
     "promoted": "Account esistente promosso a <b>group</b> (senza scadenza) · password invariata.",
@@ -51,7 +38,9 @@ OUTCOME_TXT = {
 
 def admin_email(order: dict, outcome: str, env: str, site: str) -> tuple:
     e = lambda v: _html.escape(str(v or "—"))
-    rows = [("Cliente", e(order.get("name"))), ("Email", e(order.get("email"))), ("Importo", f"€{PRICE}"), ("Ordine PayPal", f"<code>{e(order.get('order_id'))}</code>"),
+    cr = order.get("class_result") or {}
+    klass = {"enrolled": cr.get("class"), "duplicate": f"⚠ già iscritto alla {cr.get('class')}: NON duplicato"}.get(cr.get("status"), "—")
+    rows = [("Cliente", e(order.get("name"))), ("Email", e(order.get("email"))), ("Classe", e(klass)), ("Importo", f"€{PRICE}"), ("Ordine PayPal", f"<code>{e(order.get('order_id'))}</code>"),
             ("Capture PayPal", f"<code>{e(order.get('capture_id'))}</code>"), ("Ruolo precedente", e(order.get("previous_role") or "nessun account")), ("Ambiente", e(env.upper()))]
     table = "".join(f'<tr><td style="padding:6px 14px 6px 0;color:#64748b">{k}</td><td style="padding:6px 0"><b>{v}</b></td></tr>' for k, v in rows)
     body = _p(f"Nuova iscrizione al {PRODUCT}.") + f'<table style="border-collapse:collapse;margin:0 0 18px">{table}</table>' + _p(OUTCOME_TXT[outcome])
@@ -63,7 +52,25 @@ def admin_email(order: dict, outcome: str, env: str, site: str) -> tuple:
     return f"Corso di gruppo €189 — {order.get('email')}{flag}{tag}", body
 
 
-def build_group_course_router(db, site: str) -> APIRouter:
+async def fulfil_user(db, email: str, name: str, now: str) -> tuple:
+    """Creates or promotes the customer's account to group access. Returns (outcome, user, new_password)."""
+    user = await db.users.find_one({"$or": [{"email": {"$regex": f"^{re.escape(email)}$", "$options": "i"}}, {"username": email}]}, USER_FIELDS)
+    role = (user or {}).get("role")
+    if user and role in STAFF_ROLES | {"lead_manager"}:
+        return "staff", user, None
+    if user and role in ("group", "individual") and not access_expired(user):
+        return "already_active", user, None
+    if user:
+        await db.users.update_one({"id": user["id"]}, {"$set": {"role": "group", "access_expires_at": "", "is_active": True, "group_course_paid_at": now, "updated_at": now}})
+        return "promoted", user, None
+    password = _password()
+    user = {"id": str(uuid.uuid4()), "username": email, "email": email, "full_name": name, "hashed_password": get_password_hash(password),
+            "role": "group", "access_expires_at": "", "is_active": True, "created_at": now, "source": "group_course", "group_course_paid_at": now}
+    await db.users.insert_one({**user})
+    return "created", user, password
+
+
+def build_group_course_router(db, site: str, enroll=None) -> APIRouter:
     router = APIRouter(prefix="/group-course")
 
     async def paypal_cfg() -> dict:
@@ -124,30 +131,13 @@ def build_group_course_router(db, site: str) -> APIRouter:
                     return cap
         return None
 
-    async def fulfil(order: dict, now: str) -> tuple:
-        email = order["email"]
-        user = await db.users.find_one({"$or": [{"email": {"$regex": f"^{re.escape(email)}$", "$options": "i"}}, {"username": email}]}, USER_FIELDS)
-        role = (user or {}).get("role")
-        if user and role in STAFF_ROLES | {"lead_manager"}:
-            return "staff", user, None
-        if user and role in ("group", "individual") and not access_expired(user):
-            return "already_active", user, None
-        if user:
-            await db.users.update_one({"id": user["id"]}, {"$set": {"role": "group", "access_expires_at": "", "is_active": True, "group_course_paid_at": now, "updated_at": now}})
-            return "promoted", user, None
-        password = _password()
-        user = {"id": str(uuid.uuid4()), "username": email, "email": email, "full_name": order.get("name", ""), "hashed_password": get_password_hash(password),
-                "role": "group", "access_expires_at": "", "is_active": True, "created_at": now, "source": "group_course", "group_course_paid_at": now}
-        await db.users.insert_one({**user})
-        return "created", user, password
-
     @router.post("/order/{order_id}/capture")
     async def capture(order_id: str):
         order = await db.group_course_orders.find_one({"order_id": order_id}, {"_id": 0})
         if not order:
             raise HTTPException(404, "Ordine non trovato")
         if order["status"] in ("completed", "pending_review"):
-            return {"status": order["outcome"], "email": order["email"], "new_account": order["outcome"] == "created"}
+            return {"status": order["outcome"], "email": order["email"], "new_account": order["outcome"] == "created", "class": (order.get("class_result") or {}).get("class")}
         claimed = await db.group_course_orders.find_one_and_update({"order_id": order_id, "status": "created"}, {"$set": {"status": "capturing"}})
         if not claimed:
             raise HTTPException(409, "Pagamento già in elaborazione, attendi qualche secondo")
@@ -173,19 +163,19 @@ def build_group_course_router(db, site: str) -> APIRouter:
         if cap["status"] == "PENDING":
             outcome, user, password = "pending_review", None, None
         else:
-            outcome, user, password = await fulfil(order, now)
+            outcome, user, password = await fulfil_user(db, order["email"], order.get("name", ""), now)
         order["previous_role"] = (user or {}).get("role") if outcome != "created" else ""
         status = "pending_review" if outcome == "pending_review" else "completed"
         await db.group_course_orders.update_one({"order_id": order_id}, {"$set": {"status": status, "outcome": outcome, "capture_id": order["capture_id"], "payer_email": order["payer_email"],
                                                                                   "user_id": (user or {}).get("id"), "previous_role": order["previous_role"], "completed_at": now, "updated_at": now}})
         await db.leads.update_many({"source": "group_course", "email": order["email"]}, {"$set": {"group_course_status": outcome, "updated_at": now}})
         if outcome in ("created", "promoted", "already_active"):
-            subj, html = customer_email(outcome, order.get("name", ""), user["username"], password, site)
-            sent = await asyncio.to_thread(safe_send, order["email"], subj, html)
-            await db.group_course_orders.update_one({"order_id": order_id}, {"$set": {"customer_email_sent": sent}})
+            res = await enroll(user, order.get("name", ""), order["email"], "paypal", order_id, password, notify_admin=False)
+            order["class_result"] = res
+            await db.group_course_orders.update_one({"order_id": order_id}, {"$set": {"class_result": res, "customer_email_sent": res["status"] == "enrolled"}})
         subj, html = admin_email(order, outcome, env, site)
         await db.group_course_orders.update_one({"order_id": order_id}, {"$set": {"admin_notified": await asyncio.to_thread(safe_send, ADMIN_NOTIFY_TO, subj, html)}})
         log.info("group course order=%s email=%s outcome=%s", order_id, order["email"], outcome)
-        return {"status": outcome, "email": order["email"], "new_account": outcome == "created"}
+        return {"status": outcome, "email": order["email"], "new_account": outcome == "created", "class": (order.get("class_result") or {}).get("class")}
 
     return router

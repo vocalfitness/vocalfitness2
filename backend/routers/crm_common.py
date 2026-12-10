@@ -7,6 +7,8 @@ import os
 import smtplib
 import uuid
 from datetime import datetime, timezone
+from email import encoders
+from email.mime.base import MIMEBase
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from typing import Callable, Optional
@@ -96,26 +98,32 @@ def wrap_email_html(body_html: str) -> str:
     """
 
 
-def send_html_email(to: str, subject: str, body_html: str) -> None:
-    """Send through the existing Zoho SMTP account. Raises on failure."""
+def send_html_email(to: str, subject: str, body_html: str, attachments: Optional[list] = None) -> None:
+    """Send through the existing Zoho SMTP account. Raises on failure. attachments: [(filename, bytes, 'type/subtype')]."""
     smtp_user = os.environ.get("SMTP_USER")
     smtp_password = os.environ.get("SMTP_PASSWORD")
     if not smtp_password or not to:
         raise RuntimeError("SMTP non configurato o destinatario mancante")
-    msg = MIMEMultipart("alternative")
+    msg = MIMEMultipart("mixed" if attachments else "alternative")
     msg["Subject"] = subject
     msg["From"] = smtp_user
     msg["To"] = to
     msg.attach(MIMEText(wrap_email_html(body_html), "html"))
+    for name, data, mime in attachments or []:
+        part = MIMEBase(*mime.split("/", 1))
+        part.set_payload(data)
+        encoders.encode_base64(part)
+        part.add_header("Content-Disposition", "attachment", filename=name)
+        msg.attach(part)
     with smtplib.SMTP(os.environ.get("SMTP_SERVER", "smtp.zoho.eu"), int(os.environ.get("SMTP_PORT", 587))) as srv:
         srv.starttls()
         srv.login(smtp_user, smtp_password)
         srv.send_message(msg)
 
 
-def safe_send(to: str, subject: str, body_html: str) -> bool:
+def safe_send(to: str, subject: str, body_html: str, attachments: Optional[list] = None) -> bool:
     try:
-        send_html_email(to, subject, body_html)
+        send_html_email(to, subject, body_html, attachments)
         return True
     except Exception as e:  # notification emails must never break the request
         logger.warning(f"CRM email to {to} failed: {e}")

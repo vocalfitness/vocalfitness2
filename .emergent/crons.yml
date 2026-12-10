@@ -22,3 +22,11 @@ crons:
     method: POST
     # Cron endpoints must ack 2xx immediately; enqueue/background the actual work.
     enabled: true
+  - name: group-class-reminders
+    description: "Ogni giorno alle 10 invia agli iscritti Speak Right 101 il promemoria della lezione del giorno dopo e aggiorna lo stato delle classi"
+    cron: "0 10 * * *"
+    timezone: "Europe/Rome"
+    endpoint: "{{BASE_URL}}/api/cron/group-class-reminders"
+    method: POST
+    # Cron endpoints must ack 2xx immediately; enqueue/background the actual work.
+    enabled: true

@@ -21,7 +21,7 @@ export const PILLARS = [
 ];
 
 export const LIVE_INCLUDES = [
-  [<b>12 lezioni dal vivo da 60 minuti, in diretta con me</b>, ' in piccolo gruppo, sulla piattaforma HD proprietaria Vocal Fitness. Non video preregistrati: lezioni vere, in tempo reale, con la mia guida diretta.'],
+  [<b>12 lezioni dal vivo da 60 minuti, in diretta con me</b>, ' in una classe dal vivo, fino a 100 studenti, sulla piattaforma HD proprietaria Vocal Fitness. Non video preregistrati: lezioni vere, in tempo reale, con la mia guida diretta.'],
   [<b>Ogni lezione resta tua da rivedere.</b>, ' Subito dopo la diretta la trovi sul portale, per riascoltarla e studiarla con calma tutte le volte che vuoi, per tutta la durata del corso (e la tieni per 12 mesi se, alla fine, attivi l\'abbonamento)'],
   [<b>Valutazione diagnostica CEFR gratuita</b>, ' prima di iniziare: definiamo il tuo punto di partenza e il traguardo'],
   [<b>Certificato finale</b>, ' "Vocal Fitness · Speak Right 101" firmato da me'],
@@ -58,9 +58,10 @@ export const COMPARISON = [
 
 export const FAQ = [
   ["Devo già sapere bene l'inglese?", <>Serve un livello minimo A2 (sai costruire frasi semplici). La valutazione gratuita conferma il punto di partenza. Il metodo lavora sul <i>suono</i>, a qualsiasi livello.</>],
-  ['Le lezioni sono dal vivo o registrate?', 'Dal vivo, in diretta con me, in piccolo gruppo. Non sono video preregistrati: sono lezioni vere, in tempo reale. Ogni sessione viene poi messa a disposizione sul portale subito dopo, così la rivedi e studi quando vuoi. Se salti una diretta, la recuperi dalla registrazione.'],
-  ['Quando sono le lezioni?', 'Il calendario del gruppo viene concordato insieme, in base alle disponibilità.'],
+  ['Le lezioni sono dal vivo o registrate?', 'Dal vivo, in diretta con me, in classe. Non sono video preregistrati: sono lezioni vere, in tempo reale. Ogni sessione viene poi messa a disposizione sul portale subito dopo, così la rivedi e studi quando vuoi. Se salti una diretta, la recuperi dalla registrazione.'],
+  ['Quando sono le lezioni?', 'Giorni e orari si decidono con un sondaggio tra gli iscritti della tua classe. Appena la classe è al completo, o quando parte, ti chiediamo le tue disponibilità e fissiamo il calendario.'],
+  ['Posso interagire con il professore?', 'Sì. Durante la diretta puoi fare domande in chat, ogni lezione si chiude con uno spazio domande e risposte, e il Prof. Dapper invita alcuni studenti nel suo studio, in video e audio, per lavorare dal vivo sulla loro pronuncia.'],
   ['Per quanto tempo ho accesso?', 'Durante il corso hai accesso completo alle lezioni registrate e a tutto il portale. Quando il corso finisce, puoi mantenere le registrazioni e tutti i servizi per 12 mesi attivando l\'abbonamento (mensile o annuale). Così continui ad allenarti, con tutto a disposizione.'],
   ['È davvero diverso da un corso d\'inglese?', <>Sì. Non facciamo grammatica né conversazione generica. Lavoriamo solo sulla produzione orale: come <i>suoni</i>. È un layer scientifico, non una scuola.</>],
-  ['Cosa succede dopo il pagamento?', "Ricevi subito l'accesso al portale e le istruzioni per la valutazione diagnostica e il calendario del gruppo."],
+  ['Cosa succede dopo il pagamento?', "Ricevi subito l'accesso al portale e una mail di conferma. Sei in lista d'attesa della tua classe: quando è pronta ti chiediamo le tue disponibilità per fissare giorni e orari."],
 ];

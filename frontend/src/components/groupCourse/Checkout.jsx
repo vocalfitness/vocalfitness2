@@ -23,6 +23,11 @@ export const Success = ({ result }) => (
           ? 'Pagamento ricevuto, PayPal lo sta ancora verificando. Ti attiviamo l\'accesso appena viene confermato.'
           : 'Pagamento confermato: il tuo accesso completo al portale è già attivo.'}
     </p>
+    {result.class && (
+      <p className="mt-3 leading-relaxed text-slate-600" data-testid="gc-pay-success-class">
+        Il tuo posto nella <b>{result.class}</b> è riservato. Sei in lista d'attesa: quando la classe è pronta ti chiediamo le tue disponibilità per fissare giorni e orari.
+      </p>
+    )}
     <p className="mt-4 inline-flex items-center gap-2 rounded-xl bg-blue-50 px-4 py-3 text-sm text-blue-800" data-testid="gc-pay-success-email">
       <Mail className="h-4 w-4 shrink-0" />
       {result.new_account ? 'Le tue credenziali sono in arrivo a ' : 'Ti abbiamo scritto a '}<b>{result.email}</b>

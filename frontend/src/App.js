@@ -22,6 +22,8 @@ import PhonemeAudioStudioPage from "./pages/PhonemeAudioStudioPage";
 import LoginPage from "./pages/LoginPage";
 import MembersAreaPage from "./pages/MembersAreaPage";
 import MyResourcesPage from "./pages/MyResourcesPage";
+import MyClassPage from "./pages/MyClassPage";
+import GroupSurveyPage from "./pages/GroupSurveyPage";
 import AdminPage from "./pages/AdminPage";
 import SettingsPage from "./pages/SettingsPage";
 import LevelTestPage from "./pages/LevelTestPage";
@@ -104,6 +106,8 @@ function App() {
               <Route path="/lms" element={<MyResourcesPage />} />
               <Route path="/lms/phonemes" element={<PhonemeLibraryPage />} />
               <Route path="/lms/vocal-lab" element={<VocalLabPage />} />
+              <Route path="/lms/la-mia-classe" element={<MyClassPage />} />
+              <Route path="/sondaggio-classe/:token" element={<GroupSurveyPage />} />
               <Route path="/lms/shadowing" element={<ShadowingHomePage />} />
               <Route path="/lms/shadowing/:src" element={<ShadowingSessionPage />} />
               <Route path="/sound-of-authority" element={<SoundOfAuthorityPage />} />

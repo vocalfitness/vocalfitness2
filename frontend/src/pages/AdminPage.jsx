@@ -7,7 +7,7 @@ import {
   Save, X, Upload, CheckCircle, AlertCircle, HardDrive,
   Folder, Eye, EyeOff, UserCheck, Youtube, RefreshCw, ExternalLink,
   MessageSquare, Bell, Power, PowerOff, Send, Building2, User,
-  ClipboardList, Calendar, ChevronDown, ChevronUp, UserPlus, Briefcase, Inbox, Search, Filter, Mail, AudioLines, Mic, Tag, FileJson
+  ClipboardList, Calendar, ChevronDown, ChevronUp, UserPlus, Briefcase, Inbox, Search, Filter, Mail, AudioLines, Mic, Tag, FileJson, GraduationCap
 } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { useAuth } from '../context/AuthContext';
@@ -33,6 +33,7 @@ import { PendingBadge, usePendingSubs } from './admin/SubscriptionActions';
 import { AdminResourcesTab } from './admin/AdminResourcesTab';
 import { AdminEditorModal } from './admin/AdminEditorModal';
 import { AdminGroupsTab } from './admin/AdminGroupsTab';
+import { AdminGroupClassesTab } from './admin/AdminGroupClassesTab';
 import { BroadcastModal } from './admin/BroadcastModal';
 import { useAdminState } from './admin/useAdminState';
 
@@ -156,6 +157,9 @@ const AdminPage = () => {
           </Button>
           <Button onClick={() => setActiveTab('resources')} className={activeTab === 'resources' ? 'bg-gradient-to-r from-cyan-500 to-emerald-500' : 'bg-slate-700 hover:bg-slate-600'} data-testid="tab-resources">
             <Tag className="w-4 h-4 mr-2" /> Risorse
+          </Button>
+          <Button onClick={() => setActiveTab('group-classes')} className={activeTab === 'group-classes' ? 'bg-gradient-to-r from-blue-500 to-cyan-500' : 'bg-slate-700 hover:bg-slate-600'} data-testid="tab-group-classes">
+            <GraduationCap className="w-4 h-4 mr-2" /> Classi SR101
           </Button>
           <Button onClick={() => setActiveTab('pricing')} className={activeTab === 'pricing' ? 'bg-gradient-to-r from-orange-500 to-amber-500' : 'bg-slate-700 hover:bg-slate-600'} data-testid="tab-pricing">
             <Tag className="w-4 h-4 mr-2" /> Prezzi<PendingBadge n={pendingSubs} testId="tab-pricing-pending-badge" />
@@ -304,6 +308,10 @@ const AdminPage = () => {
 
         {activeTab === 'resources' && (
           <AdminResourcesTab backendUrl={backendUrl} token={token} showToast={showToast} />
+        )}
+
+        {activeTab === 'group-classes' && (
+          <AdminGroupClassesTab backendUrl={backendUrl} token={token} showToast={showToast} />
         )}
 
         {activeTab === 'pricing' && (
