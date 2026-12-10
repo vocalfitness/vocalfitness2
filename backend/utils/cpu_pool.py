@@ -33,12 +33,19 @@ async def warm() -> None:
     await run_cpu(_noop)
 
 
+def stop(pool: ProcessPoolExecutor | None) -> None:
+    if pool is None:
+        return
+    for p in list((pool._processes or {}).values()):
+        p.terminate()
+    pool.shutdown(wait=False, cancel_futures=True)
+
+
 def shutdown() -> None:
     global _pool
-    if _pool is None:
-        return
-    for p in list((_pool._processes or {}).values()):
-        p.terminate()
-    _pool.shutdown(wait=False, cancel_futures=True)
+    stop(_pool)
     _pool = None
+
+
+
 

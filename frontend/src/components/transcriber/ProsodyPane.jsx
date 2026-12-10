@@ -33,6 +33,12 @@ export const ProsodyPane = ({ text, dialect, premium }) => {
   const [slow, setSlow] = useState(false);
 
   useEffect(() => {
+    if (!premium) return undefined;
+    document.body.style.paddingBottom = '120px';
+    return () => { document.body.style.paddingBottom = ''; };
+  }, [premium]);
+
+  useEffect(() => {
     if (!premium) return;
     setPred(null);
     withRetry(() => axios.post(`${API}/predict`, { text, accent }, { headers: authHeaders(), timeout: 20000 })).then(setPred).catch((e) => setErr(studentMessage(e)));
@@ -75,7 +81,7 @@ export const ProsodyPane = ({ text, dialect, premium }) => {
   }
   const long = text.length > MAX;
   return (
-    <div className="pb-40" data-testid="tr-prosody">
+    <div data-testid="tr-prosody">
       <p className="mb-4 rounded-2xl bg-blue-50 px-4 py-3 text-[15px] font-semibold leading-snug text-blue-900 md:text-base" data-testid="tr-pros-howto">
         Guarda dove cade l'accento (parola sottolineata) e dove va la voce (freccia). Poi premi Ascolta e allenati.
       </p>

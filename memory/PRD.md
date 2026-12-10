@@ -3260,3 +3260,11 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - Fix (preview): utils/cpu_pool.py ProcessPoolExecutor (spawn, 1 worker) per analyze/model_segment/_duration/snr_db; frontend: polling tollerante a 5xx temporanei, messaggio "Il server è occupato…" + report errore con stato HTTP.
 - Test preview: tentativo completo 14,3 s, latenza max altre richieste durante l'analisi 0,06 s.
 - In attesa del "VAI" per un unico deploy: Più lento, Riprova/log, Prosodia con lucchetto, default Modal, fix worker.
+
+## 10/12/2026 (2) — Pre-deploy Shadowing/Prosodia (preview, testato iteration_68)
+- /attempt completamente asincrono (risponde subito; source/durata/SNR/confronto in background); errori studenti solo italiani (StudentError/friendly, GENERIC_FAIL); dettaglio tecnico in campo `detail` + log.
+- Frontend: net.js (withRetry su rete/5xx, studentMessage), messaggio «Sto ancora preparando l'analisi…», fallimento «Qualcosa non ha funzionato. Riprova.».
+- Prosodia trascrittore mobile: 20px testo, 15px IPA, istruzione in cima, barra «Ascolta e allenati» fissa (portal) in fondo.
+- Esercizio: fitSize (max 28px); letture TTS divise in pezzi ≤2,6 s (_split_long).
+- Voce US TTS fissata: US_VOICE_STEVE = 6GbJjwgRO844U2uhpyKK in utils/studio_model.py, usata in routers/shadowing.py.
+- Process pool: warm all'avvio, terminate allo shutdown (anche pool level_test) → reload/stop non si bloccano più.

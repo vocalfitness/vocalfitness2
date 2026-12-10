@@ -82,7 +82,7 @@ const Listen = ({ piece, last, heard, onPlay, onRec }) => {
           <BigButton onClick={onRec} disabled={!heard} data-testid="sh-record"><Mic className="h-6 w-6" />Ora tu: registra</BigButton></div>
         {!heard && <p className="text-center text-base text-slate-400" data-testid="sh-record-hint">Prima ascolta il modello almeno una volta.</p>}
       </div>
-      <div className="mt-auto flex justify-center gap-3 pt-10">
+      <div className="mt-auto flex justify-end gap-3 pt-10">
         <button type="button" onClick={() => onPlay(0.75)} className="min-h-[48px] rounded-2xl border border-[#2c3a5e] px-5 text-lg font-bold text-slate-300" data-testid="sh-slow">Più lento</button>
         <button type="button" onClick={() => setIpa(!ipa)} className="min-h-[48px] rounded-2xl border border-[#2c3a5e] px-5 text-lg font-bold text-slate-300" data-testid="sh-show-ipa">{ipa ? 'Nascondi IPA' : 'Mostra IPA'}</button>
       </div>
@@ -190,7 +190,7 @@ export default function ShadowingSessionPage() {
   const piece = sentence?.pieces[pos[1]];
   const maxS = piece ? piece.dur + 3 : 0;
 
-  const playModel = (rate = 1) => playSpan(audio.current, piece.start, piece.end, rate).then(() => setHeard(true));
+  const playModel = (rate = 1) => { setErr(''); return playSpan(audio.current, piece.start, piece.end, rate).then(() => setHeard(true)); };
 
   const send = async (blob, trimMs) => {
     setStage('wait'); setErr(''); setSlow(false);
@@ -230,7 +230,7 @@ export default function ShadowingSessionPage() {
     mineAudio.current.src = mine.current;
     await playSpan(mineAudio.current, ...wt.student[i]);
   };
-  const record = () => { audio.current.pause(); setStage('rec'); rec.start().catch((e) => { reportShadowingError(e, { stage: 'mic', src, piece: piece?.id }); setErr('Non riesco ad accedere al microfono: controlla i permessi.'); setStage('listen'); }); };
+  const record = () => { audio.current.pause(); setErr(''); setStage('rec'); rec.start().catch((e) => { reportShadowingError(e, { stage: 'mic', src, piece: piece?.id }); setErr('Non riesco ad accedere al microfono: controlla i permessi.'); setStage('listen'); }); };
   useEffect(() => { if (stage === 'rec' && rec.phase === null) setStage((s) => (s === 'rec' ? 'listen' : s)); }, [rec.phase]);
 
   const lastPiece = les && pos[0] === les.sentences.length - 1 && pos[1] === sentence.pieces.length - 1;
@@ -244,7 +244,7 @@ export default function ShadowingSessionPage() {
   if (!access['shadowing-lab']) return <LMSPremiumPaywall variant="fullscreen" cardId="shadowing-lab" cardLabel="VocalFitness" labelPrefix="Shadowing Lab" />;
   return (
     <div className={SH_BG} data-testid="sh-session">
-      <div className="mx-auto flex min-h-screen max-w-md flex-col px-5 pb-8">
+      <div className="mx-auto flex min-h-screen max-w-md flex-col px-5 pb-24">
         {stage !== 'rec' && <TopBar to="/lms/shadowing" back={stage === 'result' ? 'Voci' : 'Voci'} right={les ? `${les.name} · ${les.accent}` : ''} />}
         {!les && !err && <Loader2 className="mx-auto mt-20 h-8 w-8 animate-spin text-cyan-300" />}
         {err && <p className="rounded-2xl bg-red-500/10 p-4 text-base text-red-300" data-testid="sh-error">{err}</p>}

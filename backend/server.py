@@ -2030,6 +2030,9 @@ logger = logging.getLogger(__name__)
 
 @app.on_event("shutdown")
 async def shutdown_db_client():
-    from utils.cpu_pool import shutdown as stop_cpu_pool
+    from utils.cpu_pool import shutdown as stop_cpu_pool, stop
+    from routers import level_test
     stop_cpu_pool()
+    stop(level_test._pool)
+    level_test._pool = None
     client.close()

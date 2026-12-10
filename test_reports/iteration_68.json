@@ -1,0 +1,38 @@
+{
+  "summary": "Tested the Shadowing Lab async attempt flow and the Prosodia tab (preview). Backend pytest: 7/7 pass. POST /attempt answers in <2.5s with status 'running' for bad pieces, non-audio bytes and unknown sources. The final errors are in Italian ('Pezzo non trovato: torna alle voci e riprova.', 'Non riesco a leggere la registrazione: riprova.', 'Audio non trovato'). A valid us_obama p2-11 cut finished as done with gate.ok=true in 13.6s, and other GETs stayed at 0.11-0.15s during the analysis. The TTS lesson t_6d862ca50cbae86b0bcd has 9 pieces (1.19-2.12s), starting 'A committee of experts' / 'has handed its opinion' / 'on breaches of EU values'. The catalog lesson is not split. Stale running attempts and sources return 'Qualcosa non ha funzionato. Riprova.'. Frontend on mobile 390x844: the Prosodia howto text is right; group text is 20px and IPA 15px. The train bar is position:fixed and the button stays in the viewport and clickable at every scroll position. The bar is removed on the IPA tab. With the cached US text 'Nice to meet you. What do you want to do?' the voice shows 'Steve (americano)' and Ascolta e allenati opens /lms/shadowing/t_6f74… in 0.2s. The session page t_6d862… shows 'Pezzo 1 di 9' with sh-words at 28px. Più lento plays at 0.75x from 0 to 1.31s and then enables sh-record. With a fake mic I simulated failures. POST 500 x3: the slow message appears, then 'Qualcosa non ha funzionato. Riprova.'. Polling aborted then failed: 'Sto ancora preparando l'analisi…', then the Italian backend error. POST network abort: slow message, then the Italian generic message. Polling 404: 'Tentativo non trovato'. No page errors. One important new issue: backend hot-reload hangs (details in critical issues).",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "backend process / uvicorn --reload (server.py shutdown hook + utils/cpu_pool.py + routers/level_test.py pool)", "issue": "Every hot reload (any file save under /app/backend, even in tests/) hangs the backend. Uvicorn logs 'Finished server process' but the old worker never exits, so no new worker starts and every /api call returns 502 or times out (60s) until someone steps in. I reproduced this 3 times. RCA: the shutdown hook only stops the new cpu_pool. The level_test ProcessPoolExecutor worker (the niced one started by warm_one_worker) stays alive, and the parent blocks in waitpid during interpreter exit. Killing that one niced spawn_main child (kill -TERM) unblocked the reload right away. Fix: shut down/terminate level_test._pool in the same shutdown hook (or use a single shared pool), and check that a reload completes. Production restarts/deploys with SIGTERM may hang the same way.", "priority": "HIGH"}
+    ],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "ShadowingSessionPage error banner", "issue": "The sh-error from the previous attempt stays on screen during the next listen and recording. It is cleared only when send() starts. Clear err when the student presses Ascolta/registra.", "selector": "[data-testid='sh-error']", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/trascrizione-fonetica mobile, Prosodia tab", "issues": ["Right after Trascrivi/Prosodia, the fixed train bar (~107px) covers the result pane tab row and the howto at scroll 0. The user has to scroll to see the instruction. Consider scrolling the pane into view after transcription.", "At the very bottom of the page, the fixed bar covers the last footer disclaimer box. Add bottom padding to the footer/body while the bar is shown."]},
+      {"screen": "/lms/shadowing/:src mobile", "issues": ["The global floating notification bell (bottom-left) overlaps the 'Più lento' button."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_shadowing_async_iter68.py", "/app/test_reports/pytest/iter68_shadowing.xml"],
+  "action_items": [
+    "HIGH: Fix the hot-reload/shutdown hang. Terminate the level_test ProcessPoolExecutor workers in the shutdown hook as well (or merge it with utils/cpu_pool), then check that saving a file reloads the backend",
+    "Clear the stale sh-error when a new listen/record starts",
+    "Optional: auto-scroll to the Prosodia pane after transcription, and add bottom padding so the fixed bar does not cover the footer",
+    "Optional: move the floating bell away from the 'Più lento' button on the shadowing session"
+  ],
+  "critical_code_review_comments": [
+    "shadowing.py attempt(): background tasks are kept only in an in-memory set. A restart while a job is running leaves it 'running' until the 300s stale rule; that is acceptable and already shown in Italian.",
+    "cpu_pool has max_workers=1, so concurrent student attempts queue up. With JOB_TIMEOUT_S=150 and polling of 100x1.5s (~150s), heavy load could give the generic error. That is fine for an MVP.",
+    "friendly(): HTTPException details below 500 from source() are Italian ('Audio non trovato', 'Audio ancora in preparazione', 'Audio non disponibile'). Good.",
+    "fitSize caps at 28px. Verified 28px on the short piece."
+  ],
+  "updated_files": ["/app/backend/tests/test_shadowing_async_iter68.py"],
+  "success_rate": {"backend": "100% (7/7) functional; 1 infra issue (reload hang)", "frontend": "100% of requested checks"},
+  "seed_data_creation": "None kept. Test attempts were deleted by id. TEST_stale_* attempt and TEST_src_* source were deleted. The 2 shadow_client_errors created by the simulated failures were deleted. No new TTS sources were created (only the cached US 'Nice to meet you…' text was used).",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Login: POST /api/auth/login {username,password} returns access_token; the frontend reads localStorage vf_token. WARNING: saving any file under /app/backend triggers a reload that hangs. To recover, kill the niced (STAT SN) 'multiprocessing.spawn' child of the uvicorn worker, or run sudo supervisorctl restart backend. getUserMedia works in headless (fake mic), so the recording flow can be driven through sh-record -> sh-autostop -> sh-done. Use page.route on **/api/shadowing/attempt and **/api/shadowing/attempts/FAKE* to simulate failures without Whisper cost."
+}
