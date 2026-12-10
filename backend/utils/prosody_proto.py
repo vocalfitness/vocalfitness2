@@ -10,6 +10,15 @@ from utils.transcriber import transcribe, weak_forms
 
 STEP = 0.01
 SIL_DB, SIL_MIN = 25.0, 0.15
+NOISE_Q, NOISE_MARGIN = 10, 3.0
+
+
+def silence_threshold(iv) -> dict:
+    p95 = float(np.percentile(iv, 95))
+    live = iv[iv > p95 - 60]
+    noise = float(np.percentile(live, NOISE_Q)) if NOISE_Q else None
+    thr = max(p95 - SIL_DB, noise + NOISE_MARGIN) if NOISE_Q else p95 - SIL_DB
+    return {"thr": thr, "p95": p95, "noise": noise}
 NUCLEUS = re.compile(r"eɪ|aɪ|ɔɪ|aʊ|əʊ|oʊ|ɪə|eə|ʊə|[aeiouæɑɒɔəɛɜɪʊʌɚɝ]ː?|[nlm]̩")
 
 
@@ -114,7 +123,8 @@ def analyze(path: str, words: list, text: str, dialect: str, align: list = None,
     it = snd.to_intensity(minimum_pitch=100, time_step=STEP)
     iv, itt = it.values[0], it.xs()
     imax = float(iv.max())
-    thr = float(np.percentile(iv, 95)) - SIL_DB
+    sil = silence_threshold(iv)
+    thr = sil["thr"]
     silent = iv < thr
     bp = call(snd, "Filter (pass Hann band)", 300, 3000, 100).to_intensity(minimum_pitch=100, time_step=STEP)
     bv, bt = bp.values[0], bp.xs()
@@ -213,7 +223,8 @@ def analyze(path: str, words: list, text: str, dialect: str, align: list = None,
         "pitch": {"t": [round(float(x), 3) for x in pt[f > 0]], "st": [round(float(x), 2) for x in st[f > 0]],
                   "raw_t": [round(float(x), 3) for x in p0.xs()[f_raw > 0]],
                   "raw_st": [round(float(12 * np.log2(x / med)), 2) for x in f_raw[f_raw > 0]]},
-        "intensity": {"t": [round(float(x), 3) for x in itt[::2]], "db": [round(float(x), 1) for x in iv[::2]], "max": imax, "thr": thr},
+        "intensity": {"t": [round(float(x), 3) for x in itt[::2]], "db": [round(float(x), 1) for x in iv[::2]], "max": imax, "thr": thr,
+                      "p95": round(sil["p95"], 1), "noise": round(sil["noise"], 1) if sil["noise"] is not None else None},
         "metrics": {
             "praat_ms": praat_ms, "median_hz": round(med), "floor_hz": round(floor), "ceil_hz": round(ceil),
             "voiced_frac": round(float((f > 0).mean()), 2),
