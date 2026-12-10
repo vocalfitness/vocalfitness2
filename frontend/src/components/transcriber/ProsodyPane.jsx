@@ -7,6 +7,10 @@ import BACKEND_URL, { authHeaders } from '../../lib/backend';
 const API = `${BACKEND_URL}/api/shadowing`;
 const ARROW = { fall: '↘', rise: '↗' };
 const MAX = 300;
+const SAMPLE = [
+  { words: ['Nice', 'to', 'meet', 'you.'], accent: 2, tone: 'fall', ipa: 'naɪs tə miːt ju', why: 'la voce scende' },
+  { words: ['What', 'do', 'you', 'want', 'to', 'do?'], accent: 5, tone: 'fall', ipa: 'wʌt də ju wɑnt tə duː', why: 'domanda con «what»: la voce scende' },
+];
 
 const Group = ({ g, i }) => (
   <div className={i ? 'border-t border-slate-200 pt-5' : ''} data-testid={`tr-pros-group-${i}`}>
@@ -48,7 +52,19 @@ export const ProsodyPane = ({ text, dialect, premium }) => {
   };
 
   if (!premium) {
-    return <a href="/abbonamento" className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white p-6 text-slate-600" data-testid="tr-pros-locked"><Lock className="h-4 w-4" />La prosodia è riservata agli abbonati.</a>;
+    return (
+      <div className="relative overflow-hidden rounded-3xl border border-slate-200 bg-white" data-testid="tr-pros-locked">
+        <div className="pointer-events-none select-none space-y-5 p-6 blur-[3px]" aria-hidden>
+          <span className="inline-block rounded-full bg-amber-100 px-4 py-1.5 text-sm font-extrabold uppercase tracking-wide text-amber-800">Prevista dalle regole</span>
+          {SAMPLE.map((g, i) => <Group key={i} g={g} i={i} />)}
+        </div>
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-white/70 p-6 text-center">
+          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-slate-900 text-white"><Lock className="h-6 w-6" /></span>
+          <p className="max-w-sm text-lg font-bold text-slate-900">Con l'abbonamento vedi dove cade l'accento e come si muove la voce nel tuo testo, e ti alleni a ripeterlo.</p>
+          <a href="/abbonamento" className="flex min-h-[52px] items-center rounded-2xl bg-orange-400 px-6 text-lg font-extrabold text-slate-950" data-testid="tr-pros-subscribe">Scopri l'abbonamento</a>
+        </div>
+      </div>
+    );
   }
   const long = text.length > MAX;
   return (

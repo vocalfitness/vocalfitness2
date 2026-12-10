@@ -202,7 +202,8 @@ export const Result = ({ data }) => {
       <div className="mb-6 grid grid-cols-3 gap-1 rounded-2xl bg-slate-100 p-1" data-testid="tr-panes">
         {[['ipa', 'IPA'], ['spoken', 'Parlato'], ['prosody', 'Prosodia']].map(([k, l]) => (
           <button key={k} type="button" data-testid={`tr-pane-${k}`} className={`min-h-[48px] rounded-xl text-lg font-bold ${pane === k ? 'bg-white text-blue-700 shadow' : 'text-slate-600'}`}
-            onClick={() => { setPane(k); setPicked(null); if (k === 'ipa') setMode('seg'); if (k === 'spoken' && mode === 'seg' && available.length) setMode(available[0]); }}>{l}</button>
+            onClick={() => { setPane(k); setPicked(null); if (k === 'ipa') setMode('seg'); if (k === 'spoken' && mode === 'seg' && available.length) setMode(available[0]); }}>
+            <span className="inline-flex items-center gap-1.5">{l}{k === 'prosody' && !data.premium && <Lock className="h-4 w-4" data-testid="tr-pane-prosody-lock" />}</span></button>
         ))}
       </div>
       {pane === 'prosody' ? <ProsodyPane text={data.text} dialect={data.dialect} premium={data.premium} /> : <>

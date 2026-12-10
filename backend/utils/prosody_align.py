@@ -88,7 +88,7 @@ class AlignerError(RuntimeError):
 
 
 async def align_phones(wav: bytes, prons: list, strict: bool = False) -> dict | None:
-    provider = os.environ.get("ALIGNER_PROVIDER", "")
+    provider = (os.environ.get("ALIGNER_PROVIDER") or "modal").strip().lower()
     if provider not in PROVIDERS:
         return None
     t0 = time.perf_counter()
