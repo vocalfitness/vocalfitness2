@@ -3289,3 +3289,9 @@ Backlog post-deploy (non iniziato, su richiesta utente):
 - Inventario clip basato sui dati salvati di ogni clip (voce, impostazioni, data), non sul nome file.
 - Poi: completamento level test con narrazione Steve (versione D).
 - Riferire righe SHADOWING_CLIENT_ERROR in produzione dopo il deploy.
+
+## 10/12/2026 (6) — Speak Right 101: gestione automatica classi (preview, iteration_71 100%)
+- Backend: routers/group_classes.py (enroll con capienza da lms_config group_class_settings [preview=3, default 100], stati open→closed→survey→scheduled→running→done, duplicati → alert, admin enroll bonifico/PayPal manuale, start+sondaggio, sollecito, schedule 12 lezioni + .ics, CSV, my-class, sondaggio pubblico /api/group-survey/{token}, cron /api/cron/group-class-reminders 10:00 Roma); utils/group_class_copy.py (testi default, content store lms_config group_class_copy = solo override); group_course.capture → enroll; mail loggate nel CRM (bookings + lead_activities), notifica admin mail + campanella (group_class_events).
+- Frontend: admin tab "Classi SR101" (pages/admin/AdminGroupClassesTab + groupClasses/*), /lms/la-mia-classe (MyClassPage), /sondaggio-classe/:token (GroupSurveyPage), tile su /lms, copy /corso-gruppo aggiornata, messaggio classe dopo pagamento.
+- Test: backend/tests/e2e_group_classes.py (PayPal simulato in-process). Dati demo preview: Classe 1 (calendario pronto), Classe 2 (aperta, 2).
+- Prima del deploy: rimettere la capienza a 100 in produzione (default 100 se non impostata).

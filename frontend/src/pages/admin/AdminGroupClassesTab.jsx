@@ -8,11 +8,12 @@ import { CopyEditor } from './groupClasses/CopyEditor';
 const AddEnrollee = ({ api, refresh, showToast }) => {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [method, setMethod] = useState('bank');
   const [busy, setBusy] = useState(false);
   const submit = async () => {
     setBusy(true);
     try {
-      const r = await api.post('/enroll', { name, email });
+      const r = await api.post('/enroll', { name, email, method });
       showToast(r.status === 'duplicate' ? `Già iscritto alla ${r.class}: non duplicato` : `Iscritto alla ${r.class} · mail di benvenuto inviata`, r.status === 'duplicate' ? 'error' : undefined);
       setName(''); setEmail(''); await refresh();
     } catch (e) { showToast(e.message, 'error'); }
@@ -20,9 +21,12 @@ const AddEnrollee = ({ api, refresh, showToast }) => {
   };
   return (
     <div className="bg-slate-800 rounded-xl p-4 border border-slate-700 flex flex-wrap items-end gap-2" data-testid="gc-add">
-      <div className="w-full text-sm font-semibold text-white flex items-center gap-2"><UserPlus className="w-4 h-4 text-amber-400" /> Aggiungi iscritto (bonifico)</div>
-      <input placeholder="Nome e cognome" value={name} onChange={(e) => setName(e.target.value)} className={`${inputCls} flex-1 min-w-[180px]`} data-testid="gc-add-name" />
-      <input placeholder="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={`${inputCls} flex-1 min-w-[200px]`} data-testid="gc-add-email" />
+      <div className="w-full text-sm font-semibold text-white flex items-center gap-2"><UserPlus className="w-4 h-4 text-amber-400" /> Aggiungi iscritto</div>
+      <input placeholder="Nome e cognome" disabled={busy} value={name} onChange={(e) => setName(e.target.value)} className={`${inputCls} flex-1 min-w-[180px]`} data-testid="gc-add-name" />
+      <input placeholder="Email" type="email" disabled={busy} value={email} onChange={(e) => setEmail(e.target.value)} className={`${inputCls} flex-1 min-w-[200px]`} data-testid="gc-add-email" />
+      <select value={method} disabled={busy} onChange={(e) => setMethod(e.target.value)} className={inputCls} data-testid="gc-add-method">
+        <option value="bank">Bonifico</option><option value="paypal">PayPal verificato a mano</option>
+      </select>
       <Button disabled={busy || name.trim().length < 2 || !email.includes('@')} onClick={submit} className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold" data-testid="gc-add-submit">Aggiungi iscritto</Button>
     </div>
   );

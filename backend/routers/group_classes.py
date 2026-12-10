@@ -78,12 +78,14 @@ def build_group_classes_router(db, get_admin_user, get_current_user, site: str):
     async def event(type_: str, title: str, **meta):
         await db.group_class_events.insert_one({"id": str(uuid.uuid4()), "type": type_, "title": title, "at": now_iso(), "seen": False, **meta})
 
-    async def enroll(user: dict, name: str, email: str, method: str, order_id: str = "", password: str = None, notify_admin: bool = True) -> dict:
+    async def enroll(user: dict, name: str, email: str, method: str, order_id: str = "", password: str = None, notify_admin: bool = True, admin_added: bool = False) -> dict:
         """Places a paying customer in the open class (max capacity), or flags a duplicate payment. Idempotent per order."""
         async with lock:
             if order_id and await db.group_enrollments.find_one({"order_id": order_id}):
                 return {"status": "already_processed"}
             dup = await db.group_enrollments.find_one({"user_id": user["id"], "class_status": {"$in": list(ACTIVE)}}, {"_id": 0})
+            if dup and admin_added:
+                return {"status": "duplicate", "class": dup["class_name"]}
             if dup:
                 await event("duplicate", f"Pagamento doppio: {name or email} è già iscritto alla {dup['class_name']}",
                             email=email, name=name, class_id=dup["class_id"], method=method, order_id=order_id)
@@ -164,7 +166,18 @@ def build_group_classes_router(db, get_admin_user, get_current_user, site: str):
 
     @router.put("/admin/group-classes/copy")
     async def put_copy(body: dict = Body(...), _: dict = Depends(get_admin_user)):
-        await db.lms_config.update_one({"key": "group_class_copy"}, {"$set": {"value": body}}, upsert=True)
+        from utils.group_class_copy import DEFAULT_COPY
+        override = {}
+        for k, v in DEFAULT_COPY.items():
+            new = body.get(k)
+            if k == "faq":
+                if isinstance(new, list) and all(isinstance(x, list) and len(x) == 2 and all(isinstance(y, str) for y in x) for x in new) and new != v:
+                    override[k] = new
+            elif isinstance(new, dict):
+                diff = {f: new[f] for f in ("subject", "body") if isinstance(new.get(f), str) and new[f].strip() and new[f] != v[f]}
+                if diff:
+                    override[k] = diff
+        await db.lms_config.update_one({"key": "group_class_copy"}, {"$set": {"value": override}}, upsert=True)
         return await copy()
 
     @router.post("/admin/group-classes/enroll")
@@ -173,10 +186,11 @@ def build_group_classes_router(db, get_admin_user, get_current_user, site: str):
         name, email = (body.get("name") or "").strip()[:120], (body.get("email") or "").strip().lower()
         if len(name) < 2 or not EMAIL_RE.match(email):
             raise HTTPException(422, "Nome o email non validi")
+        method = "paypal" if body.get("method") == "paypal" else "bank"
         outcome, user, password = await fulfil_user(db, email, name, now_iso())
         if outcome == "staff":
             raise HTTPException(409, "Questa email appartiene a un account dello staff")
-        return {**await enroll(user, name, email, "bank", f"bank-{uuid.uuid4()}", password), "account": outcome}
+        return {**await enroll(user, name, email, method, f"manual-{uuid.uuid4()}", password, admin_added=True), "account": outcome}
 
     @router.post("/admin/group-classes/{class_id}/close")
     async def close(class_id: str, _: dict = Depends(get_admin_user)):
@@ -227,7 +241,7 @@ def build_group_classes_router(db, get_admin_user, get_current_user, site: str):
         w.writerow(["Nome", "Email", "Classe", "Data iscrizione", "Metodo", "Mail inviate", "Sondaggio: fasce scelte", "Sondaggio: risposto il"])
         for e in data["items"]:
             w.writerow([e["name"], e["email"], e["class_name"], e["enrolled_at"][:16].replace("T", " "),
-                        "bonifico" if e["method"] == "bank" else "PayPal/carta",
+                        "Bonifico" if e["method"] == "bank" else "PayPal/carta",
                         " | ".join(f"{m['subject']} ({m['at'][:10]}{'' if m['ok'] else ', NON inviata'})" for m in e.get("emails", [])),
                         " | ".join(e["survey_labels"]), ((e.get("survey") or {}).get("answered_at") or "")[:16].replace("T", " ")])
         name = data["class"]["name"].replace(" ", "_")
@@ -349,11 +363,14 @@ def build_group_classes_router(db, get_admin_user, get_current_user, site: str):
         if cls.get("recordings_folder_id"):
             recs = await db.member_content.find({"folder_id": cls["recordings_folder_id"]},
                                                 {"_id": 0, "id": 1, "title": 1, "url": 1, "thumbnail_url": 1, "order": 1}).sort("order", 1).to_list(200)
+        faq = c["faq"]
+        if st in ("scheduled", "running", "done"):
+            faq = [[q, "Il calendario della tua classe è fissato: lo trovi in questa pagina, con il link di ogni diretta."] if q == "Quando sono le lezioni?" else [q, a] for q, a in faq]
         return {"enrolled": True, "class_name": cls["name"], "status": st, "headline": headline,
                 "survey": survey_view(en, cls) if st == "survey" else None,
                 "lessons": lessons if st in ("scheduled", "running", "done") else [],
                 "next": nxt if nxt and st in ("scheduled", "running") else None,
-                "recordings": recs, "faq": c["faq"]}
+                "recordings": recs, "faq": faq}
 
     @router.post("/my-class/survey")
     async def my_survey(body: dict = Body(...), user: dict = Depends(get_current_user)):
@@ -368,7 +385,7 @@ def build_group_classes_router(db, get_admin_user, get_current_user, site: str):
         tomorrow, sent = (now + timedelta(days=1)).strftime("%Y-%m-%d"), 0
         async for cls in db.group_classes.find({"status": {"$in": ["scheduled", "running"]}}, {"_id": 0}):
             ls = cls["lessons"]
-            if ls and rome_dt(ls[0]["date"], ls[0]["time"]) <= now + timedelta(days=1) and cls["status"] == "scheduled":
+            if ls and ls[0]["date"] <= now.strftime("%Y-%m-%d") and cls["status"] == "scheduled":
                 await set_status(cls["id"], "running")
             if ls and rome_dt(ls[-1]["date"], ls[-1]["time"]) + timedelta(minutes=60) < now:
                 await set_status(cls["id"], "done")
@@ -390,6 +407,12 @@ def build_group_classes_router(db, get_admin_user, get_current_user, site: str):
         return sent
 
     router.daily = daily
+
+    @router.on_event("startup")
+    async def _indexes():
+        await db.group_enrollments.create_index("order_id", unique=True, sparse=True)
+        await db.group_enrollments.create_index("user_id")
+        await db.group_enrollments.create_index("survey_token", unique=True)
 
     @router.post("/cron/group-class-reminders", status_code=202)
     async def cron(request: Request, background: BackgroundTasks):

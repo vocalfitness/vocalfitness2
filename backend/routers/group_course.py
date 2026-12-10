@@ -39,7 +39,8 @@ OUTCOME_TXT = {
 def admin_email(order: dict, outcome: str, env: str, site: str) -> tuple:
     e = lambda v: _html.escape(str(v or "—"))
     cr = order.get("class_result") or {}
-    klass = {"enrolled": cr.get("class"), "duplicate": f"⚠ già iscritto alla {cr.get('class')}: NON duplicato"}.get(cr.get("status"), "—")
+    klass = {"enrolled": cr.get("class"), "duplicate": f"⚠ già iscritto alla {cr.get('class')}: NON duplicato"}.get(
+        cr.get("status"), "⚠ iscrizione alla classe NON riuscita: riapri la pagina di pagamento o usa «Aggiungi iscritto»" if order.get("outcome") in ("created", "promoted", "already_active") else "—")
     rows = [("Cliente", e(order.get("name"))), ("Email", e(order.get("email"))), ("Classe", e(klass)), ("Importo", f"€{PRICE}"), ("Ordine PayPal", f"<code>{e(order.get('order_id'))}</code>"),
             ("Capture PayPal", f"<code>{e(order.get('capture_id'))}</code>"), ("Ruolo precedente", e(order.get("previous_role") or "nessun account")), ("Ambiente", e(env.upper()))]
     table = "".join(f'<tr><td style="padding:6px 14px 6px 0;color:#64748b">{k}</td><td style="padding:6px 0"><b>{v}</b></td></tr>' for k, v in rows)
@@ -136,6 +137,12 @@ def build_group_course_router(db, site: str, enroll=None) -> APIRouter:
         order = await db.group_course_orders.find_one({"order_id": order_id}, {"_id": 0})
         if not order:
             raise HTTPException(404, "Ordine non trovato")
+        if order["status"] == "completed" and order.get("outcome") in ("created", "promoted", "already_active") and not order.get("class_result"):
+            user = await db.users.find_one({"id": order.get("user_id")}, USER_FIELDS)
+            if user:
+                res = await enroll(user, order.get("name", ""), order["email"], "paypal", order_id, None)
+                await db.group_course_orders.update_one({"order_id": order_id}, {"$set": {"class_result": res}})
+                order["class_result"] = res
         if order["status"] in ("completed", "pending_review"):
             return {"status": order["outcome"], "email": order["email"], "new_account": order["outcome"] == "created", "class": (order.get("class_result") or {}).get("class")}
         claimed = await db.group_course_orders.find_one_and_update({"order_id": order_id, "status": "created"}, {"$set": {"status": "capturing"}})
@@ -165,14 +172,19 @@ def build_group_course_router(db, site: str, enroll=None) -> APIRouter:
         else:
             outcome, user, password = await fulfil_user(db, order["email"], order.get("name", ""), now)
         order["previous_role"] = (user or {}).get("role") if outcome != "created" else ""
+        order["outcome"] = outcome
         status = "pending_review" if outcome == "pending_review" else "completed"
         await db.group_course_orders.update_one({"order_id": order_id}, {"$set": {"status": status, "outcome": outcome, "capture_id": order["capture_id"], "payer_email": order["payer_email"],
                                                                                   "user_id": (user or {}).get("id"), "previous_role": order["previous_role"], "completed_at": now, "updated_at": now}})
         await db.leads.update_many({"source": "group_course", "email": order["email"]}, {"$set": {"group_course_status": outcome, "updated_at": now}})
         if outcome in ("created", "promoted", "already_active"):
-            res = await enroll(user, order.get("name", ""), order["email"], "paypal", order_id, password, notify_admin=False)
-            order["class_result"] = res
-            await db.group_course_orders.update_one({"order_id": order_id}, {"$set": {"class_result": res, "customer_email_sent": res["status"] == "enrolled"}})
+            try:
+                res = await enroll(user, order.get("name", ""), order["email"], "paypal", order_id, password, notify_admin=False)
+            except Exception:  # noqa: BLE001
+                log.exception("group class enroll failed order=%s", order_id)
+                res = {"status": "enroll_failed"}
+            order["class_result"] = res if res["status"] != "enroll_failed" else None
+            await db.group_course_orders.update_one({"order_id": order_id}, {"$set": {"class_result": order["class_result"], "customer_email_sent": res["status"] == "enrolled"}})
         subj, html = admin_email(order, outcome, env, site)
         await db.group_course_orders.update_one({"order_id": order_id}, {"$set": {"admin_notified": await asyncio.to_thread(safe_send, ADMIN_NOTIFY_TO, subj, html)}})
         log.info("group course order=%s email=%s outcome=%s", order_id, order["email"], outcome)

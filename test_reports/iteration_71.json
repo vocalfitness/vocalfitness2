@@ -1,0 +1,45 @@
+{
+  "summary": "Speak Right 101 class management (preview, capacity 3). Every requested flow PASSED. API state: Classe 1 is In corso with 3 enrollees, Classe 2 was Iscrizioni aperte with 2. Admin UI at 1440x900: the 'Classi SR101' tab opens, gc-capacity shows 3. Adding 'QA Uno' (sr101qa1) put him in Classe 2, which went to 3/3 'Iscrizioni chiuse' and logged a class_full event. 'QA Due' (sr101qa2) created Classe 3 (Iscrizioni aperte, 1/3). Adding QA Due again showed the red toast 'Già iscritto alla Classe 3: non duplicato', the count stayed 1, and the gc-alerts box listed the duplicate; gc-alerts-seen hid it. gc-class-3-close set Classe 3 to 'Iscrizioni chiuse'. Classe 2: start, add a slot (Giovedì 20:30), confirm gave 'Sondaggio orari'. The enrollments table has 3 rows with method and sent mails, survey results showed 0 su 3 / 0%. The CSV downloaded as SpeakRight101_Classe_2.csv with a ;-separated header. gc-remind sent the 'Manca solo la tua risposta' mail to all 3. Public survey at 390x844 (QA Uno token): tapping 2 slot buttons set aria-pressed to true, survey-save showed survey-saved, the choice persisted after reload, no horizontal scroll. Dario then answered via API (Giovedì only). Admin results updated to 33% / 67%. Bad token gives 404, an empty or invalid slot gives 422. The schedule panel preselected the most-voted slot (Giovedì) and auto-filled 12 Thursdays (17 Dec to 4 Mar). With a link on lesson 1, confirm gave 'Calendario pronto' and a 'ready' mail logged for all 3. The LessonsPanel shows 12 editable link rows plus the gc-rec-folder select; saving persisted in Mongo (lesson links and folder). Student Anna: /lms tile 'La mia classe · Classe 1' goes to /lms/la-mia-classe. mc-class-name is 'Classe 1', the headline is 'Prossima lezione: venerdì 11 dicembre, ore 19:00', there are 12 mc-lesson-*, and mc-next-link points to meet.vocalfitness.org/sr101-demo. mc-faq has 4 Q&A including 'Posso interagire con il professore?'. Desktop is 2 columns (600 + 400px, container 1020px); mobile is a single 350px column with no overflow. Forming state checked by code review: open/closed gives headline 'In formazione: ti avvisiamo appena è pronta', lessons [] and next null. Copy editor: 5 subject/body templates plus 4 FAQ. The welcome subject edit persisted after reload and was restored to the original (checked in Mongo). Bell: the 'Classi Speak Right 101' section listed the enrolled, duplicate and class_full events; notif-classes-seen-btn cleared them (count went from 19 to 8). /corso-gruppo shows all the required copy and FAQ answers. No payment was made. Read-only pytest regression: 10/10 passed.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/group-course/capture (PENDING captures)", "issue": "outcome 'pending_review' never calls enroll(). When the PayPal payment later clears, nothing puts the customer in a class or sends the welcome mail. The only way is the admin 'Aggiungi iscritto', which logs the method as 'bank' (wrong)."},
+      {"endpoint": "POST /api/group-course/capture", "issue": "The order is marked 'completed' before enroll() runs. If enroll raises (DB error, for example), a repeat capture call returns early, so the paying customer is never enrolled and there is no retry or alert."},
+      {"endpoint": "daily() cron", "issue": "The class switches to 'running' (In corso) on the day before lesson 1 (first lesson <= now+1 day), not on the lesson day."},
+      {"endpoint": "POST /api/admin/group-classes/enroll (duplicate)", "issue": "When the admin adds an existing enrollee by hand, the system also emails the admin '⚠ Pagamento doppio … verifica se serve un rimborso'. That is misleading for a manual bank entry: the toast is enough."},
+      {"endpoint": "enroll() lock", "issue": "asyncio.Lock only works within one process. With several workers or pods, two simultaneous captures could both join a class with one seat left (going over capacity) or create a duplicate. There is no unique index on group_enrollments.order_id or on (user_id, active)."},
+      {"endpoint": "GET export.csv", "issue": "The method column is inconsistent: 'PayPal/carta' is capitalised, 'bonifico' is lowercase (the UI shows 'Bonifico')."},
+      {"endpoint": "PUT /api/admin/group-classes/copy", "issue": "The full copy, including every default, is stored on the first save. Later code changes to the default texts will never reach preview or prod after an admin has saved once. There is also no schema validation."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "AddEnrollee", "issue": "The inputs are not disabled while the request is running, and the form clears on success. Anything typed during the request (about 1–2 s, because SMTP is synchronous) is wiped. Minor.", "selector": "[data-testid=gc-add-name]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/lms/la-mia-classe mobile 390", "issues": ["The 'Prossima diretta' card with the 'Entra nella diretta' button sits below the 12-lesson calendar (y≈931, below the fold). On mobile the next live link is the main action and should come first (order-first on mobile)."]},
+      {"screen": "Admin LessonsPanel", "issues": ["The lesson label column (w-28) wraps unevenly: '#4 · gio 07 gen' then '20:30' on the next line, while '#1 · gio 17 dic 20:30' fits on one line. Widen it to about w-36 or use whitespace-nowrap."]},
+      {"screen": "La mia classe FAQ (scheduled class)", "issues": ["'Quando sono le lezioni?' still says '…che ti mandiamo quando la classe è pronta' even when the calendar is already fixed. Consider status-aware wording."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_group_classes_iter71.py", "/app/backend/tests/gc_state.py", "/app/test_reports/pytest/pytest_iter71.xml"],
+  "action_items": [
+    "Optional: enroll PayPal 'pending_review' orders when the capture later completes (webhook or admin action), with method paypal",
+    "Optional: make capture→enroll resilient (mark the order completed only after enroll succeeds, or alert the admin on failure)",
+    "Optional: on mobile, show the mc-next card before mc-calendar",
+    "Optional: skip the admin 'Pagamento doppio' email for manual bank duplicates, and normalise the CSV method casing"
+  ],
+  "critical_code_review_comments": [
+    "The duplicate check uses user_id among ACTIVE statuses (done is excluded), so a student from a concluded class can enroll again. Correct.",
+    "survey_token is excluded from the admin enrollments response. Good.",
+    "my-class recordings read member_content by folder_id with no folder visibility check. Intended (folder linked to class), but linking a 'Riservata' folder exposes it to the whole class.",
+    "set_status() keeps class_status denormalised on enrollments. All transitions go through it. Good."
+  ],
+  "updated_files": ["/app/backend/tests/test_group_classes_iter71.py", "/app/backend/tests/gc_state.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "Through the admin UI: QA Uno (admissions+sr101qa1) is in Classe 2; QA Due (admissions+sr101qa2) is in Classe 3, which was auto-created and then closed, plus one duplicate event. Classe 2 was started (slots Martedì 19:00 and Giovedì 20:30), took survey answers from QA Uno (both slots) and Dario (Giovedì), then was scheduled on Thursdays at 20:30 from 17 Dec. Lesson links 1–2 are https://zoom.us/j/qa-lesson-1/2. The recordings folder was set and then reset to none. Classes are left in place as requested. Capacity stays 3. The welcome subject was restored. Real mails went only to admissions+sr101* addresses and the admin.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Current state: Classe 1 is running (Anna, Bruno, Carla). Classe 2 is scheduled (Dario, Elena, QA Uno; Thursdays 20:30). Classe 3 is closed (QA Due). The next payment or bank add will create Classe 4. Deep links like /admin?tab=group-classes are rewritten to /admin, so a reload lands on the Cartelle tab; navigate with the query again. Get survey tokens from Mongo db.group_enrollments.survey_token. Login uses username+password and returns access_token."
+}

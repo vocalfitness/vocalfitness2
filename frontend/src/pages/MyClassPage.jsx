@@ -30,6 +30,14 @@ const Faq = ({ faq }) => (
   </div>
 );
 
+const NextLive = ({ next, testid }) => (
+  <Card title="Prossima diretta" icon={Radio} testid={testid}>
+    <p className="text-xl font-extrabold text-slate-900">Lezione {next.n} · {next.label}</p>
+    {next.link ? <a href={next.link} target="_blank" rel="noreferrer" className="mt-4 flex min-h-[56px] items-center justify-center rounded-2xl bg-blue-600 text-lg font-extrabold text-white" data-testid={`${testid}-link`}>Entra nella diretta</a>
+      : <p className="mt-3 text-base text-slate-600">Il link arriva anche per mail il giorno prima della lezione.</p>}
+  </Card>
+);
+
 export default function MyClassPage() {
   const [d, setD] = useState(null);
   const [err, setErr] = useState('');
@@ -53,6 +61,7 @@ export default function MyClassPage() {
             <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-blue-600/10 px-4 py-2 text-base font-bold text-blue-800" data-testid="mc-headline">{d.headline}</p>
             <div className="mt-8 grid gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start">
               <div className="space-y-5">
+                {d.next && <div className="lg:hidden"><NextLive next={d.next} testid="mc-next" /></div>}
                 {d.survey && <Card title="Scegli i tuoi orari" icon={CalendarDays} testid="mc-survey"><SurveyPicker slots={d.survey.slots} chosen={d.survey.chosen} onSave={(ids) => axios.post(`${API}/survey`, { slot_ids: ids }, { headers: authHeaders() }).then(load)} /></Card>}
                 {['open', 'closed'].includes(d.status) && (
                   <Card title="La tua classe si sta formando" icon={Users} testid="mc-forming">
@@ -74,13 +83,7 @@ export default function MyClassPage() {
                 )}
               </div>
               <div className="space-y-5">
-                {d.next && (
-                  <Card title="Prossima diretta" icon={Radio} testid="mc-next">
-                    <p className="text-xl font-extrabold text-slate-900">Lezione {d.next.n} · {d.next.label}</p>
-                    {d.next.link ? <a href={d.next.link} target="_blank" rel="noreferrer" className="mt-4 flex min-h-[56px] items-center justify-center rounded-2xl bg-blue-600 text-lg font-extrabold text-white" data-testid="mc-next-link">Entra nella diretta</a>
-                      : <p className="mt-3 text-base text-slate-600">Il link arriva anche per mail il giorno prima della lezione.</p>}
-                  </Card>
-                )}
+                {d.next && <div className="hidden lg:block"><NextLive next={d.next} testid="mc-next-desktop" /></div>}
                 <Card title="Domande frequenti" testid="mc-faq-card"><Faq faq={d.faq} /></Card>
                 <p className="text-center text-sm text-slate-500">Per qualsiasi domanda scrivici su <a href="https://wa.me/393515765749" className="font-bold text-blue-600">WhatsApp: +39 351 576 5749</a></p>
               </div>

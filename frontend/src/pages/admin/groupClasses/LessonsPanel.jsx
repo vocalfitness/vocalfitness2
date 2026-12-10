@@ -12,7 +12,7 @@ export const LessonsPanel = ({ cls, folders, onSave, busy }) => {
       <div className="grid gap-2 md:grid-cols-2">
         {cls.lessons.map((l, i) => (
           <div key={i} className="flex items-center gap-2" data-testid={`gc-lesson-${i}`}>
-            <span className="w-28 shrink-0 text-xs text-slate-300">#{i + 1} · {new Date(`${l.date}T12:00:00`).toLocaleDateString('it-IT', { weekday: 'short', day: '2-digit', month: 'short' })} {l.time}</span>
+            <span className="w-40 shrink-0 whitespace-nowrap text-xs text-slate-300">#{i + 1} · {new Date(`${l.date}T12:00:00`).toLocaleDateString('it-IT', { weekday: 'short', day: '2-digit', month: 'short' })} {l.time}</span>
             <input value={links[i]} placeholder="Link diretta" onChange={(e) => setLinks(links.map((x, j) => (j === i ? e.target.value : x)))} className={`${inputCls} flex-1 min-w-0`} data-testid={`gc-lesson-link-${i}`} />
             {l.reminder_sent_at && <span className="text-[10px] text-emerald-400">promemoria ✓</span>}
           </div>
