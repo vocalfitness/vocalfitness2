@@ -75,17 +75,29 @@ export default function ProtoProsodyPage() {
     })().catch((e) => setErr(e.message));
   }, [token, isAdmin, mode]);
 
+  const [jobs, setJobs] = useState([]);
+  const loadJobs = async () => setJobs((await axios.get(`${API}/jobs`, { headers })).data);
+  useEffect(() => { if (token && isAdmin) loadJobs().catch(() => {}); }, [token, isAdmin]);
+  useEffect(() => {
+    if (!jobs.some((j) => j.status === 'running')) return undefined;
+    const t = setTimeout(() => loadJobs().catch(() => {}), 2500);
+    return () => clearTimeout(t);
+  }, [jobs]);
+
+  const openJob = async (j) => {
+    const { data } = await axios.get(`${API}/jobs/${j.id}`, { headers });
+    if (data.status === 'done') setUp({ label: `Analisi ${j.name} · ${j.dialect} · ${j.provider || 'nessun allineatore'}`, data: data.result, src: null });
+  };
+
   const upload = async (file) => {
     if (!file) return;
     setBusy(true); setErr('');
     try {
-      const t0 = performance.now();
       const wav = await fileToWav(file).catch(() => { throw new Error('Questo browser non riesce a leggere il file'); });
-      const convertMs = Math.round(performance.now() - t0);
       const fd = new FormData();
-      fd.append('file', wav, 'clip.wav'); fd.append('dialect', dialect);
-      const { data } = await axios.post(`${API}/analyze`, fd, { headers });
-      setUp({ label: `Caricato: ${file.name} · convertito nel browser in ${convertMs} ms (${Math.round(wav.size / 1024)} KB)`, data, src: URL.createObjectURL(wav) });
+      fd.append('file', wav, `${file.name.replace(/\.[^.]+$/, '')}.wav`); fd.append('dialect', dialect);
+      await axios.post(`${API}/analyze`, fd, { headers });
+      await loadJobs();
     } catch (e) { setErr(e.response?.data?.detail || e.message); }
     setBusy(false);
   };
@@ -97,7 +109,7 @@ export default function ProtoProsodyPage() {
       <h1 className="text-2xl font-bold">Prototipo tecnico · prosodia misurata dal segnale</h1>
       <p className="mb-3 text-sm text-slate-400">Solo anteprima, solo admin. Punti azzurri = pitch pulito (semitoni dalla mediana del parlante), punti grigi = pitch grezzo, area = intensità, bande rosse = pause misurate, ● = accento, ◆ = ultimo accento del gruppo, tacche = confini di sillaba (piene = misurati, tratteggiate = stimati).</p>
       <div className="mb-3 flex gap-2" data-testid="proto-mode">
-        {[['aligned', 'Tempi: allineatore (calcolo locale salvato)'], ['live', 'Tempi: allineatore su Replicate, dal vivo'], ['whisper', 'Tempi: Whisper']].map(([k, l]) => (
+        {[['aligned', 'Tempi: allineatore (calcolo locale salvato)'], ['live', 'Tempi: allineatore esterno, dal vivo'], ['whisper', 'Tempi: Whisper']].map(([k, l]) => (
           <button key={k} onClick={() => setMode(k)} data-testid={`proto-mode-${k}`}
             className={`rounded px-3 py-1 text-sm ${mode === k ? 'bg-cyan-600 text-white' : 'bg-slate-800 text-slate-300'}`}>{l}</button>
         ))}
@@ -107,8 +119,17 @@ export default function ProtoProsodyPage() {
           <option value="RP">RP</option><option value="US">US</option>
         </select>
         <input type="file" accept="audio/*,video/*" onChange={(e) => upload(e.target.files[0])} className="text-sm" data-testid="proto-upload-input" />
-        {busy && <span className="text-sm text-amber-300" data-testid="proto-busy">Analisi in corso…</span>}
+        {busy && <span className="text-sm text-amber-300" data-testid="proto-busy">Invio…</span>}
         {err && <span className="text-sm text-red-400" data-testid="proto-error">{String(err)}</span>}
+      </div>
+      <div className="mb-6 rounded border border-slate-700 p-3" data-testid="proto-jobs">
+        <p className="mb-2 text-sm text-slate-400">Analisi in coda: puoi chiudere la pagina, il risultato resta qui.</p>
+        {jobs.map((j) => (
+          <button key={j.id} onClick={() => openJob(j)} disabled={j.status !== 'done'} data-testid={`proto-job-${j.id}`}
+            className="mr-2 mb-2 rounded bg-slate-800 px-3 py-1 text-left text-xs disabled:opacity-60">
+            {j.name} · {j.dialect} · {j.status === 'running' ? 'in corso…' : j.status === 'done' ? 'pronta' : `errore: ${j.error}`}
+          </button>
+        ))}
       </div>
       {up && <Clip title={up.label} data={up.data} src={up.src} testid="proto-clip-upload" />}
       {clips.map((c) => <Clip key={c.id} title={c.label} data={c.data} src={c.src} testid={`proto-clip-${c.id}`} />)}

@@ -1,4 +1,4 @@
-"""Phoneme alignment via the external Replicate model. Returns None on any failure (caller falls back to Praat-only)."""
+"""Phoneme alignment via an external provider (ALIGNER_PROVIDER = modal | replicate). Returns None on any failure (caller falls back to Praat-only)."""
 import asyncio
 import json
 import logging
@@ -12,6 +12,7 @@ from utils.transcriber import cmu_pron
 
 API = "https://api.replicate.com/v1"
 MODEL = "vocalfitness/phoneme-aligner"
+MODAL_APP, MODAL_CLS = "vocalfitness-aligner", "Aligner"
 TIMEOUT_S = 150
 VOWEL = re.compile(r"\d$")
 log = logging.getLogger(__name__)
@@ -35,11 +36,8 @@ def phones_for(words: list, dialect: str) -> list:
     return out
 
 
-async def align(wav: bytes, words: list, dialect: str) -> dict | None:
-    token = os.environ.get("REPLICATE_API_TOKEN")
-    if not token:
-        return None
-    head = {"Authorization": f"Bearer {token}"}
+async def _replicate(wav: bytes, phones: str) -> dict:
+    head = {"Authorization": f"Bearer {os.environ['REPLICATE_API_TOKEN']}"}
     t0 = time.perf_counter()
     file_id = None
     try:
@@ -48,8 +46,7 @@ async def align(wav: bytes, words: list, dialect: str) -> dict | None:
             up.raise_for_status()
             file_id = up.json()["id"]
             ver = (await c.get(f"{API}/models/{MODEL}", headers=head)).json()["latest_version"]["id"]
-            r = await c.post(f"{API}/predictions", headers=head,
-                             json={"version": ver, "input": {"audio": up.json()["urls"]["get"], "phones": json.dumps(phones_for(words, dialect))}})
+            r = await c.post(f"{API}/predictions", headers=head, json={"version": ver, "input": {"audio": up.json()["urls"]["get"], "phones": phones}})
             r.raise_for_status()
             pred = r.json()
             while pred["status"] not in ("succeeded", "failed", "canceled"):
@@ -61,12 +58,8 @@ async def align(wav: bytes, words: list, dialect: str) -> dict | None:
         if pred["status"] != "succeeded":
             raise RuntimeError(pred.get("error") or pred["status"])
         res = json.loads(pred["output"])
-        res["meta"].update(total_s=round(time.perf_counter() - t0, 1), predict_s=(pred.get("metrics") or {}).get("predict_time"),
-                           prediction_id=pred["id"])
+        res["meta"].update(predict_s=(pred.get("metrics") or {}).get("predict_time"), prediction_id=pred["id"])
         return res
-    except Exception as e:  # noqa: BLE001
-        log.warning("Replicate align failed: %s", e)
-        return None
     finally:
         if file_id:
             try:
@@ -74,3 +67,26 @@ async def align(wav: bytes, words: list, dialect: str) -> dict | None:
                     await c.delete(f"{API}/files/{file_id}", headers=head)
             except Exception:  # noqa: BLE001
                 pass
+
+
+async def _modal(wav: bytes, phones: str) -> dict:
+    import modal
+    aligner = modal.Cls.from_name(MODAL_APP, MODAL_CLS)()
+    return json.loads(await asyncio.wait_for(aligner.align.remote.aio(wav, phones), TIMEOUT_S))
+
+
+PROVIDERS = {"modal": _modal, "replicate": _replicate}
+
+
+async def align(wav: bytes, words: list, dialect: str) -> dict | None:
+    provider = os.environ.get("ALIGNER_PROVIDER", "")
+    if provider not in PROVIDERS:
+        return None
+    t0 = time.perf_counter()
+    try:
+        res = await PROVIDERS[provider](wav, json.dumps(phones_for(words, dialect)))
+        res["meta"].update(provider=provider, total_s=round(time.perf_counter() - t0, 1))
+        return res
+    except Exception as e:  # noqa: BLE001
+        log.warning("%s align failed: %s", provider, e)
+        return None

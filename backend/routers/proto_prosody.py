@@ -5,6 +5,8 @@ import json
 import os
 import tempfile
 import time
+import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
@@ -55,7 +57,18 @@ async def _run(data: bytes, name: str, dialect: str, use_align: bool = True) -> 
     return res
 
 
-def build_proto_prosody_router(get_admin_user) -> APIRouter:
+def build_proto_prosody_router(get_admin_user, db) -> APIRouter:
+    jobs = db.prosody_jobs
+    running = set()
+
+    async def work(jid: str, data: bytes, name: str, dialect: str):
+        try:
+            res = await _run(data, name, dialect)
+            upd = {"status": "done", "result": res}
+        except Exception as e:  # noqa: BLE001
+            upd = {"status": "failed", "error": getattr(e, "detail", None) or str(e)}
+        await jobs.update_one({"_id": jid}, {"$set": {**upd, "finished_at": datetime.now(timezone.utc).isoformat()}})
+
     router = APIRouter(prefix="/proto/prosody", dependencies=[Depends(get_admin_user)])
 
     @router.get("/samples")
@@ -95,6 +108,27 @@ def build_proto_prosody_router(get_admin_user) -> APIRouter:
         data = await file.read()
         if not data or len(data) > 10 * 1024 * 1024:
             raise HTTPException(400, "Audio vuoto o oltre 10 MB")
-        return await _run(data, file.filename or "clip.mp3", "US" if dialect == "US" else "RP")
+        name = file.filename or "clip.mp3"
+        if os.path.splitext(name)[1].lower() not in READABLE:
+            raise HTTPException(400, "Prototipo: solo mp3, wav, flac, ogg")
+        jid = uuid.uuid4().hex
+        await jobs.insert_one({"_id": jid, "status": "running", "name": name, "dialect": dialect,
+                               "provider": os.environ.get("ALIGNER_PROVIDER"), "created_at": datetime.now(timezone.utc).isoformat()})
+        task = asyncio.create_task(work(jid, data, name, "US" if dialect == "US" else "RP"))
+        running.add(task)
+        task.add_done_callback(running.discard)
+        return {"job_id": jid, "status": "running"}
+
+    @router.get("/jobs")
+    async def list_jobs():
+        docs = await jobs.find({}, {"result": 0}).sort("created_at", -1).to_list(20)
+        return [{"id": d.pop("_id"), **d} for d in docs]
+
+    @router.get("/jobs/{jid}")
+    async def get_job(jid: str):
+        d = await jobs.find_one({"_id": jid})
+        if not d:
+            raise HTTPException(404, "Analisi non trovata")
+        return {"id": d.pop("_id"), **d}
 
     return router
