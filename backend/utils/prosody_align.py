@@ -79,12 +79,16 @@ PROVIDERS = {"modal": _modal, "replicate": _replicate}
 
 
 async def align(wav: bytes, words: list, dialect: str) -> dict | None:
+    return await align_phones(wav, phones_for(words, dialect))
+
+
+async def align_phones(wav: bytes, prons: list) -> dict | None:
     provider = os.environ.get("ALIGNER_PROVIDER", "")
     if provider not in PROVIDERS:
         return None
     t0 = time.perf_counter()
     try:
-        res = await PROVIDERS[provider](wav, json.dumps(phones_for(words, dialect)))
+        res = await PROVIDERS[provider](wav, json.dumps(prons))
         res["meta"].update(provider=provider, total_s=round(time.perf_counter() - t0, 1))
         return res
     except Exception as e:  # noqa: BLE001

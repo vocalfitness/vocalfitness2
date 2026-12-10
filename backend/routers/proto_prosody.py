@@ -13,7 +13,8 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 
 from asr import whisper
-from utils.prosody_align import align
+from utils.prosody_align import align, align_phones
+from utils import prosody_compare as pc
 from utils.prosody_proto import analyze
 
 DIR = Path(__file__).resolve().parent.parent / "data" / "proto_prosody"
@@ -70,13 +71,63 @@ def _duration(data: bytes, ext: str) -> float:
         return parselmouth.Sound(f.name).duration
 
 
+def _model(sid: str) -> dict:
+    return json.loads((DIR / f"{sid}.aligned.json").read_text(encoding="utf-8"))
+
+
+def _model_segment(sid: str, seg: dict) -> tuple[dict, list]:
+    import parselmouth
+    full = _model(sid)
+    ws = full["words"][seg["first"]:seg["last"] + 1]
+    prev = full["words"][seg["first"] - 1]["raw_end"] if seg["first"] else 0.0
+    nxt = full["words"][seg["last"] + 1]["raw_start"] if seg["last"] + 1 < len(full["words"]) else full["duration"]
+    a = max(0.0, seg["start"] - min(0.3, (seg["start"] - prev) / 2))
+    b = min(full["duration"], seg["end"] + min(0.3, (nxt - seg["end"]) / 2))
+    sh = lambda x: round(x - a, 3)  # noqa: E731
+    al = [{"start": sh(w["raw_start"]), "end": sh(w["raw_end"]),
+           "phones": [{**p, "start": sh(p["start"]), "end": sh(p["end"])} for p in w["phones"]]} for w in ws]
+    words = [{"word": w["word"], "start": x["start"], "end": x["end"]} for w, x in zip(ws, al)]
+    text = " ".join(w["word"] + w["punct"] for w in ws)
+    with tempfile.NamedTemporaryFile(suffix=".wav") as f:
+        parselmouth.Sound(str(DIR / f"{sid}.wav")).extract_part(a, b).save(f.name, "WAV")
+        res = analyze(f.name, words, text, SAMPLES[sid]["dialect"], al)
+    prons = [[p["p"] + ("" if p["stress"] is None else str(p["stress"])) for p in w["phones"]] for w in ws]
+    return res, prons
+
+
+async def _compare(sid: str, seg: dict, data: bytes) -> dict:
+    model, prons = await asyncio.to_thread(_model_segment, sid, seg)
+    def opener():
+        buf = io.BytesIO(data)
+        buf.name = "student.wav"
+        return buf
+    r = await whisper(opener, "proto_prosody_compare", language="en")
+    heard = ((r.get("text") if isinstance(r, dict) else getattr(r, "text", "")) or "").split()
+    gate = pc.text_gate([w["word"] for w in model["words"]], heard)
+    base = {"segment": seg, "gate": gate}
+    if not gate["ok"]:
+        return base
+    t0 = time.perf_counter()
+    al = await align_phones(data, prons)
+    if not al:
+        raise RuntimeError("Allineatore non disponibile: riprova tra poco")
+    align_ms = int((time.perf_counter() - t0) * 1000)
+    words = [{"word": m["word"], "start": a["start"], "end": a["end"]} for m, a in zip(model["words"], al["words"])]
+    with tempfile.NamedTemporaryFile(suffix=".wav") as f:
+        f.write(data)
+        f.flush()
+        student = await asyncio.to_thread(analyze, f.name, words, model["text"], model["dialect"], al["words"])
+    student["metrics"].update(align_ms=align_ms, aligner=al["meta"])
+    return {**base, "model": model, "student": student, "comparison": pc.compare(model, student)}
+
+
 def build_proto_prosody_router(get_admin_user, db) -> APIRouter:
     jobs = db.prosody_jobs
     running = set()
 
-    async def work(jid: str, data: bytes, name: str, dialect: str):
+    async def work(jid: str, coro):
         try:
-            res = await _run(data, name, dialect)
+            res = await coro
             upd = {"status": "done", "result": res}
         except Exception as e:  # noqa: BLE001
             upd = {"status": "failed", "error": getattr(e, "detail", None) or str(e)}
@@ -131,16 +182,49 @@ def build_proto_prosody_router(get_admin_user, db) -> APIRouter:
         if seconds > MAX_CLIP_S + 0.5:
             raise HTTPException(400, too_long_message(seconds))
         jid = uuid.uuid4().hex
-        await jobs.insert_one({"_id": jid, "status": "running", "name": name, "dialect": dialect,
+        await jobs.insert_one({"_id": jid, "kind": "analyze", "status": "running", "name": name, "dialect": dialect,
                                "provider": os.environ.get("ALIGNER_PROVIDER"), "created_at": datetime.now(timezone.utc).isoformat()})
-        task = asyncio.create_task(work(jid, data, name, "US" if dialect == "US" else "RP"))
+        task = asyncio.create_task(work(jid, _run(data, name, "US" if dialect == "US" else "RP")))
+        running.add(task)
+        task.add_done_callback(running.discard)
+        return {"job_id": jid, "status": "running"}
+
+    @router.get("/samples/{sid}/segments")
+    async def list_segments(sid: str):
+        if sid not in SAMPLES:
+            raise HTTPException(404, "Clip non trovata")
+        return pc.segments(_model(sid))
+
+    @router.post("/compare")
+    async def compare(sid: str = Form(...), segment: str = Form(...), file: UploadFile = File(...)):
+        if sid not in SAMPLES:
+            raise HTTPException(404, "Clip non trovata")
+        seg = next((s for s in pc.segments(_model(sid)) if s["id"] == segment), None)
+        if not seg:
+            raise HTTPException(404, "Segmento non trovato")
+        data = await file.read()
+        if not data or len(data) > 10 * 1024 * 1024:
+            raise HTTPException(400, "Audio vuoto o oltre 10 MB")
+        try:
+            seconds = await asyncio.to_thread(_duration, data, ".wav")
+        except Exception:  # noqa: BLE001
+            raise HTTPException(400, "Non riesco a leggere questa registrazione")
+        limit = seg["dur"] + 3
+        if seconds > limit + 0.5:
+            raise HTTPException(400, f"La registrazione dura {round(seconds)} secondi: per questo segmento il massimo è {round(limit)} secondi.")
+        jid = uuid.uuid4().hex
+        await jobs.insert_one({"_id": jid, "kind": "compare", "status": "running", "name": seg["text"], "sid": sid, "segment": segment,
+                               "dialect": SAMPLES[sid]["dialect"], "provider": os.environ.get("ALIGNER_PROVIDER"),
+                               "created_at": datetime.now(timezone.utc).isoformat()})
+        task = asyncio.create_task(work(jid, _compare(sid, seg, data)))
         running.add(task)
         task.add_done_callback(running.discard)
         return {"job_id": jid, "status": "running"}
 
     @router.get("/jobs")
-    async def list_jobs():
-        docs = await jobs.find({}, {"result": 0}).sort("created_at", -1).to_list(20)
+    async def list_jobs(kind: str = "analyze"):
+        q = {"kind": "compare"} if kind == "compare" else {"kind": {"$ne": "compare"}}
+        docs = await jobs.find(q, {"result": 0}).sort("created_at", -1).to_list(20)
         return [{"id": d.pop("_id"), **d} for d in docs]
 
     @router.get("/jobs/{jid}")
