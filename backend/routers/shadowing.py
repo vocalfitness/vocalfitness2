@@ -382,12 +382,16 @@ def build_shadowing_router(db, get_current_user) -> APIRouter:
                                                               "started_at": datetime.now(timezone.utc).isoformat()}})
         await generate(d["_id"], d["text"], d["dialect"])
 
+    booted_at = datetime.now(timezone.utc).isoformat()
+
     async def regenerate_outdated():
         """System job: re-reads every saved reading with the current voice settings (never counts toward the daily limit)."""
         await asyncio.sleep(30)
         done = 0
         async for d in sources.find({"kind": "tts", "$or": [{"version": {"$ne": TTS_VERSION}}, {"status": "running"}]},
                                      {"text": 1, "dialect": 1, "status": 1, "version": 1, "started_at": 1, "created_at": 1}):
+            if d["status"] == "running" and (d.get("started_at") or d.get("created_at") or "") >= booted_at:
+                continue
             try:
                 await regenerate(d)
                 done += 1

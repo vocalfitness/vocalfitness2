@@ -14,7 +14,10 @@ const path = (pts, f) => pts.map((p, i) => `${i ? 'L' : 'M'}${f(p).map((v) => v.
 
 const yAt = (pts, x) => {
   const k = pts.findIndex((p) => p[0] >= x);
-  return (pts[k < 0 ? pts.length - 1 : k] || [0, 0])[1];
+  if (k < 0) return pts[pts.length - 1][1];
+  if (k === 0) return pts[0][1];
+  const [x0, y0] = pts[k - 1], [x1, y1] = pts[k];
+  return y0 + ((y1 - y0) * (x - x0)) / ((x1 - x0) || 1);
 };
 
 export const Melody = ({ model = [], student, accentX, color = '#22d3ee', testid }) => {

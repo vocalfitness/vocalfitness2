@@ -73,9 +73,11 @@ const Progress = ({ n, i }) => (
 );
 
 export const NavRow = ({ onPrev, onSkip, canPrev }) => (
-  <div className="mt-6 grid grid-cols-2 gap-3 lg:ml-auto lg:w-full lg:max-w-lg" data-testid="sh-nav">
+  <div className="mt-6 lg:grid lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:gap-10" data-testid="sh-nav">
+    <div className="grid grid-cols-2 gap-3 lg:col-start-2">
     <button type="button" onClick={onPrev} disabled={!canPrev} className="min-h-[48px] rounded-2xl border border-[#2c3a5e] px-3 text-base font-bold text-slate-300 disabled:opacity-30" data-testid="sh-prev">← Pezzo precedente</button>
     <button type="button" onClick={onSkip} className="min-h-[48px] rounded-2xl border border-[#2c3a5e] px-3 text-base font-bold text-slate-300" data-testid="sh-skip">Salta questo pezzo →</button>
+    </div>
   </div>
 );
 
@@ -151,7 +153,7 @@ const Result = ({ piece, res, onModel, onMine, onRetry, onNext, lastPiece, onWor
   return (
     <div className="flex flex-1 flex-col lg:grid lg:flex-none lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:items-start lg:gap-10" data-testid="sh-result">
       <div>
-      <h1 className="mt-2 text-4xl font-extrabold" data-testid="sh-headline">{res.headline}</h1>
+      <h1 className="mt-2 text-4xl font-extrabold lg:mt-5" data-testid="sh-headline">{res.headline}</h1>
       <div className="mt-5 rounded-3xl border border-[#26304f] bg-[#121a33] p-5 lg:p-8">
         <Melody model={res.curves.model} student={res.curves.student} accentX={piece.accent_x} testid="sh-overlay" />
         <p className="font-extrabold leading-tight" style={{ fontSize: fitSize(piece.words) }} data-testid="sh-result-words">
@@ -174,7 +176,7 @@ const Result = ({ piece, res, onModel, onMine, onRetry, onNext, lastPiece, onWor
           return (
             <div key={k} className={`rounded-2xl p-4 ${bad ? 'border-2 border-orange-400 bg-[#2a1d12]' : 'bg-[#14223d]'}`} data-testid={`sh-card-${k}`}>
               <p className="text-lg font-extrabold">{l}</p>
-              <p className={`text-lg font-bold ${bad ? 'text-orange-300' : v ? 'text-cyan-300' : 'text-slate-400'}`}>{bad ? 'Da allenare' : v ? <><Check className="inline h-5 w-5" /> Come il modello</> : 'Non misurabile'}</p>
+              <p className={`text-lg font-bold lg:text-base ${bad ? 'text-orange-300' : v ? 'text-cyan-300' : 'text-slate-400'}`}>{bad ? 'Da allenare' : v ? <><Check className="inline h-5 w-5" /> Come il modello</> : 'Non misurabile'}</p>
               {k === 'accent' && <p className="text-sm text-slate-400">stima automatica</p>}
             </div>
           );

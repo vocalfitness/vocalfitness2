@@ -3276,3 +3276,9 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - Frontend: NavRow sempre (← Pezzo precedente / Salta questo pezzo →), box errore con Riprova, crash boundary con 4 azioni; confronto parola con volume pareggiato, 0,3 s, pill Modello → Tu; stop preciso con requestAnimationFrame.
 - Trascrittore gratuito: riquadro upsell nascosto nella scheda Prosodia.
 - Voce: eleven_multilingual_v2, stability 0.45, similarity 0.85, style 0, speaker boost; campioni A/B/C/D(v4) in /voice-samples/ (da rimuovere dopo la scelta). TTS_VERSION da incrementare dopo la scelta per rigenerare la cache.
+
+## 10/12/2026 (4) — Voce Steve "D" + layout desktop (preview, iteration_70)
+- Configurazione unica: utils/studio_model.STEVE_TTS (eleven_v4, stability 0.40, similarity 0.75, style 0.25, speaker boost) via voice_profile(); applicata in elevenlabs.synthesize_and_store (tutte le generazioni Steve) e shadowing.tts_audio. Clip SSML/IPA con Steve → multilingual_v2 (v3/v4 non supportano <phoneme>). George invariato (GEORGE_TTS).
+- Letture "Ascolta e allenati": TTS_VERSION v3; rigenerazione di sistema all'avvio (regenerate_outdated) e su richiesta, senza consumare la quota 20/giorno; id lettura = hash(accent|testo).
+- Inventario clip Steve pubblicate: GET /api/admin/audio/regen/steve-inventory (preview: 35 clip, scheda ae-trap). Non rigenerate.
+- Desktop ≥1024px: griglia clip 2–3 colonne, esercizio/risultato a due colonne, max 1100px, testo ×1.5; telefono invariato.

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="4" time="7.175" timestamp="2026-12-10T15:20:40.891666+00:00" hostname="agent-env-3d5a8dc9-b94d-49b0-9ed8-e705d2c7c945"><testcase classname="tests.test_steve_profile_iter70" name="test_voice_profile_unit" time="0.001" /><testcase classname="tests.test_steve_profile_iter70" name="test_steve_inventory" time="2.468" /><testcase classname="tests.test_steve_profile_iter70" name="test_steve_inventory_requires_admin" time="0.189" /><testcase classname="tests.test_steve_profile_iter70" name="test_regen_not_counted" time="4.288"><failure message="KeyError: 'created_by'">tests/test_steve_profile_iter70.py:74: in test_regen_not_counted
+    assert after["created_by"] == before["created_by"]
+           ^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'created_by'</failure></testcase></testsuite></testsuites>

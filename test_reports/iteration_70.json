@@ -1,0 +1,39 @@
+{
+  "summary": "Tested backend and frontend. Code review: STEVE_TTS (eleven_v4, stability 0.40, similarity 0.75, style 0.25, speaker boost) is defined only in utils/studio_model.py, and voice_profile() returns it only for Steve's voice id 6GbJjwgRO844U2uhpyKK. synthesize_and_store overrides model and settings for Steve, and SSML phoneme clips fall back to multilingual_v2 on v3/v4. tts_audio in shadowing.py uses voice_profile for US and GEORGE_TTS for RP. The hardcoded multilingual_v2 settings in phoneme_studio TTS_ARGS go through synthesize_and_store, so Steve still gets his profile there. No other place hardcodes Steve settings. PASS: GET /api/admin/audio/regen/steve-inventory returns exactly {voice_id, total_clips:35, collections:{phoneme_cards:{docs:1, clips:35, by_doc:{ae-trap:35}}}}; without a token it returns 401/403. Regeneration (only one run): I set t_6f74bc623559094f89cd to version v2, then POST /api/shadowing/tts as admin returned {id, status:'running'} with no 429. It was ready within about 5s with version v3 and a new started_at. created_at did not change. This document never had a created_by field, so the test now uses .get(). The lesson reloads ('Nice to meet you.' / 'What do you want to do?'). The admin had 5 new readings today, so the 429 path was only checked by code review: existing documents skip the quota count, and created_at/created_by sit in $setOnInsert. Frontend at 1440x900: the sh-clip-grid has 3 columns of 327px on the US tab (3 clips including lv_meade; RP has 2). The content is 1100px wide and centered at x 170–1270. On the listen screen the left card is 580px (melody 176px tall, sh-words 42px) and the right column is 400px with sh-play, sh-record and sh-slow; sh-nav sits below. On the result screen (attempts GET routed to the sample, fake mic, POST /attempt also routed so no DB writes), the left has the headline 'Ci sei quasi', the overlay melody, words at 42px and the Modello/Tu buttons. The right has the 4 cards, the tip, history, Riprova and Pezzo successivo. At 390x844 everything is one column: cards stacked at 350px, sh-words 28px, buttons below the card, no horizontal scroll. Word compare at both sizes: tapping sh-word-0 lights Modello at about 70ms (on for 150ms), then a 300ms gap, then Tu (on for 170ms), then both go off. sh-word-3 follows the same pattern. Code review of useWordCompare: the RMS gain (TARGET_RMS 0.08, clamped 0.25–4) is applied in part() to both the model and student segments.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "shadowing regenerate_outdated (startup)", "issue": "The query also picks docs with status 'running'. Every backend restart, including each hot reload, regenerates any reading that is mid-generation, even a fresh one only a few seconds old (not stale). This spends extra ElevenLabs credits, and two generate() calls for the same sid can race. The log showed '1 saved readings regenerated' at 15:19:28 after a reload. Suggest using the _stale() criterion instead of every running doc."},
+      {"endpoint": "GET /api/admin/audio/regen/steve-inventory", "issue": "It scans every document of every collection and dumps each one with json_util. That is fine now, but it will get slow as the data grows. Admin-only and read-only."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Session desktop (listen/result)", "issues": [
+        "sh-nav is 512px wide (lg:max-w-lg) but the right column is 400px. It starts at x=718 and reaches under the left card, so it does not line up with the right column.",
+        "Result: the 'Ci sei quasi' headline is only 8px below the progress bar (mt-2), while the listen card has 20px. It looks cramped.",
+        "Result right column: the 194px outcome cards wrap 'Come il modello' onto 2 lines.",
+        "The orange accent dot on the melody sits slightly off the curve (yAt picks the first point at or after x, with no interpolation). This existed before."
+      ]},
+      {"screen": "Mobile 390", "issues": ["The global floating notification bell (bottom-left) covers the Ottieni/Pause cards and the nav buttons. This existed before and is not caused by this change."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_steve_profile_iter70.py", "/app/test_reports/pytest/pytest_iter70.xml"],
+  "action_items": [
+    "Optional: in regenerate_outdated, only re-run 'running' readings that are stale, so hot reloads do not burn ElevenLabs credits",
+    "Optional: on desktop, limit sh-nav to the right-column width (or span the full row) and add top spacing above the result headline"
+  ],
+  "critical_code_review_comments": [
+    "tts(): a 'failed' doc already on v3 goes back through the upsert path with no quota check (correct: it is not new). created_by/created_at are $setOnInsert only, so they are preserved.",
+    "regenerate() keeps created_by/created_at and only sets status, version, error and started_at. Correct.",
+    "useWordCompare gain normalisation is symmetric. AudioBufferSource start() offset t0-0.03 and duration +0.06 are fine."
+  ],
+  "updated_files": ["/app/backend/tests/test_steve_profile_iter70.py", "/app/tests/sh_result_flow.py"],
+  "success_rate": {"backend": "100% (4/4; the one failure was a KeyError in my test because the document has no created_by, fixed, and the assertions were checked by hand)", "frontend": "100%"},
+  "seed_data_creation": "None. Only change: shadow_sources t_6f74bc623559094f89cd version set to v2 and regenerated back to v3 as the briefing asked (1 ElevenLabs call). POST /attempt was mocked, so no shadow_attempts were created.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Login: POST /api/auth/login, then set localStorage vf_token. Fake mic: an init script overriding getUserMedia with an Oscillator MediaStreamDestination. Route POST **/api/shadowing/attempt and GET **/api/shadowing/attempts/** to avoid DB writes. Do not rerun test_regen_not_counted unless needed, because it costs ElevenLabs credits (use -k 'not regen')."
+}
