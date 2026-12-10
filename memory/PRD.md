@@ -3295,3 +3295,10 @@ Backlog post-deploy (non iniziato, su richiesta utente):
 - Frontend: admin tab "Classi SR101" (pages/admin/AdminGroupClassesTab + groupClasses/*), /lms/la-mia-classe (MyClassPage), /sondaggio-classe/:token (GroupSurveyPage), tile su /lms, copy /corso-gruppo aggiornata, messaggio classe dopo pagamento.
 - Test: backend/tests/e2e_group_classes.py (PayPal simulato in-process). Dati demo preview: Classe 1 (calendario pronto), Classe 2 (aperta, 2).
 - Prima del deploy: rimettere la capienza a 100 in produzione (default 100 se non impostata).
+
+## 10/12/2026 (7) — Niente password in chiaro nelle mail (preview)
+- account_security.issue_setup_link (token monouso 7 giorni, kind=setup) + setup_block_html / existing_account_html.
+- Nuovi account (corso di gruppo, iscrizione manuale, attivazione abbonamenti PayPal): pulsante «Imposta la tua password» → /reimposta-password?token=…&nuovo=1; account esistenti: «Accedi con il tuo account di sempre» e password NON più cambiata all'attivazione abbonamento.
+- Link scaduto → «Chiedi un nuovo link» → /password-dimenticata (anche dal login «Password dimenticata?»).
+- Test: backend/tests/check_setup_link.py (link 7.0 giorni, password impostata, link riusato 400, login 200).
+- Dati di prova solo nel DB preview; produzione: nessuna classe, capienza default 100 (nessuna group_class_settings).

@@ -31,14 +31,16 @@ def _p(t: str) -> str:
     return f'<p style="margin:0 0 14px;line-height:1.6">{t}</p>'
 
 
-def activation_html(name: str, username: str, password: str, expires: str, plan: str, site: str) -> tuple:
+def activation_html(name: str, username: str, setup_link: str, expires: str, plan: str, site: str) -> tuple:
+    from routers.account_security import existing_account_html, setup_block_html
     name, username = _html.escape(name or ""), _html.escape(username)
     exp = "/".join(reversed(expires.split("-")))
     body = (_p(f"Ciao {name}," if name else "Ciao,")
             + _p(f"grazie per esserti abbonato a Vocal Fitness® (piano <b>{_html.escape(plan)}</b>). Il tuo accesso a libreria fonetica, Vocal Lab e lezioni è attivo fino al <b>{exp}</b>.")
-            + _p(f"<b>Username:</b> {username}<br><b>Password:</b> <code style=\"font-size:15px\">{password}</code>")
-            + f'<p style="margin:22px 0"><a href="{site}/login" style="background:#2563eb;color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:700">Accedi a Vocal Fitness</a></p>'
-            + _p(f"Come accedere: apri <a href=\"{site}/login\">{site}/login</a>, inserisci username e password qui sopra e scegli «Libreria fonetica» o «Vocal Lab» dal menu. Puoi cambiare la password dal tuo profilo.")
+            + (_p(f"Il tuo username è <b>{username}</b>. Per entrare la prima volta scegli la tua password:") + setup_block_html(setup_link) if setup_link
+               else existing_account_html(username)
+               + f'<p style="margin:22px 0"><a href="{site}/login" style="background:#2563eb;color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:700">Accedi a Vocal Fitness</a></p>')
+            + _p(f"Dopo l'accesso da <a href=\"{site}/login\">{site}/login</a> scegli «Libreria fonetica» o «Vocal Lab» dal menu.")
             + _p("Per qualsiasi domanda scrivi a admissions@vocalfitness.org.")
             + _p("Prof. Steve Dapper · Vocal Fitness®"))
     return "Il tuo accesso a Vocal Fitness è attivo", body
@@ -160,24 +162,26 @@ def build_paywall_activation_router(db, get_admin_user, site: str) -> APIRouter:
             user = await exact_user(email)
             if not user and not body.get("create_new"):
                 raise HTTPException(409, "Nessun account con questa email: scegli un account simile o conferma la creazione di uno nuovo")
-        password = _password()
         now = datetime.now(timezone.utc).isoformat()
+        setup_link = None
         if user and user.get("role") in KEEP_ROLES:
             raise HTTPException(409, f"Esiste già un account {user.get('role')} con questa email: ha già libreria e Lab, gestiscilo dalla scheda utente")
         if user:
             cur = (user.get("access_expires_at") or "")[:10]
             base = max(today, datetime.fromisoformat(cur).date()) if user.get("role") in RESOURCE_ROLES and cur else today
             expires = (base + PERIODS[tier]).isoformat()
-            await db.users.update_one({"id": user["id"]}, {"$set": {"role": "subscriber", "access_expires_at": expires, "hashed_password": get_password_hash(password), "updated_at": now}})
+            await db.users.update_one({"id": user["id"]}, {"$set": {"role": "subscriber", "access_expires_at": expires, "updated_at": now}})
             user_id, username, action = user["id"], user["username"], "promosso"
         else:
             expires = (today + PERIODS[tier]).isoformat()
             user_id, username, action = str(uuid.uuid4()), email, "creato"
-            await db.users.insert_one({"id": user_id, "username": email, "email": email, "hashed_password": get_password_hash(password),
+            await db.users.insert_one({"id": user_id, "username": email, "email": email, "hashed_password": get_password_hash(_password()),
                                        "full_name": sub.get("name", ""), "role": "subscriber", "access_expires_at": expires,
                                        "created_at": now, "source": "paypal"})
+            from routers.account_security import issue_setup_link
+            setup_link = await issue_setup_link(db, user_id, site)
         plan = "mensile" if tier == "monthly" else "annuale"
-        subj, body = activation_html(sub.get("name", ""), username, password, expires, plan, site)
+        subj, body = activation_html(sub.get("name", ""), username, setup_link, expires, plan, site)
         sent = await asyncio.to_thread(safe_send, email, subj, body)
         upd = {"status": "active", "user_id": user_id, "email": email, "activated_at": now, "access_expires_at": expires, "activation_email_sent": sent, "updated_at": now}
         if email != (sub.get("email") or ""):

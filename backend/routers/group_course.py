@@ -13,6 +13,7 @@ from fastapi import APIRouter, Body, HTTPException
 
 from routers.crm_common import safe_send
 from routers.paywall_activation import ADMIN_NOTIFY_TO, USER_FIELDS, _p, _password
+from routers.account_security import issue_setup_link
 from utils.access_rules import STAFF_ROLES, access_expired
 from utils.security import get_password_hash
 
@@ -28,7 +29,7 @@ def _btn(href: str, label: str) -> str:
 
 
 OUTCOME_TXT = {
-    "created": "Account <b>nuovo</b> creato come <b>group</b> (senza scadenza) · credenziali inviate al cliente.",
+    "created": "Account <b>nuovo</b> creato come <b>group</b> (senza scadenza) · inviato al cliente il link «Imposta la tua password» (7 giorni).",
     "promoted": "Account esistente promosso a <b>group</b> (senza scadenza) · password invariata.",
     "already_active": "<b>Account già group/individual attivo: accesso NON modificato.</b> Verifica tu se serve un'azione (es. calendario, rimborso).",
     "staff": "<b>Email di un account staff: accesso NON modificato.</b>",
@@ -53,8 +54,8 @@ def admin_email(order: dict, outcome: str, env: str, site: str) -> tuple:
     return f"Corso di gruppo €189 — {order.get('email')}{flag}{tag}", body
 
 
-async def fulfil_user(db, email: str, name: str, now: str) -> tuple:
-    """Creates or promotes the customer's account to group access. Returns (outcome, user, new_password)."""
+async def fulfil_user(db, email: str, name: str, now: str, site: str) -> tuple:
+    """Creates or promotes the customer's account to group access. Returns (outcome, user, setup_link for new accounts)."""
     user = await db.users.find_one({"$or": [{"email": {"$regex": f"^{re.escape(email)}$", "$options": "i"}}, {"username": email}]}, USER_FIELDS)
     role = (user or {}).get("role")
     if user and role in STAFF_ROLES | {"lead_manager"}:
@@ -68,7 +69,7 @@ async def fulfil_user(db, email: str, name: str, now: str) -> tuple:
     user = {"id": str(uuid.uuid4()), "username": email, "email": email, "full_name": name, "hashed_password": get_password_hash(password),
             "role": "group", "access_expires_at": "", "is_active": True, "created_at": now, "source": "group_course", "group_course_paid_at": now}
     await db.users.insert_one({**user})
-    return "created", user, password
+    return "created", user, await issue_setup_link(db, user["id"], site)
 
 
 def build_group_course_router(db, site: str, enroll=None) -> APIRouter:
@@ -168,9 +169,9 @@ def build_group_course_router(db, site: str, enroll=None) -> APIRouter:
             raise HTTPException(402, "Non riusciamo a confermare il pagamento. Riprova; se ti risulta un addebito scrivici su WhatsApp e verifichiamo subito.")
         order.update({"capture_id": cap.get("id"), "payer_email": (data.get("payer") or {}).get("email_address", "")})
         if cap["status"] == "PENDING":
-            outcome, user, password = "pending_review", None, None
+            outcome, user, setup_link = "pending_review", None, None
         else:
-            outcome, user, password = await fulfil_user(db, order["email"], order.get("name", ""), now)
+            outcome, user, setup_link = await fulfil_user(db, order["email"], order.get("name", ""), now, site)
         order["previous_role"] = (user or {}).get("role") if outcome != "created" else ""
         order["outcome"] = outcome
         status = "pending_review" if outcome == "pending_review" else "completed"
@@ -179,7 +180,7 @@ def build_group_course_router(db, site: str, enroll=None) -> APIRouter:
         await db.leads.update_many({"source": "group_course", "email": order["email"]}, {"$set": {"group_course_status": outcome, "updated_at": now}})
         if outcome in ("created", "promoted", "already_active"):
             try:
-                res = await enroll(user, order.get("name", ""), order["email"], "paypal", order_id, password, notify_admin=False)
+                res = await enroll(user, order.get("name", ""), order["email"], "paypal", order_id, setup_link, notify_admin=False)
             except Exception:  # noqa: BLE001
                 log.exception("group class enroll failed order=%s", order_id)
                 res = {"status": "enroll_failed"}

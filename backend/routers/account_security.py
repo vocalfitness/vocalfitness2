@@ -14,6 +14,7 @@ from routers.crm_common import safe_send
 from utils.security import get_password_hash, verify_password
 
 RESET_MINUTES = 30
+SETUP_DAYS = 7
 MAX_REQUESTS_PER_HOUR = 5
 GENERIC = {"success": True, "message": "Se l'account esiste, abbiamo inviato un'email con il link per reimpostare la password."}
 _pool = ThreadPoolExecutor(max_workers=8)
@@ -48,6 +49,28 @@ def reset_email_html(name: str, link: str) -> tuple:
             + p(f"Il link vale {RESET_MINUTES} minuti e si può usare una sola volta.")
             + p("Se non sei stato tu, ignora questa email: la tua password resta invariata."))
     return "Reimposta la tua password — Vocal Fitness", f'<div style="font-family:Arial,sans-serif;max-width:560px">{body}</div>'
+
+
+async def issue_setup_link(db, user_id: str, site: str) -> str:
+    """Personal «Imposta la tua password» link for a new account, valid SETUP_DAYS days, single use."""
+    now = datetime.now(timezone.utc)
+    token = secrets.token_urlsafe(32)
+    await db.password_reset_tokens.update_many({"user_id": user_id, "used_at": None}, {"$set": {"used_at": now, "superseded": True}})
+    await db.password_reset_tokens.insert_one({"token_hash": _sha(token), "user_id": user_id, "created_at": now, "kind": "setup",
+                                               "expires_at": now + timedelta(days=SETUP_DAYS), "used_at": None, "origin": "new_account"})
+    return f"{site}/reimposta-password?token={token}&nuovo=1"
+
+
+def setup_block_html(link: str) -> str:
+    return (f'<p style="margin:22px 0"><a href="{link}" style="background:#2563eb;color:#fff;padding:12px 22px;border-radius:10px;'
+            f'text-decoration:none;font-weight:700">Imposta la tua password</a></p>'
+            f'<p style="margin:0 0 14px;line-height:1.6;color:#475569;font-size:14px">Il link è personale e vale {SETUP_DAYS} giorni. '
+            'Se scade, nella pagina di accesso scegli «Password dimenticata?» e te ne mandiamo uno nuovo.</p>')
+
+
+def existing_account_html(username: str) -> str:
+    return (f'<p style="margin:0 0 14px;line-height:1.6;background:#f1f5f9;padding:12px 14px;border-radius:10px">'
+            f'Accedi con il tuo account di sempre ({_html.escape(username)}).</p>')
 
 
 def build_account_security_router(db, get_admin_user, site: str) -> APIRouter:

@@ -14,6 +14,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, BackgroundTasks, Body, Depends, HTTPException, Request
 from fastapi.responses import Response
 
+from routers.account_security import existing_account_html, setup_block_html
 from routers.crm_common import log_activity, safe_send
 from routers.paywall_activation import ADMIN_NOTIFY_TO
 from utils.group_class_copy import (ROME, STATUS_LABEL, calendar_html, ics, long_date, merged_copy, render, rome_dt, slot_label)
@@ -78,7 +79,7 @@ def build_group_classes_router(db, get_admin_user, get_current_user, site: str):
     async def event(type_: str, title: str, **meta):
         await db.group_class_events.insert_one({"id": str(uuid.uuid4()), "type": type_, "title": title, "at": now_iso(), "seen": False, **meta})
 
-    async def enroll(user: dict, name: str, email: str, method: str, order_id: str = "", password: str = None, notify_admin: bool = True, admin_added: bool = False) -> dict:
+    async def enroll(user: dict, name: str, email: str, method: str, order_id: str = "", setup_link: str = None, notify_admin: bool = True, admin_added: bool = False) -> dict:
         """Places a paying customer in the open class (max capacity), or flags a duplicate payment. Idempotent per order."""
         async with lock:
             if order_id and await db.group_enrollments.find_one({"order_id": order_id}):
@@ -103,10 +104,10 @@ def build_group_classes_router(db, get_admin_user, get_current_user, site: str):
                 await set_status(cls["id"], "closed")
                 await event("class_full", f"{cls['name']} è al completo: le prossime iscrizioni vanno nella classe nuova", class_id=cls["id"])
         c = await copy()
-        access = (f"I tuoi dati di accesso: username {user['username']} · password {password}" if password
-                  else f"Accedi con il tuo account di sempre ({user['username']}).")
+        access = ("Per entrare la prima volta imposta la tua password con il pulsante «Imposta la tua password» (link personale, valido 7 giorni)."
+                  if setup_link else f"Accedi con il tuo account di sempre ({user['username']}).")
         subj, body, text = render(c["welcome"], base_values(en, cls),
-                                  {"accesso": f'<p style="margin:0 0 14px;line-height:1.6;background:#f1f5f9;padding:12px 14px;border-radius:10px">{_html.escape(access)}</p>'})
+                                  {"accesso": setup_block_html(setup_link) if setup_link else existing_account_html(user["username"])})
         await send(en, "welcome", subj, body, text.replace("{accesso}", access))
         await event("enrolled", f"Nuovo iscritto: {name or email} · {cls['name']}", email=email, name=name, class_id=cls["id"], method=method)
         if notify_admin:
@@ -187,10 +188,10 @@ def build_group_classes_router(db, get_admin_user, get_current_user, site: str):
         if len(name) < 2 or not EMAIL_RE.match(email):
             raise HTTPException(422, "Nome o email non validi")
         method = "paypal" if body.get("method") == "paypal" else "bank"
-        outcome, user, password = await fulfil_user(db, email, name, now_iso())
+        outcome, user, setup_link = await fulfil_user(db, email, name, now_iso(), site)
         if outcome == "staff":
             raise HTTPException(409, "Questa email appartiene a un account dello staff")
-        return {**await enroll(user, name, email, method, f"manual-{uuid.uuid4()}", password, admin_added=True), "account": outcome}
+        return {**await enroll(user, name, email, method, f"manual-{uuid.uuid4()}", setup_link, admin_added=True), "account": outcome}
 
     @router.post("/admin/group-classes/{class_id}/close")
     async def close(class_id: str, _: dict = Depends(get_admin_user)):

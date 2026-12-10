@@ -54,6 +54,7 @@ export const ForgotPasswordPage = () => {
 export const ResetPasswordPage = () => {
   const [params] = useSearchParams();
   const token = params.get('token') || '';
+  const first = params.get('nuovo') === '1';
   const [pw, setPw] = useState('');
   const [pw2, setPw2] = useState('');
   const [busy, setBusy] = useState(false);
@@ -66,12 +67,12 @@ export const ResetPasswordPage = () => {
   };
   if (!token) return <Shell title="Link non valido"><p className="text-blue-200" data-testid="reset-password-no-token">Il link è incompleto. <Link to="/password-dimenticata" className="underline">Richiedine uno nuovo</Link>.</p></Shell>;
   return (
-    <Shell title="Scegli una nuova password">
+    <Shell title={first ? 'Imposta la tua password' : 'Scegli una nuova password'}>
       {msg ? (
         <div><Done text={msg} testid="reset-password-done" /><Link to="/login" className={`${btn} mt-6`} data-testid="reset-password-go-login">Vai al login</Link></div>
       ) : (
         <form onSubmit={submit} className="space-y-4">
-          {[[pw, setPw, 'Nuova password (min. 8 caratteri)', 'reset-password-new'], [pw2, setPw2, 'Ripeti la nuova password', 'reset-password-confirm']].map(([v, set, ph, id]) => (
+          {[[pw, setPw, first ? 'Password (min. 8 caratteri)' : 'Nuova password (min. 8 caratteri)', 'reset-password-new'], [pw2, setPw2, first ? 'Ripeti la password' : 'Ripeti la nuova password', 'reset-password-confirm']].map(([v, set, ph, id]) => (
             <div key={id}>
               <label htmlFor={id} className="block text-blue-200 text-sm mb-1">{ph}</label>
               <div className="relative">
@@ -81,8 +82,8 @@ export const ResetPasswordPage = () => {
             </div>
           ))}
           {mismatch && <p className="text-amber-300 text-sm" data-testid="reset-password-mismatch">Le due password non coincidono</p>}
-          {err && <p className="text-rose-300 text-sm" data-testid="reset-password-error">{err} {err.includes('scaduto') && <Link to="/password-dimenticata" className="underline">Nuovo link</Link>}</p>}
-          <button disabled={busy || pw.length < 8 || pw !== pw2} className={btn} data-testid="reset-password-submit">{busy && <Loader2 className="w-4 h-4 animate-spin" />} Salva la nuova password</button>
+          {err && <p className="text-rose-300 text-sm" data-testid="reset-password-error">{err} {err.includes('scaduto') && <Link to="/password-dimenticata" className="underline font-semibold" data-testid="reset-password-new-link">Chiedi un nuovo link</Link>}</p>}
+          <button disabled={busy || pw.length < 8 || pw !== pw2} className={btn} data-testid="reset-password-submit">{busy && <Loader2 className="w-4 h-4 animate-spin" />} {first ? 'Salva la password' : 'Salva la nuova password'}</button>
         </form>
       )}
     </Shell>
