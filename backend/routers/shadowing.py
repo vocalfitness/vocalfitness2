@@ -25,6 +25,9 @@ CATALOG = {
     "lv_meade": {"name": "Lettore LibriVox", "desc": "The Heart of a Mystery · romanzo", "level": "medio"},
 }
 TTS_MAX = 300
+TTS_PER_DAY = 20
+MIN_SNR_DB = 24.0
+NOISY_MSG = "C'è rumore di fondo: spostati in un posto più silenzioso e riprova."
 JOB_TIMEOUT_S = 150
 CACHE = os.path.join(tempfile.gettempdir(), "shadowing")
 DIRS = {"fall": "scendere", "rise": "salire", "fall-rise": "scendere e poi risalire", "rise-fall": "salire e poi scendere", "level": "restare piatta"}
@@ -87,14 +90,33 @@ def lesson(full: dict, skip_partial: bool, rules: bool = False) -> list:
     return out
 
 
+def _clean(w: str) -> str:
+    return w.strip(",.;:!?\"'")
+
+
+def _join(ws: list) -> str:
+    ws = [f"**{w}**" for w in dict.fromkeys(ws)]
+    return ws[0] if len(ws) == 1 else ", ".join(ws[:-1]) + " e " + ws[-1]
+
+
 def tips(c: dict, words: list) -> list:
-    out = []
-    t = c["tonality"]
-    out += [f"Fai una pausa dopo **{x.split(' ‖ ')[0]}**, come il modello." for x in t["missing"]]
-    out += [f"Non fermarti dopo **{x.split(' ‖ ')[0]}**: il modello continua." for x in t["extra"]]
-    out += [f"Metti l'accento su **{g['model']}**, non su **{g['student']}**." for g in c["tonicity"]["groups"] if not g["same"]]
-    out += [f"Dopo **{g['tone_word']}** fai {DIRS[g['model']['dir']]} la voce fino alla fine, come il modello."
-            for g in c["tone"]["groups"] if g["same"] is False]
+    out, t = [], c["tonality"]
+    miss = [_clean(x.split(" ‖ ")[0]) for x in t["missing"]]
+    extra = [x.split(" ‖ ")[0] for x in t["extra"]]
+    if miss:
+        out.append(f"Fai una pausa dopo {_join(miss)}, come il modello.")
+    if extra:
+        commas = len(extra) > 1 and all(f"{_clean(x)}," in words for x in extra)
+        names = _join([_clean(x) for x in extra])
+        out.append(f"Non fermarti alle virgole: dopo {names} il modello continua." if commas
+                   else f"Non fermarti dopo {names}: il modello continua.")
+    acc = [g for g in c["tonicity"]["groups"] if not g["same"]]
+    if acc:
+        out.append(f"Metti l'accento su {_join([g['model'] for g in acc])}, non su {_join([g['student'] for g in acc])}.")
+    tone = [g for g in c["tone"]["groups"] if g["same"] is False]
+    if tone:
+        g = tone[-1]
+        out.append(f"Dopo **{g['tone_word']}** fai {DIRS[g['model']['dir']]} la voce fino alla fine, come il modello.")
     r = c["rhythm"]
     if r["long_function_words"]:
         out.append(f"Dì più veloce **{' '.join(r['long_function_words'][:3])}**: sono parole piccole, il modello le comprime.")
@@ -117,7 +139,20 @@ def student_view(r: dict, piece: dict) -> dict:
     bad = sum(1 for v in cards.values() if v == "da allenare")
     return {"gate": {"ok": True}, "cards": cards, "tips": tips(c, piece["words"]),
             "headline": "Come il modello!" if not bad else "Ci sei quasi" if bad <= 2 else "Continua ad allenarti",
-            "curves": {"model": _curve(m, w0, w1), "student": student}}
+            "curves": {"model": _curve(m, w0, w1), "student": student},
+            "word_times": {"model": [[round(piece["start"] + w["raw_start"] - w0, 3), round(piece["start"] + w["raw_end"] - w0, 3)] for w in m["words"]],
+                           "student": [[w["raw_start"], w["raw_end"]] for w in r["student"]["words"]]}}
+
+
+def snr_db(data: bytes) -> float:
+    import parselmouth
+    with tempfile.NamedTemporaryFile(suffix=".wav") as f:
+        f.write(data)
+        f.flush()
+        iv = parselmouth.Sound(f.name).convert_to_mono().to_intensity(minimum_pitch=100, time_step=0.01).values[0]
+    p95 = float(np.percentile(iv, 95))
+    live = iv[iv > p95 - 60]
+    return round(p95 - float(np.percentile(live, 5)), 1)
 
 
 def build_shadowing_router(db, get_current_user) -> APIRouter:
@@ -214,8 +249,12 @@ def build_shadowing_router(db, get_current_user) -> APIRouter:
         d = await sources.find_one({"_id": sid}, {"status": 1})
         if d and d["status"] != "failed":
             return {"id": sid, "status": d["status"]}
+        day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        if await sources.count_documents({"kind": "tts", "created_by": user["username"], "created_at": {"$gte": day}}) >= TTS_PER_DAY:
+            raise HTTPException(429, f"Hai già creato {TTS_PER_DAY} letture nuove oggi: domani potrai crearne altre. "
+                                     "Le letture che hai già fatto restano sempre disponibili.")
         await sources.update_one({"_id": sid}, {"$set": {"kind": "tts", "owner": None, "dialect": accent, "ext": ".mp3", "text": text,
-                                                         "name": "Voce di George (britannico)" if accent == "RP" else "Voce di Steve (americano)",
+                                                         "name": "Voce di George (britannico)" if accent == "RP" else "Voce di Steve (americano)", "created_by": user["username"],
                                                          "status": "running", "created_at": datetime.now(timezone.utc).isoformat()}}, upsert=True)
 
         async def gen():
@@ -269,13 +308,24 @@ def build_shadowing_router(db, get_current_user) -> APIRouter:
 
         async def work():
             try:
+                snr = await asyncio.to_thread(snr_db, data)
+                if snr < MIN_SNR_DB:
+                    await attempts.update_one({"_id": jid}, {"$set": {"status": "done", "snr_db": snr,
+                                                                      "result": {"gate": {"ok": False, "noisy": True, "message": NOISY_MSG, "missing": [], "wrong": []}}}})
+                    return
                 r = await asyncio.wait_for(compare_attempt(full, path, dialect, p, data), JOB_TIMEOUT_S)
-                upd = {"status": "done", "result": student_view(r, p)}
+                upd = {"status": "done", "result": student_view(r, p), "snr_db": snr}
             except Exception as e:  # noqa: BLE001
                 upd = {"status": "failed", "error": "L'analisi ha impiegato troppo: riprova." if isinstance(e, asyncio.TimeoutError) else str(e)}
             await attempts.update_one({"_id": jid}, {"$set": upd})
         spawn(work())
         return {"id": jid, "status": "running"}
+
+    @router.get("/attempts")
+    async def history(src: str, piece: str, user: dict = Depends(student)):
+        docs = await attempts.find({"owner": user["username"], "src": src, "piece": piece, "status": "done", "result.gate.ok": True},
+                                   {"result.cards": 1, "result.headline": 1, "created_at": 1}).sort("created_at", 1).to_list(50)
+        return [{"id": d["_id"], "created_at": d["created_at"], "cards": d["result"]["cards"]} for d in docs]
 
     @router.get("/attempts/{jid}")
     async def get_attempt(jid: str, user: dict = Depends(student)):

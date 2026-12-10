@@ -11,6 +11,32 @@ import { useCountdownRecorder } from '../components/proto/useCountdownRecorder';
 import { SH_BG, TopBar, BigButton, Melody, Words, Bold } from '../components/shadowing/ui';
 import { SH_API } from './ShadowingHomePage';
 
+const clean = (w) => w.replace(/[^\w'-]/g, '');
+
+const playSpan = (a, from, to) => new Promise((done) => {
+  a.pause(); a.playbackRate = 1; a.currentTime = Math.max(0, from - 0.04);
+  a.ontimeupdate = () => { if (a.currentTime >= to + 0.06) { a.pause(); a.ontimeupdate = null; done(); } };
+  a.play().catch(done);
+});
+
+const DOT = { coincide: 'bg-cyan-400', 'da allenare': 'bg-orange-400' };
+
+const History = ({ items }) => (items.length < 2 ? null : (
+  <div className="mt-4 rounded-2xl bg-[#121a33] p-4" data-testid="sh-history">
+    <p className="mb-3 text-lg font-extrabold">I tuoi tentativi su questo pezzo</p>
+    <div className="grid grid-cols-[3.5rem_repeat(4,1fr)] items-center gap-y-2 text-center text-sm text-slate-400">
+      <span />{CARDS.map(([k, l]) => <span key={k}>{l}</span>)}
+      {items.map((h, i) => (
+        <React.Fragment key={h.id}>
+          <span className="text-left text-base text-slate-300" data-testid={`sh-history-${i}`}>{i + 1}°</span>
+          {CARDS.map(([k]) => <span key={k} className={`mx-auto h-4 w-4 rounded-full ${DOT[h.cards[k]] || 'bg-slate-600'}`} />)}
+        </React.Fragment>
+      ))}
+    </div>
+    <p className="mt-3 text-sm text-slate-400">azzurro = come il modello · arancio = da allenare</p>
+  </div>
+));
+
 const CARDS = [['pause', 'Pause'], ['accent', 'Accento'], ['melody', 'Melodia'], ['rhythm', 'Ritmo']];
 
 const Progress = ({ n, i }) => (
@@ -27,7 +53,7 @@ const Listen = ({ piece, last, heard, onPlay, onRec, slow, setSlow }) => {
         <Words words={piece.words} accent={piece.accent} className="text-4xl" />
         {ipa && <p className="mt-2 font-mono text-xl text-cyan-300" data-testid="sh-ipa">/{piece.ipa}/</p>}
         {piece.rule_accent != null && piece.rule_accent !== piece.accent && (
-          <p className="mt-3 rounded-xl bg-[#1e2a4a] p-3 text-base text-slate-200" data-testid="sh-rule-diff">La regola mette l'accento su <b>{piece.words[piece.rule_accent].replace(/[^\w'-]/g, '')}</b>: in questa lettura cade su <b className="text-orange-300">{piece.words[piece.accent].replace(/[^\w'-]/g, '')}</b>.</p>
+          <p className="mt-3 rounded-xl bg-[#1e2a4a] p-3 text-base text-slate-200" data-testid="sh-rule-diff">La regola mette l'accento su <b>{clean(piece.words[piece.rule_accent])}</b>; questa lettura lo mette su <b className="text-orange-300">{clean(piece.words[piece.accent])}</b>. Sono possibili entrambe: cambia cosa vuoi sottolineare.</p>
         )}
         <p className="mt-3 text-lg text-slate-300">{last ? 'Fine della frase: la voce si chiude qui.' : 'Poi pausa breve, e continua con il pezzo successivo.'}</p>
         <p className="mt-3 flex gap-5 text-base text-slate-300"><span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-orange-400" />accento</span><span className="flex items-center gap-2"><span className="h-1 w-6 rounded bg-cyan-400" />melodia</span></p>
@@ -69,11 +95,11 @@ const Recording = ({ piece, rec, maxS }) => (
   </div>
 );
 
-const Result = ({ piece, res, onModel, onMine, onRetry, onNext, lastPiece }) => {
+const Result = ({ piece, res, onModel, onMine, onRetry, onNext, lastPiece, onWord, history }) => {
   if (!res.gate.ok) {
     return (
       <div className="flex flex-1 flex-col pt-6" data-testid="sh-gate">
-        <h1 className="text-4xl font-extrabold">Ripetiamo</h1>
+        <h1 className="text-4xl font-extrabold">{res.gate.noisy ? 'Troppo rumore' : 'Ripetiamo'}</h1>
         <p className="mt-4 text-xl text-slate-200">{res.gate.message}</p>
         {[...res.gate.missing, ...res.gate.wrong].length > 0 && <p className="mt-3 text-lg text-orange-300" data-testid="sh-gate-words">Non ho sentito: <b>{[...res.gate.missing, ...res.gate.wrong].join(', ')}</b></p>}
         <div className="mt-auto pt-10"><BigButton onClick={onRetry} data-testid="sh-retry">Riprova</BigButton></div>
@@ -85,7 +111,11 @@ const Result = ({ piece, res, onModel, onMine, onRetry, onNext, lastPiece }) => 
       <h1 className="mt-2 text-4xl font-extrabold" data-testid="sh-headline">{res.headline}</h1>
       <div className="mt-5 rounded-3xl border border-[#26304f] bg-[#121a33] p-5">
         <Melody model={res.curves.model} student={res.curves.student} accentX={piece.accent_x} testid="sh-overlay" />
-        <Words words={piece.words} accent={piece.accent} className="text-3xl" />
+        <p className="text-3xl font-extrabold leading-tight" data-testid="sh-result-words">
+          {piece.words.map((w, i) => <React.Fragment key={i}><button type="button" onClick={() => onWord(i)} data-testid={`sh-word-${i}`}
+            className={`min-h-[44px] rounded-lg px-0.5 underline decoration-dotted decoration-2 underline-offset-8 active:bg-[#1e2a4a] ${i === piece.accent ? 'text-orange-400' : ''}`}>{w}</button>{' '}</React.Fragment>)}
+        </p>
+        <p className="mt-1 text-base text-slate-400">Tocca una parola: senti prima il modello, poi te.</p>
         <div className="mt-4 grid grid-cols-2 gap-3">
           <button type="button" onClick={onModel} className="flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border border-[#2c3a5e] text-lg font-bold" data-testid="sh-play-model"><span className="h-1 w-5 rounded bg-slate-400" /><Play className="h-5 w-5 fill-current" />Modello</button>
           <button type="button" onClick={onMine} className="flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border border-[#2c3a5e] text-lg font-bold" data-testid="sh-play-mine"><span className="h-1 w-5 rounded bg-orange-400" /><Play className="h-5 w-5 fill-current" />Tu</button>
@@ -109,6 +139,7 @@ const Result = ({ piece, res, onModel, onMine, onRetry, onNext, lastPiece }) => 
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-orange-400 font-extrabold text-slate-950">{i + 1}</span><p><Bold text={t} /></p>
         </div>
       ))}
+      <History items={history} />
       <div className="mt-auto space-y-3 pt-8">
         <BigButton onClick={onRetry} data-testid="sh-retry">Riprova</BigButton>
         <BigButton tone="dark" onClick={onNext} data-testid="sh-next">{lastPiece ? 'Ho finito' : 'Pezzo successivo →'}</BigButton>
@@ -128,6 +159,7 @@ export default function ShadowingSessionPage() {
   const [slow, setSlow] = useState(false);
   const [res, setRes] = useState(null);
   const [err, setErr] = useState('');
+  const [history, setHistory] = useState([]);
   const audio = useRef(new Audio());
   const mine = useRef(null);
 
@@ -159,13 +191,24 @@ export default function ShadowingSessionPage() {
       for (let i = 0; i < 90; i += 1) {
         await new Promise((r) => setTimeout(r, 1500));
         const { data: j } = await axios.get(`${SH_API}/attempts/${data.id}`, { headers: authHeaders() });
-        if (j.status === 'done') { setRes(j.result); setStage('result'); return; }
+        if (j.status === 'done') {
+          setRes(j.result); setStage('result');
+          axios.get(`${SH_API}/attempts`, { params: { src, piece: piece.id }, headers: authHeaders() }).then((h) => setHistory(h.data)).catch(() => {});
+          return;
+        }
         if (j.status === 'failed') throw new Error(j.error);
       }
       throw new Error('Il confronto sta impiegando troppo: riprova.');
     } catch (e) { setErr(e.response?.data?.detail || e.message); setStage('listen'); }
   };
   const rec = useCountdownRecorder(maxS, send);
+  const mineAudio = useRef(new Audio());
+  const playWord = async (i) => {
+    const wt = res.word_times;
+    await playSpan(audio.current, ...wt.model[i]);
+    mineAudio.current.src = mine.current;
+    await playSpan(mineAudio.current, ...wt.student[i]);
+  };
   const record = () => { audio.current.pause(); setStage('rec'); rec.start().catch(() => { setErr('Non riesco ad accedere al microfono: controlla i permessi.'); setStage('listen'); }); };
   useEffect(() => { if (stage === 'rec' && rec.phase === null) setStage((s) => (s === 'rec' ? 'listen' : s)); }, [rec.phase]);
 
@@ -173,7 +216,7 @@ export default function ShadowingSessionPage() {
   const next = () => {
     if (lastPiece) { nav('/lms/shadowing'); return; }
     setPos(pos[1] < sentence.pieces.length - 1 ? [pos[0], pos[1] + 1] : [pos[0] + 1, 0]);
-    setHeard(false); setRes(null); setStage('listen');
+    setHeard(false); setRes(null); setHistory([]); setStage('listen');
   };
 
   if (!access) return <div className={SH_BG} />;
@@ -191,7 +234,7 @@ export default function ShadowingSessionPage() {
         {piece && stage === 'rec' && <Recording piece={piece} rec={rec} maxS={maxS} />}
         {stage === 'wait' && <div className="mt-24 text-center" data-testid="sh-wait"><Loader2 className="mx-auto h-10 w-10 animate-spin text-cyan-300" /><p className="mt-4 text-xl text-slate-300">Confronto la tua voce con il modello…</p></div>}
         {piece && stage === 'result' && res && (
-          <Result piece={piece} res={res} lastPiece={lastPiece} onModel={playModel} onMine={() => new Audio(mine.current).play()}
+          <Result piece={piece} res={res} lastPiece={lastPiece} onWord={playWord} history={history} onModel={playModel} onMine={() => new Audio(mine.current).play()}
             onRetry={() => { setRes(null); setStage('listen'); }} onNext={next} />
         )}
       </div>
