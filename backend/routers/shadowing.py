@@ -1,0 +1,289 @@
+"""Shadowing Lab (student-facing, premium): catalog clips, own audio, transcriber readings; attempts compared with the model."""
+import asyncio
+import hashlib
+import os
+import tempfile
+import time
+import uuid
+from datetime import datetime, timezone
+
+import numpy as np
+from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, UploadFile
+from fastapi.responses import FileResponse
+
+from routers.proto_prosody import DIR, MAX_CLIP_S, READABLE, SAMPLES, _duration, _model, _run, compare_attempt, too_long_message
+from storage_helper import get_object, put_object
+from utils import prosody_compare as pc
+from utils.access import can
+from utils.prosody_rules import predict
+from utils.studio_model import voice_for
+
+CATALOG = {
+    "rp_golding": {"name": "Ruth Golding", "desc": "legge Conan Doyle · racconto", "level": "facile"},
+    "us_nelson": {"name": "Mark Nelson", "desc": "legge H. G. Wells · racconto", "level": "medio"},
+    "us_obama": {"name": "Barack Obama", "desc": "discorso settimanale · 2015", "level": "medio"},
+    "lv_meade": {"name": "Lettore LibriVox", "desc": "The Heart of a Mystery · romanzo", "level": "medio"},
+}
+TTS_MAX = 300
+JOB_TIMEOUT_S = 150
+CACHE = os.path.join(tempfile.gettempdir(), "shadowing")
+DIRS = {"fall": "scendere", "rise": "salire", "fall-rise": "scendere e poi risalire", "rise-fall": "salire e poi scendere", "level": "restare piatta"}
+
+
+def _accent(dialect: str) -> str:
+    return "US" if dialect == "US" else "RP"
+
+
+def _curve(a: dict, t0: float, t1: float, n: int = 24) -> list:
+    t, st = np.array(a["pitch"]["t"]), np.array(a["pitch"]["st"])
+    m = (t >= t0) & (t <= t1)
+    if m.sum() < 4:
+        return []
+    tm, sm = t[m], st[m]
+    win = max(9, (len(sm) // 12) | 1)
+    h = win // 2
+    smooth = np.array([np.median(sm[max(0, i - h):i + h + 1]) for i in range(len(sm))])
+    smooth = np.convolve(np.pad(smooth, h, mode="edge"), np.ones(win) / win, mode="valid")
+    idx = np.linspace(0, len(sm) - 1, min(n, len(sm))).astype(int)
+    return [[round(float((tm[i] - t0) / max(0.01, t1 - t0)), 3), round(float(smooth[i]), 1)] for i in idx]
+
+
+def _piece(full: dict, a: int, b: int) -> dict:
+    ws = full["words"][a:b + 1]
+    seg = {"id": f"p{a}-{b}", "first": a, "last": b, "start": ws[0]["raw_start"], "end": ws[-1]["raw_end"],
+           "dur": round(ws[-1]["raw_end"] - ws[0]["raw_start"], 2), "text": " ".join(w["word"] + w["punct"] for w in ws)}
+    acc, _ = pc.nucleus(full, list(range(a, b + 1)))
+    aw = full["words"][acc]
+    mid = (aw["raw_start"] + aw["raw_end"]) / 2
+    return {**seg, "words": [w["word"] + w["punct"] for w in ws], "accent": acc - a,
+            "accent_x": round((mid - seg["start"]) / max(0.01, seg["dur"]), 3), "melody": _curve(full, seg["start"], seg["end"]),
+            "ipa": " ".join(t["ipa"] or "…" for t in pc.transcribe(" ".join(w["word"] for w in ws), full["dialect"], weak=True) if "ipa" in t)}
+
+
+def lesson(full: dict, skip_partial: bool, rules: bool = False) -> list:
+    words, sentences, run = full["words"], [], []
+    groups = [list(g["words"]) for g in full["groups"]]
+    merged = []
+    for g in groups:
+        if merged and len(merged[-1]) == 1:
+            merged[-1] += g
+        else:
+            merged.append(g)
+    if len(merged) > 1 and len(merged[-1]) == 1:
+        merged[-2] += merged.pop()
+    for g in merged:
+        run.append(g)
+        if words[g[-1]]["punct"] in (".", "?", "!") or g is merged[-1]:
+            sentences.append(run)
+            run = []
+    if skip_partial and len(sentences) > 1 and words[0]["word"][:1].islower():
+        sentences = sentences[1:]
+    out = [{"pieces": [_piece(full, g[0], g[-1]) for g in s]} for s in sentences]
+    if rules:
+        for p in (p for s in out for p in s["pieces"]):
+            g = predict(" ".join(p["words"]), full["dialect"])
+            if len(g) == 1 and len(g[0]["words"]) == len(p["words"]):
+                p["rule_accent"] = g[0]["accent"]
+    return out
+
+
+def tips(c: dict, words: list) -> list:
+    out = []
+    t = c["tonality"]
+    out += [f"Fai una pausa dopo **{x.split(' ‖ ')[0]}**, come il modello." for x in t["missing"]]
+    out += [f"Non fermarti dopo **{x.split(' ‖ ')[0]}**: il modello continua." for x in t["extra"]]
+    out += [f"Metti l'accento su **{g['model']}**, non su **{g['student']}**." for g in c["tonicity"]["groups"] if not g["same"]]
+    out += [f"Dopo **{g['tone_word']}** fai {DIRS[g['model']['dir']]} la voce fino alla fine, come il modello."
+            for g in c["tone"]["groups"] if g["same"] is False]
+    r = c["rhythm"]
+    if r["long_function_words"]:
+        out.append(f"Dì più veloce **{' '.join(r['long_function_words'][:3])}**: sono parole piccole, il modello le comprime.")
+    elif r["syllable_timed"] or r["function_words_heavy"]:
+        out.append("Accorcia le sillabe senza accento: il modello le dice più veloci.")
+    return out[:3]
+
+
+def student_view(r: dict, piece: dict) -> dict:
+    g = r["gate"]
+    if not g["ok"]:
+        return {"gate": {"ok": False, "message": g["message"], "missing": g["missing"], "wrong": g["wrong"]}}
+    c, m = r["comparison"], r["model"]
+    w0, w1 = m["words"][0]["raw_start"], m["words"][-1]["raw_end"]
+    tt, ss = np.array(c["time"]["t"]), np.array(c["time"]["st"])
+    keep = (tt >= w0) & (tt <= w1)
+    idx = np.linspace(0, max(0, keep.sum() - 1), min(60, int(keep.sum()))).astype(int) if keep.sum() else []
+    student = _curve({"pitch": {"t": tt[keep].tolist(), "st": ss[keep].tolist()}}, w0, w1) if len(idx) else []
+    cards = {k: c[src]["outcome"] for k, src in (("pause", "tonality"), ("accent", "tonicity"), ("melody", "tone"), ("rhythm", "rhythm"))}
+    bad = sum(1 for v in cards.values() if v == "da allenare")
+    return {"gate": {"ok": True}, "cards": cards, "tips": tips(c, piece["words"]),
+            "headline": "Come il modello!" if not bad else "Ci sei quasi" if bad <= 2 else "Continua ad allenarti",
+            "curves": {"model": _curve(m, w0, w1), "student": student}}
+
+
+def build_shadowing_router(db, get_current_user) -> APIRouter:
+    router = APIRouter(prefix="/shadowing")
+    sources, attempts = db.shadow_sources, db.shadow_attempts
+    running = set()
+    os.makedirs(CACHE, exist_ok=True)
+
+    async def student(user: dict = Depends(get_current_user)) -> dict:
+        if not await can("shadowing-lab", user):
+            raise HTTPException(403, "Lo Shadowing Lab è riservato agli abbonati")
+        return user
+
+    def spawn(coro):
+        task = asyncio.create_task(coro)
+        running.add(task)
+        task.add_done_callback(running.discard)
+
+    async def source(src: str, user: dict) -> tuple:
+        if src in CATALOG:
+            return _model(src), str(DIR / f"{src}.wav"), SAMPLES[src]["dialect"], {"name": CATALOG[src]["name"], "kind": "catalog"}
+        d = await sources.find_one({"_id": src})
+        if not d or (d["kind"] == "upload" and d["owner"] != user["username"]):
+            raise HTTPException(404, "Audio non trovato")
+        if d["status"] != "ready":
+            raise HTTPException(409, "Audio ancora in preparazione")
+        path = os.path.join(CACHE, f"{src}{d['ext']}")
+        if not os.path.exists(path):
+            blob = await asyncio.to_thread(get_object, d["audio_key"])
+            if not blob:
+                raise HTTPException(404, "Audio non disponibile")
+            with open(path, "wb") as f:
+                f.write(blob[0])
+        return d["analysis"], path, d["dialect"], {"name": d["name"], "kind": d["kind"]}
+
+    async def build_source(sid: str, data: bytes, ext: str, dialect: str):
+        try:
+            key = f"shadowing/{sid}{ext}"
+            if not await asyncio.to_thread(put_object, key, data, "audio/mpeg" if ext == ".mp3" else "audio/wav"):
+                raise RuntimeError("Salvataggio audio non riuscito")
+            res = await asyncio.wait_for(_run(data, f"clip{ext}", dialect), JOB_TIMEOUT_S)
+            if res.get("degraded") or not res["words"]:
+                raise RuntimeError("Non riesco ad analizzare questo audio: prova con una voce sola e chiara")
+            await sources.update_one({"_id": sid}, {"$set": {"status": "ready", "analysis": res, "audio_key": key}})
+        except Exception as e:  # noqa: BLE001
+            msg = "L'analisi ha impiegato troppo: riprova." if isinstance(e, asyncio.TimeoutError) else getattr(e, "detail", None) or str(e)
+            await sources.update_one({"_id": sid}, {"$set": {"status": "failed", "error": msg}})
+
+    @router.get("/clips")
+    async def clips(accent: str = "RP", _: dict = Depends(student)):
+        out = []
+        for sid, meta in CATALOG.items():
+            if _accent(SAMPLES[sid]["dialect"]) != _accent(accent):
+                continue
+            les = lesson(_model(sid), True)
+            secs = sum(p["dur"] for s in les for p in s["pieces"])
+            out.append({"id": sid, **meta, "accent": _accent(accent), "sentences": len(les), "minutes": max(1, round(secs * 12 / 60))})
+        return out
+
+    @router.get("/lesson/{src}")
+    async def get_lesson(src: str, user: dict = Depends(student)):
+        full, _, dialect, meta = await source(src, user)
+        return {"id": src, **meta, "accent": _accent(dialect), "sentences": lesson(full, meta["kind"] == "catalog", meta["kind"] == "tts")}
+
+    @router.get("/audio/{src}")
+    async def audio(src: str, user: dict = Depends(student)):
+        _, path, _, _ = await source(src, user)
+        return FileResponse(path, headers={"Cache-Control": "private, no-store"})
+
+    @router.post("/upload")
+    async def upload(file: UploadFile = File(...), accent: str = Form("RP"), user: dict = Depends(student)):
+        data = await file.read()
+        ext = os.path.splitext(file.filename or "")[1].lower()
+        if ext not in READABLE or not data or len(data) > 10 * 1024 * 1024:
+            raise HTTPException(400, "Carica un file audio (mp3, wav, ogg) fino a 10 MB")
+        try:
+            seconds = await asyncio.to_thread(_duration, data, ext)
+        except Exception:  # noqa: BLE001
+            raise HTTPException(400, "Non riesco a leggere questo file audio")
+        if seconds > MAX_CLIP_S + 0.5:
+            raise HTTPException(400, too_long_message(seconds))
+        sid = f"u_{uuid.uuid4().hex[:16]}"
+        await sources.insert_one({"_id": sid, "kind": "upload", "owner": user["username"], "dialect": _accent(accent), "ext": ext,
+                                  "name": file.filename or "Il tuo audio", "status": "running", "created_at": datetime.now(timezone.utc).isoformat()})
+        spawn(build_source(sid, data, ext, _accent(accent)))
+        return {"id": sid, "status": "running"}
+
+    @router.post("/tts")
+    async def tts(body: dict = Body(...), user: dict = Depends(student)):
+        text, accent = (body.get("text") or "").strip(), _accent(body.get("accent"))
+        if not text or len(text) > TTS_MAX:
+            raise HTTPException(400, f"Testo vuoto o oltre {TTS_MAX} caratteri")
+        sid = "t_" + hashlib.sha256(f"{accent}|{text}".encode()).hexdigest()[:20]
+        d = await sources.find_one({"_id": sid}, {"status": 1})
+        if d and d["status"] != "failed":
+            return {"id": sid, "status": d["status"]}
+        await sources.update_one({"_id": sid}, {"$set": {"kind": "tts", "owner": None, "dialect": accent, "ext": ".mp3", "text": text,
+                                                         "name": "Voce di George (britannico)" if accent == "RP" else "Voce di Steve (americano)",
+                                                         "status": "running", "created_at": datetime.now(timezone.utc).isoformat()}}, upsert=True)
+
+        async def gen():
+            from routers.elevenlabs import _get_elevenlabs_client
+            from elevenlabs import VoiceSettings
+            try:
+                client = _get_elevenlabs_client()
+                data = b"".join(await asyncio.to_thread(lambda: list(client.text_to_speech.convert(
+                    text=text, voice_id=voice_for("AmE" if accent == "US" else "RP"), model_id="eleven_multilingual_v2",
+                    voice_settings=VoiceSettings(stability=0.45, similarity_boost=0.85, style=0.0, use_speaker_boost=True), output_format="mp3_44100_128"))))
+            except Exception:  # noqa: BLE001
+                await sources.update_one({"_id": sid}, {"$set": {"status": "failed", "error": "Lettura non disponibile: riprova tra poco."}})
+                return
+            await build_source(sid, data, ".mp3", accent)
+        spawn(gen())
+        return {"id": sid, "status": "running"}
+
+    @router.get("/sources/{src}")
+    async def source_status(src: str, user: dict = Depends(student)):
+        d = await sources.find_one({"_id": src}, {"analysis": 0})
+        if not d or (d["kind"] == "upload" and d["owner"] != user["username"]):
+            raise HTTPException(404, "Audio non trovato")
+        if d["status"] == "running" and d["created_at"] < datetime.fromtimestamp(time.time() - 300, timezone.utc).isoformat():
+            d["status"], d["error"] = "failed", "Preparazione interrotta: riprova."
+        return {"id": src, "status": d["status"], "error": d.get("error")}
+
+    @router.post("/predict")
+    async def rules(body: dict = Body(...), _: dict = Depends(student)):
+        text = (body.get("text") or "")[:2000]
+        return {"label": "Prevista dalle regole", "groups": predict(text, _accent(body.get("accent"))),
+                "notice": "Previsione dalle regole: un parlante reale può spezzare, accentare e intonare diversamente secondo l'intenzione."}
+
+    @router.post("/attempt")
+    async def attempt(src: str = Form(...), piece: str = Form(...), file: UploadFile = File(...), user: dict = Depends(student)):
+        full, path, dialect, _ = await source(src, user)
+        try:
+            a, b = (int(x) for x in piece[1:].split("-"))
+            p = _piece(full, a, b)
+        except (ValueError, IndexError):
+            raise HTTPException(404, "Pezzo non trovato")
+        data = await file.read()
+        try:
+            seconds = await asyncio.to_thread(_duration, data, ".wav")
+        except Exception:  # noqa: BLE001
+            raise HTTPException(400, "Non riesco a leggere la registrazione: riprova")
+        if seconds > p["dur"] + 3.5:
+            raise HTTPException(400, "Registrazione troppo lunga per questo pezzo: riprova")
+        jid = uuid.uuid4().hex
+        await attempts.insert_one({"_id": jid, "owner": user["username"], "src": src, "piece": piece, "status": "running",
+                                   "created_at": datetime.now(timezone.utc).isoformat()})
+
+        async def work():
+            try:
+                r = await asyncio.wait_for(compare_attempt(full, path, dialect, p, data), JOB_TIMEOUT_S)
+                upd = {"status": "done", "result": student_view(r, p)}
+            except Exception as e:  # noqa: BLE001
+                upd = {"status": "failed", "error": "L'analisi ha impiegato troppo: riprova." if isinstance(e, asyncio.TimeoutError) else str(e)}
+            await attempts.update_one({"_id": jid}, {"$set": upd})
+        spawn(work())
+        return {"id": jid, "status": "running"}
+
+    @router.get("/attempts/{jid}")
+    async def get_attempt(jid: str, user: dict = Depends(student)):
+        d = await attempts.find_one({"_id": jid, "owner": user["username"]})
+        if not d:
+            raise HTTPException(404, "Tentativo non trovato")
+        if d["status"] == "running" and d["created_at"] < datetime.fromtimestamp(time.time() - 300, timezone.utc).isoformat():
+            d["status"], d["error"] = "failed", "Analisi interrotta: riprova."
+        return {"id": d.pop("_id"), **{k: d.get(k) for k in ("status", "result", "error", "piece", "src")}}
+
+    return router

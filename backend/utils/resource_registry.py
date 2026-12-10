@@ -18,6 +18,7 @@ GRANT_LEGACY = {"lecture_grant": True, "lecture_legacy": True, "grant_v": 3}
 
 DEFAULT_RESOURCES: List[dict] = [
     {"id": "library", "label": "Libreria fonetica", "kind": "library", "path": "/lms/phonemes", "access": "premium", "roles": PREMIUM_DEFAULT, **GRANT},
+    {"id": "shadowing-lab", "label": "Shadowing Lab", "kind": "tool", "path": "/lms/shadowing", "access": "premium", "roles": PREMIUM_DEFAULT},
     {"id": "vocal-lab", "label": "Vocal Lab", "kind": "tool", "path": "/lms/vocal-lab", "access": "premium", "roles": PREMIUM_DEFAULT, **GRANT_LEGACY},
     {"id": "lesson-vowels", "label": "Lezione · Vocali RP e US", "kind": "lesson", "path": "/lezioni/vocali-rp-us", "access": "premium", "roles": PREMIUM_DEFAULT, "bundle": "lesson-vowels.js", **GRANT_LEGACY},
     {"id": "lesson-consonants", "label": "Lezione · Consonanti RP e US", "kind": "lesson", "path": "/lezioni/consonanti-rp-us", "access": "premium", "roles": PREMIUM_DEFAULT, "bundle": "lesson-consonants.js", **GRANT_LEGACY},

@@ -87,8 +87,11 @@ def _model(sid: str) -> dict:
 
 
 def _model_segment(sid: str, seg: dict) -> tuple[dict, list]:
+    return model_segment(_model(sid), str(DIR / f"{sid}.wav"), SAMPLES[sid]["dialect"], seg)
+
+
+def model_segment(full: dict, wav_path: str, dialect: str, seg: dict) -> tuple[dict, list]:
     import parselmouth
-    full = _model(sid)
     ws = full["words"][seg["first"]:seg["last"] + 1]
     prev = full["words"][seg["first"] - 1]["raw_end"] if seg["first"] else 0.0
     nxt = full["words"][seg["last"] + 1]["raw_start"] if seg["last"] + 1 < len(full["words"]) else full["duration"]
@@ -100,14 +103,18 @@ def _model_segment(sid: str, seg: dict) -> tuple[dict, list]:
     words = [{"word": w["word"], "start": x["start"], "end": x["end"]} for w, x in zip(ws, al)]
     text = " ".join(w["word"] + w["punct"] for w in ws)
     with tempfile.NamedTemporaryFile(suffix=".wav") as f:
-        parselmouth.Sound(str(DIR / f"{sid}.wav")).extract_part(a, b).save(f.name, "WAV")
-        res = analyze(f.name, words, text, SAMPLES[sid]["dialect"], al, _cfg())
+        parselmouth.Sound(wav_path).extract_part(a, b).save(f.name, "WAV")
+        res = analyze(f.name, words, text, dialect, al, _cfg())
     prons = [[p["p"] + ("" if p["stress"] is None else str(p["stress"])) for p in w["phones"]] for w in ws]
     return res, prons
 
 
 async def _compare(sid: str, seg: dict, data: bytes) -> dict:
-    model, prons = await asyncio.to_thread(_model_segment, sid, seg)
+    return await compare_attempt(_model(sid), str(DIR / f"{sid}.wav"), SAMPLES[sid]["dialect"], seg, data)
+
+
+async def compare_attempt(full: dict, wav_path: str, dialect: str, seg: dict, data: bytes) -> dict:
+    model, prons = await asyncio.to_thread(model_segment, full, wav_path, dialect, seg)
     def opener():
         buf = io.BytesIO(data)
         buf.name = "student.wav"

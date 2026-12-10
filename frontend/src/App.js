@@ -10,6 +10,8 @@ import PhonemeLibraryPage from "./pages/PhonemeLibraryPage";
 import SpeakRight101Page from "./pages/SpeakRight101Page";
 import PhonemeCardPage from "./pages/PhonemeCardPage";
 import VocalLabPage from "./pages/VocalLabPage";
+import ShadowingHomePage from "./pages/ShadowingHomePage";
+import ShadowingSessionPage from "./pages/ShadowingSessionPage";
 import SoundOfAuthorityPage from "./pages/SoundOfAuthorityPage";
 import AdminLecturesPage from "./pages/AdminLecturesPage";
 import PhonemeAdminPage from "./pages/PhonemeAdminPage";
@@ -102,6 +104,8 @@ function App() {
               <Route path="/lms" element={<MyResourcesPage />} />
               <Route path="/lms/phonemes" element={<PhonemeLibraryPage />} />
               <Route path="/lms/vocal-lab" element={<VocalLabPage />} />
+              <Route path="/lms/shadowing" element={<ShadowingHomePage />} />
+              <Route path="/lms/shadowing/:src" element={<ShadowingSessionPage />} />
               <Route path="/sound-of-authority" element={<SoundOfAuthorityPage />} />
               <Route path="/lms/phoneme/:id" element={<PhonemeCardPage />} />
               <Route path="/lms/phoneme" element={<PhonemeCardPage />} />

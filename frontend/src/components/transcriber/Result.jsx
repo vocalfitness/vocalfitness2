@@ -3,6 +3,7 @@ import axios from 'axios';
 import { Copy, Check, FileDown, Loader2, Lock, Pencil, RotateCcw } from 'lucide-react';
 import BACKEND_URL, { authHeaders } from '../../lib/backend';
 import { LevelSwitch } from './Levels';
+import { ProsodyPane } from './ProsodyPane';
 
 const MARK = {
   estimated: 'border-b-2 border-dotted border-blue-500 text-blue-800',
@@ -147,6 +148,7 @@ export const Result = ({ data }) => {
   const [edit, setEdit] = useState(null);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [pdfError, setPdfError] = useState('');
+  const [pane, setPane] = useState(available.includes(1) ? 'spoken' : 'ipa');
   useEffect(() => { setEdit(null); setPdfError(''); }, [data, mode]);
   const pdf = async () => {
     setPdfBusy(true);
@@ -197,7 +199,14 @@ export const Result = ({ data }) => {
           )}
         </div>
       </div>
-      <div className="mb-8"><LevelSwitch mode={mode} setMode={(m) => { setMode(m); setPicked(null); }} premium={data.premium} available={available} /></div>
+      <div className="mb-6 grid grid-cols-3 gap-1 rounded-2xl bg-slate-100 p-1" data-testid="tr-panes">
+        {[['ipa', 'IPA'], ['spoken', 'Parlato'], ['prosody', 'Prosodia']].map(([k, l]) => (
+          <button key={k} type="button" data-testid={`tr-pane-${k}`} className={`min-h-[48px] rounded-xl text-lg font-bold ${pane === k ? 'bg-white text-blue-700 shadow' : 'text-slate-600'}`}
+            onClick={() => { setPane(k); setPicked(null); if (k === 'ipa') setMode('seg'); if (k === 'spoken' && mode === 'seg' && available.length) setMode(available[0]); }}>{l}</button>
+        ))}
+      </div>
+      {pane === 'prosody' ? <ProsodyPane text={data.text} dialect={data.dialect} premium={data.premium} /> : <>
+      <div className="mb-8"><LevelSwitch mode={mode} setMode={(m) => { setMode(m); setPicked(null); setPane(m === 'seg' ? 'ipa' : 'spoken'); }} premium={data.premium} available={available} /></div>
       {mode === 3 && <p className="-mt-3 mb-7 inline-flex items-center gap-2 rounded-full bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800" data-testid="tr-fast-note"><span className="h-1.5 w-1.5 rounded-full bg-amber-500" />Parlato veloce e informale: le forme in arancio sono possibili, non la norma.</p>}
       {pdfError && <p className="mb-5 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700" data-testid="tr-pdf-error">{pdfError}</p>}
       {edit !== null ? (
@@ -210,6 +219,7 @@ export const Result = ({ data }) => {
       {connected && edit === null && <RuleList tokens={tokens} rules={rules} onPick={setPicked} />}
       {connected && edit === null && picked && rules[picked.rule] && <RuleCard id={picked.rule} rule={rules[picked.rule]} was={picked.was} now={picked.now} onClose={() => setPicked(null)} />}
       <Legend tokens={tokens} />
+      </>}
     </div>
   );
 };

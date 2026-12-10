@@ -8,6 +8,7 @@ export const PRE_ROLL_MS = 300;
 export const useCountdownRecorder = (maxS, onDone) => {
   const [phase, setPhase] = useState(null);
   const [left, setLeft] = useState(0);
+  const [stream, setStream] = useState(null);
   const ref = useRef({});
 
   const stop = () => {
@@ -26,6 +27,7 @@ export const useCountdownRecorder = (maxS, onDone) => {
     mr.ondataavailable = (e) => chunks.push(e.data);
     mr.onstop = () => {
       stream.getTracks().forEach((t) => t.stop());
+      setStream(null);
       setPhase(null);
       if (r.speakAt) onDone(new Blob(chunks, { type: mr.mimeType }), Math.max(0, r.speakAt - r.t0 - PRE_ROLL_MS));
     };
@@ -42,11 +44,12 @@ export const useCountdownRecorder = (maxS, onDone) => {
         }, 100);
       }, COUNT.length * STEP_MS));
     };
+    setStream(stream);
     setPhase('3');
     setLeft(maxS);
     mr.start();
   };
 
   useEffect(() => stop, []);
-  return { phase, left, start, stop };
+  return { phase, left, start, stop, stream };
 };
