@@ -77,7 +77,27 @@ def _z(a):
     return np.where(ok, (a - a[ok].mean()) / sd, -1.0)
 
 
-def analyze(path: str, words: list, text: str, dialect: str, align: list = None) -> dict:
+def gap_features(out: list, itt, silent, pt, st) -> list:
+    gaps = []
+    for i in range(len(out) - 1):
+        a, b = out[i]["raw_end"], out[i + 1]["raw_start"]
+        m = (itt >= min(a, b) - 0.05) & (itt <= max(a, b) + 0.05)
+        runs = _runs(silent[m])
+        pause = round(max((y - x for x, y in runs), default=0) * STEP, 3)
+        pre = st[(pt >= a - 0.2) & (pt <= a)]
+        post = st[(pt >= b) & (pt <= b + 0.2)]
+        pre, post = pre[~np.isnan(pre)][-10:], post[~np.isnan(post)][:10]
+        reset = round(float(np.median(post) - np.median(pre)), 2) if len(pre) >= 3 and len(post) >= 3 else None
+        gaps.append({"after": i, "pause": pause, "reset": reset})
+    return gaps
+
+
+def is_cut(g: dict, cfg: dict) -> bool:
+    r = g["reset"] if g["reset"] is not None else -99
+    return g["pause"] >= cfg["p_long"] or (g["pause"] >= cfg["p_short"] and r >= cfg["reset"]) or r >= cfg["reset_only"]
+
+
+def analyze(path: str, words: list, text: str, dialect: str, align: list = None, cut_cfg: dict = None) -> dict:
     t0 = time.perf_counter()
     snd = parselmouth.Sound(path).convert_to_mono()
     p0 = snd.to_pitch_ac(time_step=STEP, pitch_floor=60, pitch_ceiling=500)
@@ -152,12 +172,14 @@ def analyze(path: str, words: list, text: str, dialect: str, align: list = None)
         o["score"] = round(float(score[i]), 2)
         o["accent"] = bool(score[i] > 0.35 and (i == 0 or score[i] >= score[i - 1] - 0.2) and (i == len(out) - 1 or score[i] >= score[i + 1] - 0.2))
 
-    cuts = set()
+    gaps = gap_features(out, itt, silent, pt, st)
+    legacy = set()
     for p in pauses:
         mid = (p["start"] + p["end"]) / 2
         before = [i for i, o in enumerate(out) if (o["start"] + o["end"]) / 2 < mid]
-        if before:
-            cuts.add(before[-1])
+        if before and before[-1] < len(out) - 1:
+            legacy.add(before[-1])
+    cuts = {g["after"] for g in gaps if is_cut(g, cut_cfg)} if cut_cfg else legacy
     groups, cur = [], []
     for i, o in enumerate(out):
         cur.append(i)
@@ -186,7 +208,8 @@ def analyze(path: str, words: list, text: str, dialect: str, align: list = None)
     fj, fn = _jumps(f_fit)
     cj, cn = _jumps(f)
     return {
-        "duration": float(snd.duration), "dialect": dialect, "text": text, "words": out, "pauses": pauses, "groups": tgs,
+        "duration": float(snd.duration), "dialect": dialect, "text": text, "words": out, "pauses": pauses, "groups": tgs, "gaps": gaps,
+        "cuts": {"rule": "calibrated" if cut_cfg else "legacy", "legacy": sorted(legacy), "active": sorted(cuts)},
         "pitch": {"t": [round(float(x), 3) for x in pt[f > 0]], "st": [round(float(x), 2) for x in st[f > 0]],
                   "raw_t": [round(float(x), 3) for x in p0.xs()[f_raw > 0]],
                   "raw_st": [round(float(12 * np.log2(x / med)), 2) for x in f_raw[f_raw > 0]]},

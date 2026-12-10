@@ -2,25 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { blobToWav } from '../../lib/blobToWav';
 import { CompareResult } from './CompareResult';
-
-const useRecorder = (maxS, onDone) => {
-  const [left, setLeft] = useState(null);
-  const ref = useRef({});
-  const stop = () => { const r = ref.current; if (r.mr?.state === 'recording') r.mr.stop(); clearInterval(r.tick); };
-  const start = async () => {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-    const mr = new MediaRecorder(stream);
-    const chunks = [];
-    mr.ondataavailable = (e) => chunks.push(e.data);
-    mr.onstop = () => { stream.getTracks().forEach((t) => t.stop()); setLeft(null); onDone(new Blob(chunks, { type: mr.mimeType })); };
-    const t0 = Date.now();
-    ref.current = { mr, tick: setInterval(() => { const l = maxS - (Date.now() - t0) / 1000; setLeft(l); if (l <= 0) stop(); }, 100) };
-    setLeft(maxS);
-    mr.start();
-  };
-  useEffect(() => stop, []);
-  return { left, start, stop };
-};
+import { useCountdownRecorder } from './useCountdownRecorder';
 
 export const CompareLab = ({ api, headers }) => {
   const [samples, setSamples] = useState([]);
@@ -47,17 +29,18 @@ export const CompareLab = ({ api, headers }) => {
     return () => clearTimeout(t);
   }, [jobs]);
 
-  const send = async (blob) => {
+  const send = async (blob, trimMs) => {
     setErr('');
     try {
-      const wav = await blobToWav(blob, 0);
+      const wav = await blobToWav(blob, trimMs);
       const fd = new FormData();
       fd.append('sid', sid); fd.append('segment', segId); fd.append('file', wav, 'tentativo.wav');
       await axios.post(`${api}/compare`, fd, { headers });
       await loadJobs();
     } catch (e) { setErr(e.response?.data?.detail || e.message); }
   };
-  const rec = useRecorder(seg ? seg.dur + 3 : 0, send);
+  const rec = useCountdownRecorder(seg ? seg.dur + 3 : 0, send);
+  const busy = rec.phase !== null;
 
   const playModel = () => {
     const a = audio.current;
@@ -71,22 +54,28 @@ export const CompareLab = ({ api, headers }) => {
     <div className="mb-6 rounded border border-cyan-800 p-3" data-testid="cmp-lab">
       <h2 className="mb-2 text-lg font-semibold">Confronto studente / modello · blocco 1 (tonality + tone)</h2>
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <select value={sid} onChange={(e) => setSid(e.target.value)} className="rounded bg-slate-800 px-2 py-1 text-sm" data-testid="cmp-sample">
+        <select value={sid} onChange={(e) => { setSid(e.target.value); setOpen(null); }} disabled={busy} className="rounded bg-slate-800 px-2 py-1 text-sm" data-testid="cmp-sample">
           {samples.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
         </select>
-        <select value={segId} onChange={(e) => setSegId(e.target.value)} className="max-w-xl rounded bg-slate-800 px-2 py-1 text-sm" data-testid="cmp-segment">
+        <select value={segId} onChange={(e) => { setSegId(e.target.value); setOpen(null); }} disabled={busy} className="max-w-xl rounded bg-slate-800 px-2 py-1 text-sm" data-testid="cmp-segment">
           {segs.map((s) => <option key={s.id} value={s.id}>{s.kind === 'group' ? 'Thought group' : 'Frase intera'} · {s.dur} s · {s.text}</option>)}
         </select>
       </div>
       {seg && (
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <audio ref={audio} src={src} className="hidden" />
-          <button onClick={playModel} className="rounded bg-slate-700 px-3 py-1 text-sm" data-testid="cmp-play-model">Ascolta il modello</button>
-          {rec.left === null
-            ? <button onClick={() => rec.start().catch((e) => setErr(e.message))} className="rounded bg-orange-600 px-3 py-1 text-sm text-white" data-testid="cmp-record">Registra (max {Math.round(seg.dur + 3)} s)</button>
-            : <button onClick={rec.stop} className="rounded bg-red-600 px-3 py-1 text-sm text-white" data-testid="cmp-stop">Stop · {Math.max(0, rec.left).toFixed(1)} s</button>}
-          <span className="text-xs text-slate-400">«{seg.text}»</span>
-          {err && <span className="text-sm text-red-400" data-testid="cmp-error">{String(err)}</span>}
+        <div className="mb-3 rounded bg-slate-900 p-4" data-testid="cmp-segment-card" key={`${sid}-${segId}`}>
+          <p className="mb-1 text-sm text-slate-400" data-testid="cmp-instruction">Ascolta il modello, poi premi Registra e ripeti queste parole imitando melodia e pause.</p>
+          <p className="text-3xl font-semibold leading-snug text-white" data-testid="cmp-segment-text">{seg.text}</p>
+          <p className="mb-3 font-mono text-lg text-cyan-300" data-testid="cmp-segment-ipa">/{seg.ipa}/</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <audio ref={audio} src={src} className="hidden" />
+            <button onClick={playModel} disabled={busy} className="rounded bg-slate-700 px-3 py-1 text-sm" data-testid="cmp-play-model">Ascolta il modello ({seg.dur} s)</button>
+            {!busy
+              ? <button onClick={() => rec.start().catch((e) => setErr(e.message))} className="rounded bg-orange-600 px-3 py-1 text-sm text-white" data-testid="cmp-record">Registra (max {Math.round(seg.dur + 3)} s)</button>
+              : rec.phase === 'speak'
+                ? <button onClick={rec.stop} className="rounded bg-red-600 px-3 py-1 text-sm text-white" data-testid="cmp-stop">Parla! · Stop · {Math.max(0, rec.left).toFixed(1)} s</button>
+                : <span className="rounded bg-amber-500 px-4 py-1 text-2xl font-bold text-black" data-testid="cmp-countdown">{rec.phase}</span>}
+            {err && <span className="text-sm text-red-400" data-testid="cmp-error">{String(err)}</span>}
+          </div>
         </div>
       )}
       <div className="mb-3" data-testid="cmp-jobs">

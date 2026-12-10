@@ -113,6 +113,7 @@ export default function ProtoProsodyPage() {
     <div className="min-h-screen bg-slate-950 px-4 py-6 text-slate-200" data-testid="proto-prosody-page">
       <h1 className="text-2xl font-bold">Prototipo tecnico · prosodia misurata dal segnale</h1>
       <p className="mb-3 text-sm text-slate-400">Solo anteprima, solo admin. Punti azzurri = pitch pulito (semitoni dalla mediana del parlante), punti grigi = pitch grezzo, area = intensità, bande rosse = pause misurate, ● = accento, ◆ = ultimo accento del gruppo, tacche = confini di sillaba (piene = misurati, tratteggiate = stimati).</p>
+      <a href="/proto/prosodia/taratura" className="mb-3 inline-block text-sm text-cyan-400 underline" data-testid="proto-calib-link">Taratura dei confini dei thought group →</a>
       <CompareLab api={API} headers={headers} />
       <div className="mb-3 flex gap-2" data-testid="proto-mode">
         {[['aligned', 'Tempi: allineatore (calcolo locale salvato)'], ['live', 'Tempi: allineatore esterno, dal vivo'], ['whisper', 'Tempi: Whisper']].map(([k, l]) => (

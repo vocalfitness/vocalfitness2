@@ -9,20 +9,31 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 
 from asr import whisper
-from utils.prosody_align import align, align_phones
+from utils.prosody_align import AlignerError, align, align_phones, phones_for
 from utils import prosody_compare as pc
-from utils.prosody_proto import analyze
+from utils.prosody_proto import analyze, is_cut
 
 DIR = Path(__file__).resolve().parent.parent / "data" / "proto_prosody"
 SAMPLES = {
     "rp_golding": {"label": "RP · Ruth Golding legge Conan Doyle (LibriVox, pubblico dominio)", "dialect": "RP"},
     "us_nelson": {"label": "US · Mark Nelson legge H. G. Wells (LibriVox, pubblico dominio)", "dialect": "US"},
     "us_obama": {"label": "US · Obama, Weekly Address 28/03/2015 (opera del governo USA, pubblico dominio)", "dialect": "US"},
+    "lv_meade": {"label": "US? · lettore LibriVox, The Heart of a Mystery cap. 1 (pubblico dominio, accento da confermare)", "dialect": "US"},
+    "lv_williamagain": {"label": "RP? · lettore LibriVox, William Again cap. 1 (pubblico dominio, accento da confermare)", "dialect": "RP"},
 }
+CALIB = DIR / "calibration.json"
+JOB_TIMEOUT_S = 150
+STALE_S = 300
+GRID = {"p_long": [x / 100 for x in range(10, 65, 5)], "p_short": [0.0, 0.03, 0.05, 0.08, 0.1],
+        "reset": [x / 2 for x in range(1, 11)], "reset_only": [3.0, 4.0, 5.0, 6.0, 8.0, 99.0]}
+
+
+def _cfg() -> dict | None:
+    return json.loads(CALIB.read_text(encoding="utf-8")) if CALIB.exists() else None
 READABLE = {".mp3", ".wav", ".flac", ".ogg"}
 MAX_CLIP_S = 60
 
@@ -47,7 +58,7 @@ async def _run(data: bytes, name: str, dialect: str, use_align: bool = True) -> 
     with tempfile.NamedTemporaryFile(suffix=ext) as f:
         f.write(data)
         f.flush()
-        res = await asyncio.to_thread(analyze, f.name, words, g(r, "text") or "", dialect, al["words"] if al else None)
+        res = await asyncio.to_thread(analyze, f.name, words, g(r, "text") or "", dialect, al["words"] if al else None, _cfg())
     res["metrics"].update(whisper_ms=whisper_ms, align_ms=align_ms if use_align else None, aligner=al["meta"] if al else None)
     res["degraded"] = bool(use_align and not al)
     if res["degraded"]:
@@ -90,7 +101,7 @@ def _model_segment(sid: str, seg: dict) -> tuple[dict, list]:
     text = " ".join(w["word"] + w["punct"] for w in ws)
     with tempfile.NamedTemporaryFile(suffix=".wav") as f:
         parselmouth.Sound(str(DIR / f"{sid}.wav")).extract_part(a, b).save(f.name, "WAV")
-        res = analyze(f.name, words, text, SAMPLES[sid]["dialect"], al)
+        res = analyze(f.name, words, text, SAMPLES[sid]["dialect"], al, _cfg())
     prons = [[p["p"] + ("" if p["stress"] is None else str(p["stress"])) for p in w["phones"]] for w in ws]
     return res, prons
 
@@ -108,27 +119,68 @@ async def _compare(sid: str, seg: dict, data: bytes) -> dict:
     if not gate["ok"]:
         return base
     t0 = time.perf_counter()
-    al = await align_phones(data, prons)
+    al = await align_phones(data, prons, strict=True)
     if not al:
-        raise RuntimeError("Allineatore non disponibile: riprova tra poco")
+        raise AlignerError("Allineatore non configurato")
     align_ms = int((time.perf_counter() - t0) * 1000)
     words = [{"word": m["word"], "start": a["start"], "end": a["end"]} for m, a in zip(model["words"], al["words"])]
     with tempfile.NamedTemporaryFile(suffix=".wav") as f:
         f.write(data)
         f.flush()
-        student = await asyncio.to_thread(analyze, f.name, words, model["text"], model["dialect"], al["words"])
+        student = await asyncio.to_thread(analyze, f.name, words, model["text"], model["dialect"], al["words"], _cfg())
     student["metrics"].update(align_ms=align_ms, aligner=al["meta"])
     return {**base, "model": model, "student": student, "comparison": pc.compare(model, student)}
 
 
+async def _rebuild(sid: str) -> dict:
+    wav, dialect = DIR / f"{sid}.wav", SAMPLES[sid]["dialect"]
+    base_f, al_f = DIR / f"{sid}.json", DIR / f"{sid}.align.json"
+    if not base_f.exists():
+        base_f.write_text(json.dumps(await _run(wav.read_bytes(), wav.name, dialect, use_align=False), ensure_ascii=False), encoding="utf-8")
+    base = json.loads(base_f.read_text(encoding="utf-8"))
+    words = [{"word": w["word"], "start": w["raw_start"], "end": w["raw_end"]} for w in base["words"]]
+    if not al_f.exists():
+        al = await align_phones(wav.read_bytes(), phones_for([w["word"] for w in words], dialect), strict=True)
+        al_f.write_text(json.dumps(al, ensure_ascii=False), encoding="utf-8")
+    al = json.loads(al_f.read_text(encoding="utf-8"))
+    res = await asyncio.to_thread(analyze, str(wav), words, base["text"], dialect, al["words"], _cfg())
+    res["metrics"].update(whisper_ms=base["metrics"]["whisper_ms"], aligner=al["meta"])
+    (DIR / f"{sid}.aligned.json").write_text(json.dumps(res, ensure_ascii=False), encoding="utf-8")
+    return res
+
+
+def _score(marks: set, pred: set) -> dict:
+    return {"matched": len(marks & pred), "missed": len(marks - pred), "extra": len(pred - marks)}
+
+
+def _fit(clips: list) -> dict:
+    best = None
+    for pl in GRID["p_long"]:
+        for ps in GRID["p_short"]:
+            for r in GRID["reset"]:
+                for ro in GRID["reset_only"]:
+                    cfg = {"p_long": pl, "p_short": ps, "reset": r, "reset_only": ro}
+                    tp = fp = fn = 0
+                    for gaps, marks in clips:
+                        pred = {g["after"] for g in gaps if is_cut(g, cfg)}
+                        tp, fp, fn = tp + len(marks & pred), fp + len(pred - marks), fn + len(marks - pred)
+                    f1 = 2 * tp / max(1, 2 * tp + fp + fn)
+                    if not best or f1 > best[0] + 1e-9:
+                        best = (f1, cfg)
+    return best[1]
+
+
 def build_proto_prosody_router(get_admin_user, db) -> APIRouter:
     jobs = db.prosody_jobs
+    calib = db.prosody_calibration
     running = set()
 
     async def work(jid: str, coro):
         try:
-            res = await coro
+            res = await asyncio.wait_for(coro, JOB_TIMEOUT_S)
             upd = {"status": "done", "result": res}
+        except asyncio.TimeoutError:
+            upd = {"status": "failed", "error": f"L'analisi ha superato il tempo massimo di {JOB_TIMEOUT_S} secondi: riprova."}
         except Exception as e:  # noqa: BLE001
             upd = {"status": "failed", "error": getattr(e, "detail", None) or str(e)}
         await jobs.update_one({"_id": jid}, {"$set": {**upd, "finished_at": datetime.now(timezone.utc).isoformat()}})
@@ -150,12 +202,8 @@ def build_proto_prosody_router(get_admin_user, db) -> APIRouter:
         cache = DIR / (f"{sid}.aligned.json" if aligned else f"{sid}.json")
         if cache.exists() and not refresh:
             return json.loads(cache.read_text(encoding="utf-8"))
-        al = json.loads(al_file.read_text(encoding="utf-8")) if aligned else None
-        if al:
-            base = json.loads((DIR / f"{sid}.json").read_text(encoding="utf-8"))
-            words = [{"word": w["word"], "start": w["raw_start"], "end": w["raw_end"]} for w in base["words"]]
-            res = await asyncio.to_thread(analyze, str(DIR / f"{sid}.wav"), words, base["text"], SAMPLES[sid]["dialect"], al["words"])
-            res["metrics"].update(whisper_ms=base["metrics"]["whisper_ms"], aligner=al["meta"])
+        if aligned:
+            return await _rebuild(sid)
         else:
             res = await _run((DIR / f"{sid}.wav").read_bytes(), f"{sid}.wav", SAMPLES[sid]["dialect"], use_align=False)
         cache.write_text(json.dumps(res, ensure_ascii=False), encoding="utf-8")
@@ -221,14 +269,67 @@ def build_proto_prosody_router(get_admin_user, db) -> APIRouter:
         task.add_done_callback(running.discard)
         return {"job_id": jid, "status": "running"}
 
+    async def expire_stale():
+        cutoff = datetime.fromtimestamp(time.time() - STALE_S, timezone.utc).isoformat()
+        await jobs.update_many({"status": "running", "created_at": {"$lt": cutoff}},
+                               {"$set": {"status": "failed", "error": "Analisi interrotta (server riavviato o tempo scaduto): riprova."}})
+
+    @router.get("/calibration")
+    async def calibration():
+        marks = {d["_id"]: d["gaps"] async for d in calib.find({})}
+        clips = []
+        for sid, meta in SAMPLES.items():
+            m = _model(sid) if (DIR / f"{sid}.aligned.json").exists() else await _rebuild(sid)
+            if "gaps" not in m:
+                m = await _rebuild(sid)
+            clips.append({"id": sid, **meta, "words": [{"word": w["word"], "punct": w["punct"], "start": w["raw_start"], "end": w["raw_end"]} for w in m["words"]],
+                          "gaps": m["gaps"], "legacy": m["cuts"]["legacy"], "active": m["cuts"]["active"], "marks": marks.get(sid)})
+        return {"cfg": _cfg(), "clips": clips}
+
+    @router.put("/calibration/marks/{sid}")
+    async def save_marks(sid: str, body: dict = Body(...)):
+        if sid not in SAMPLES:
+            raise HTTPException(404, "Clip non trovata")
+        gaps = sorted({int(x) for x in body.get("gaps", [])})
+        await calib.update_one({"_id": sid}, {"$set": {"gaps": gaps, "updated_at": datetime.now(timezone.utc).isoformat()}}, upsert=True)
+        return {"id": sid, "gaps": gaps}
+
+    @router.post("/calibration/fit")
+    async def fit():
+        marks = {d["_id"]: set(d["gaps"]) async for d in calib.find({}) if d["gaps"]}
+        data = [(sid, _model(sid), marks[sid]) for sid in SAMPLES if sid in marks]
+        if not data:
+            raise HTTPException(400, "Segna prima i confini su almeno una clip")
+        cfg = await asyncio.to_thread(_fit, [(m["gaps"], mk) for _, m, mk in data])
+        rows = []
+        for sid, m, mk in data:
+            after = {g["after"] for g in m["gaps"] if is_cut(g, cfg)}
+            others = [(m2["gaps"], mk2) for s2, m2, mk2 in data if s2 != sid]
+            cv = await asyncio.to_thread(_fit, others) if others else cfg
+            held = {g["after"] for g in m["gaps"] if is_cut(g, cv)}
+            rows.append({"id": sid, "marked": len(mk), "before": _score(mk, set(m["cuts"]["legacy"])), "after": _score(mk, after), "held_out": _score(mk, held)})
+        tot = lambda k: {x: sum(r[k][x] for r in rows) for x in ("matched", "missed", "extra")}  # noqa: E731
+        return {"cfg": cfg, "rows": rows, "total": {"marked": sum(r["marked"] for r in rows), "before": tot("before"), "after": tot("after"), "held_out": tot("held_out")},
+                "grid": {k: [v[0], v[-1]] for k, v in GRID.items()}}
+
+    @router.post("/calibration/apply")
+    async def apply(body: dict = Body(...)):
+        cfg = {k: float(body[k]) for k in GRID}
+        CALIB.write_text(json.dumps(cfg), encoding="utf-8")
+        for sid in SAMPLES:
+            await _rebuild(sid)
+        return {"cfg": cfg}
+
     @router.get("/jobs")
     async def list_jobs(kind: str = "analyze"):
+        await expire_stale()
         q = {"kind": "compare"} if kind == "compare" else {"kind": {"$ne": "compare"}}
         docs = await jobs.find(q, {"result": 0}).sort("created_at", -1).to_list(20)
         return [{"id": d.pop("_id"), **d} for d in docs]
 
     @router.get("/jobs/{jid}")
     async def get_job(jid: str):
+        await expire_stale()
         d = await jobs.find_one({"_id": jid})
         if not d:
             raise HTTPException(404, "Analisi non trovata")

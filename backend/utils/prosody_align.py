@@ -14,6 +14,7 @@ API = "https://api.replicate.com/v1"
 MODEL = "vocalfitness/phoneme-aligner"
 MODAL_APP, MODAL_CLS = "vocalfitness-aligner", "Aligner"
 TIMEOUT_S = 150
+MODAL_TIMEOUT_S = 60
 VOWEL = re.compile(r"\d$")
 log = logging.getLogger(__name__)
 
@@ -72,7 +73,7 @@ async def _replicate(wav: bytes, phones: str) -> dict:
 async def _modal(wav: bytes, phones: str) -> dict:
     import modal
     aligner = modal.Cls.from_name(MODAL_APP, MODAL_CLS)()
-    return json.loads(await asyncio.wait_for(aligner.align.remote.aio(wav, phones), TIMEOUT_S))
+    return json.loads(await asyncio.wait_for(aligner.align.remote.aio(wav, phones), MODAL_TIMEOUT_S))
 
 
 PROVIDERS = {"modal": _modal, "replicate": _replicate}
@@ -82,7 +83,11 @@ async def align(wav: bytes, words: list, dialect: str) -> dict | None:
     return await align_phones(wav, phones_for(words, dialect))
 
 
-async def align_phones(wav: bytes, prons: list) -> dict | None:
+class AlignerError(RuntimeError):
+    pass
+
+
+async def align_phones(wav: bytes, prons: list, strict: bool = False) -> dict | None:
     provider = os.environ.get("ALIGNER_PROVIDER", "")
     if provider not in PROVIDERS:
         return None
@@ -93,4 +98,7 @@ async def align_phones(wav: bytes, prons: list) -> dict | None:
         return res
     except Exception as e:  # noqa: BLE001
         log.warning("%s align failed: %s", provider, e)
+        if strict:
+            raise AlignerError(f"L'allineatore non ha risposto entro {MODAL_TIMEOUT_S} secondi: riprova tra poco."
+                               if isinstance(e, asyncio.TimeoutError) else "Allineatore non disponibile: riprova tra poco.") from e
         return None
