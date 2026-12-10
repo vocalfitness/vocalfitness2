@@ -18,7 +18,7 @@ from utils import prosody_compare as pc
 from utils.access import can
 from utils.cpu_pool import run_cpu
 from utils.prosody_rules import predict
-from utils.studio_model import voice_for
+from utils.studio_model import RP_VOICE_GEORGE, US_VOICE_STEVE
 
 CATALOG = {
     "rp_golding": {"name": "Ruth Golding", "desc": "legge Conan Doyle · racconto", "level": "facile"},
@@ -34,8 +34,21 @@ TTS_PER_DAY = 20
 MIN_SNR_DB = 24.0
 NOISY_MSG = "C'è rumore di fondo: spostati in un posto più silenzioso e riprova."
 JOB_TIMEOUT_S = 150
+GENERIC_FAIL = "Qualcosa non ha funzionato. Riprova."
 CACHE = os.path.join(tempfile.gettempdir(), "shadowing")
 DIRS = {"fall": "scendere", "rise": "salire", "fall-rise": "scendere e poi risalire", "rise-fall": "salire e poi scendere", "level": "restare piatta"}
+
+
+class StudentError(Exception):
+    """Message already written for the student, in Italian."""
+
+
+def friendly(e: Exception) -> str:
+    if isinstance(e, StudentError):
+        return str(e)
+    if isinstance(e, HTTPException) and e.status_code < 500 and isinstance(e.detail, str):
+        return e.detail
+    return GENERIC_FAIL
 
 
 def _accent(dialect: str) -> str:
@@ -68,6 +81,40 @@ def _piece(full: dict, a: int, b: int) -> dict:
             "ipa": " ".join(t["ipa"] or "…" for t in pc.transcribe(" ".join(w["word"] for w in ws), full["dialect"], weak=True) if "ipa" in t)}
 
 
+LONG_PIECE_S = 2.6
+STARTERS = {"and", "but", "or", "so", "because", "that", "which", "who", "when", "where", "while", "if", "by", "with", "for", "on", "in",
+            "at", "from", "to", "into", "has", "have", "had", "is", "are", "was", "were", "will", "would", "can", "could", "should", "as",
+            "than", "after", "before", "about", "through", "without", "since", "until", "unless", "although"}
+NO_END = {"a", "an", "the", "of", "to", "in", "on", "for", "by", "with", "and", "or", "but", "its", "his", "her", "their", "my", "your",
+          "our", "this", "that", "these", "those", "is", "are", "was", "were", "has", "have", "very", "far", "some", "any", "no", "from",
+          "at", "as", "more", "most", "so", "not", "be", "been", "will", "would", "can", "could"}
+
+
+def _split_long(words: list, g: list) -> list:
+    """Splits a long TTS phrase into thought-group-sized pieces at the most natural word boundary."""
+    span = lambda x: words[x[-1]]["raw_end"] - words[x[0]]["raw_start"]  # noqa: E731
+    if span(g) <= LONG_PIECE_S or len(g) < 6:
+        return [g]
+    best, at = None, None
+    for k in range(2, len(g) - 1):
+        left, right = g[:k], g[k:]
+        if span(left) < 0.8 or span(right) < 0.8:
+            continue
+        prev, nxt = words[g[k - 1]], words[g[k]]
+        pw, nw = _clean(prev["word"]).lower(), _clean(nxt["word"]).lower()
+        score = 10 * max(0.0, nxt["raw_start"] - prev["raw_end"])
+        score += 2.0 if prev["punct"] in (",", ";", ":", "–", "—") else 0.0
+        score += 1.0 if nw in STARTERS else 0.4 if nw == "of" else 0.0
+        score -= 1.5 if pw in NO_END else 0.0
+        score -= 1.0 if prev["word"][:1].isupper() and nxt["word"][:1].isupper() else 0.0
+        score -= abs(span(left) - span(right)) / span(g)
+        if best is None or score > best:
+            best, at = score, k
+    if at is None:
+        return [g]
+    return _split_long(words, g[:at]) + _split_long(words, g[at:])
+
+
 def lesson(full: dict, skip_partial: bool, rules: bool = False) -> list:
     words, sentences, run = full["words"], [], []
     end = lambda i: words[i]["punct"] in (".", "?", "!")  # noqa: E731
@@ -91,6 +138,8 @@ def lesson(full: dict, skip_partial: bool, rules: bool = False) -> list:
     for k in range(len(merged) - 1, 0, -1):
         if (len(merged[k]) == 1 or dur(merged[k]) < MIN_PIECE_S) and not end(merged[k - 1][-1]):
             merged[k - 1] += merged.pop(k)
+    if rules:
+        merged = [x for g in merged for x in _split_long(words, g)]
     for g in merged:
         run.append(g)
         if words[g[-1]]["punct"] in (".", "?", "!") or g is merged[-1]:
@@ -209,14 +258,14 @@ def build_shadowing_router(db, get_current_user) -> APIRouter:
         try:
             key = f"shadowing/{sid}{ext}"
             if not await asyncio.to_thread(put_object, key, data, "audio/mpeg" if ext == ".mp3" else "audio/wav"):
-                raise RuntimeError("Salvataggio audio non riuscito")
+                raise RuntimeError("audio upload failed")
             res = await asyncio.wait_for(_run(data, f"clip{ext}", dialect), JOB_TIMEOUT_S)
             if res.get("degraded") or not res["words"]:
-                raise RuntimeError("Non riesco ad analizzare questo audio: prova con una voce sola e chiara")
+                raise StudentError("Non riesco ad analizzare questo audio: prova con una voce sola e chiara.")
             await sources.update_one({"_id": sid}, {"$set": {"status": "ready", "analysis": res, "audio_key": key}})
         except Exception as e:  # noqa: BLE001
-            msg = "L'analisi ha impiegato troppo: riprova." if isinstance(e, asyncio.TimeoutError) else getattr(e, "detail", None) or str(e)
-            await sources.update_one({"_id": sid}, {"$set": {"status": "failed", "error": msg}})
+            log.exception("shadowing source %s failed", sid)
+            await sources.update_one({"_id": sid}, {"$set": {"status": "failed", "error": friendly(e), "detail": repr(e)[:500]}})
 
     @router.get("/clips")
     async def clips(accent: str = "RP", _: dict = Depends(student)):
@@ -280,10 +329,11 @@ def build_shadowing_router(db, get_current_user) -> APIRouter:
             try:
                 client = _get_elevenlabs_client()
                 data = b"".join(await asyncio.to_thread(lambda: list(client.text_to_speech.convert(
-                    text=text, voice_id=voice_for("AmE" if accent == "US" else "RP"), model_id="eleven_multilingual_v2",
+                    text=text, voice_id=US_VOICE_STEVE if accent == "US" else RP_VOICE_GEORGE, model_id="eleven_multilingual_v2",
                     voice_settings=VoiceSettings(stability=0.45, similarity_boost=0.85, style=0.0, use_speaker_boost=True), output_format="mp3_44100_128"))))
-            except Exception:  # noqa: BLE001
-                await sources.update_one({"_id": sid}, {"$set": {"status": "failed", "error": "Lettura non disponibile: riprova tra poco."}})
+            except Exception as e:  # noqa: BLE001
+                log.exception("shadowing tts %s failed", sid)
+                await sources.update_one({"_id": sid}, {"$set": {"status": "failed", "error": GENERIC_FAIL, "detail": repr(e)[:500]}})
                 return
             await build_source(sid, data, ".mp3", accent)
         spawn(gen())
@@ -295,7 +345,7 @@ def build_shadowing_router(db, get_current_user) -> APIRouter:
         if not d or (d["kind"] == "upload" and d["owner"] != user["username"]):
             raise HTTPException(404, "Audio non trovato")
         if d["status"] == "running" and d["created_at"] < datetime.fromtimestamp(time.time() - 300, timezone.utc).isoformat():
-            d["status"], d["error"] = "failed", "Preparazione interrotta: riprova."
+            d["status"], d["error"] = "failed", GENERIC_FAIL
         return {"id": src, "status": d["status"], "error": d.get("error")}
 
     @router.post("/predict")
@@ -306,25 +356,27 @@ def build_shadowing_router(db, get_current_user) -> APIRouter:
 
     @router.post("/attempt")
     async def attempt(src: str = Form(...), piece: str = Form(...), file: UploadFile = File(...), user: dict = Depends(student)):
-        full, path, dialect, _ = await source(src, user)
-        try:
-            a, b = (int(x) for x in piece[1:].split("-"))
-            p = _piece(full, a, b)
-        except (ValueError, IndexError):
-            raise HTTPException(404, "Pezzo non trovato")
         data = await file.read()
-        try:
-            seconds = await run_cpu(_duration, data, ".wav")
-        except Exception:  # noqa: BLE001
-            raise HTTPException(400, "Non riesco a leggere la registrazione: riprova")
-        if seconds > p["dur"] + 3.5:
-            raise HTTPException(400, "Registrazione troppo lunga per questo pezzo: riprova")
+        if not data or len(data) > 10 * 1024 * 1024:
+            raise HTTPException(400, "Registrazione non valida: riprova")
         jid = uuid.uuid4().hex
         await attempts.insert_one({"_id": jid, "owner": user["username"], "src": src, "piece": piece, "status": "running",
                                    "created_at": datetime.now(timezone.utc).isoformat()})
 
         async def work():
             try:
+                full, path, dialect, _ = await source(src, user)
+                try:
+                    a, b = (int(x) for x in piece[1:].split("-"))
+                    p = _piece(full, a, b)
+                except (ValueError, IndexError):
+                    raise StudentError("Pezzo non trovato: torna alle voci e riprova.")
+                try:
+                    seconds = await run_cpu(_duration, data, ".wav")
+                except Exception:  # noqa: BLE001
+                    raise StudentError("Non riesco a leggere la registrazione: riprova.")
+                if seconds > p["dur"] + 3.5:
+                    raise StudentError("Registrazione troppo lunga per questo pezzo: riprova.")
                 snr = await run_cpu(snr_db, data)
                 if snr < MIN_SNR_DB:
                     await attempts.update_one({"_id": jid}, {"$set": {"status": "done", "snr_db": snr,
@@ -334,7 +386,7 @@ def build_shadowing_router(db, get_current_user) -> APIRouter:
                 upd = {"status": "done", "result": student_view(r, p), "snr_db": snr}
             except Exception as e:  # noqa: BLE001
                 log.exception("shadowing attempt %s failed (src=%s piece=%s)", jid, src, piece)
-                upd = {"status": "failed", "error": "L'analisi ha impiegato troppo: riprova." if isinstance(e, asyncio.TimeoutError) else str(e) or "Analisi non riuscita: riprova."}
+                upd = {"status": "failed", "error": friendly(e), "detail": repr(e)[:500]}
             await attempts.update_one({"_id": jid}, {"$set": upd})
         spawn(work())
         return {"id": jid, "status": "running"}
@@ -359,7 +411,7 @@ def build_shadowing_router(db, get_current_user) -> APIRouter:
         if not d:
             raise HTTPException(404, "Tentativo non trovato")
         if d["status"] == "running" and d["created_at"] < datetime.fromtimestamp(time.time() - 300, timezone.utc).isoformat():
-            d["status"], d["error"] = "failed", "Analisi interrotta: riprova."
+            d["status"], d["error"] = "failed", GENERIC_FAIL
         return {"id": d.pop("_id"), **{k: d.get(k) for k in ("status", "result", "error", "piece", "src")}}
 
     return router

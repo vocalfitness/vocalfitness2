@@ -21,3 +21,24 @@ async def run_cpu(fn, *args):
     except BrokenProcessPool:
         _pool = None
         return await asyncio.get_running_loop().run_in_executor(_get(), fn, *args)
+
+
+def _noop() -> int:
+    import routers.shadowing  # noqa: F401
+    import utils.prosody_proto  # noqa: F401
+    return 1
+
+
+async def warm() -> None:
+    await run_cpu(_noop)
+
+
+def shutdown() -> None:
+    global _pool
+    if _pool is None:
+        return
+    for p in list((_pool._processes or {}).values()):
+        p.terminate()
+    _pool.shutdown(wait=False, cancel_futures=True)
+    _pool = None
+

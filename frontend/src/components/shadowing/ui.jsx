@@ -32,8 +32,13 @@ export const Melody = ({ model = [], student, accentX, color = '#22d3ee', testid
   );
 };
 
+export const fitSize = (words) => {
+  const n = words.join(' ').length;
+  return n <= 22 ? 28 : n <= 36 ? 25 : n <= 55 ? 22 : n <= 80 ? 20 : 18;
+};
+
 export const Words = ({ words, accent, className = '' }) => (
-  <p className={`font-extrabold leading-tight ${className}`} data-testid="sh-words">
+  <p className={`font-extrabold leading-tight ${className}`} style={{ fontSize: fitSize(words) }} data-testid="sh-words">
     {words.map((w, i) => <React.Fragment key={i}><span className={i === accent ? 'text-orange-400' : ''}>{w}</span>{' '}</React.Fragment>)}
   </p>
 );

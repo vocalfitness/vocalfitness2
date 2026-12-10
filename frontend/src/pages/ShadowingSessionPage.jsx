@@ -8,7 +8,8 @@ import LMSPremiumPaywall from '../components/LMSPremiumPaywall';
 import { blobToWav } from '../lib/blobToWav';
 import { LiveMicMeter } from '../components/levelTest/LiveMicMeter';
 import { useCountdownRecorder } from '../components/proto/useCountdownRecorder';
-import { SH_BG, TopBar, BigButton, Melody, Words, Bold } from '../components/shadowing/ui';
+import { SH_BG, TopBar, BigButton, Melody, Words, Bold, fitSize } from '../components/shadowing/ui';
+import { FAIL, SLOW, studentMessage, withRetry } from '../components/shadowing/net';
 import { SH_API } from './ShadowingHomePage';
 import { ShadowingErrorBoundary, reportShadowingError } from '../components/shadowing/ErrorBoundary';
 
@@ -66,7 +67,7 @@ const Listen = ({ piece, last, heard, onPlay, onRec }) => {
       <div className="mt-5 rounded-3xl border border-[#26304f] bg-[#121a33] p-6">
         <p className="text-sm font-extrabold uppercase tracking-[0.15em] text-slate-400">Ripeti questo pezzo</p>
         <Melody model={piece.melody} accentX={piece.accent_x} testid="sh-melody" />
-        <Words words={piece.words} accent={piece.accent} className="text-4xl" />
+        <Words words={piece.words} accent={piece.accent} />
         {ipa && <p className="mt-2 font-mono text-xl text-cyan-300" data-testid="sh-ipa">/{piece.ipa}/</p>}
         {piece.rule_accent != null && piece.rule_accent !== piece.accent && (
           <p className="mt-3 rounded-xl bg-[#1e2a4a] p-3 text-base text-slate-200" data-testid="sh-rule-diff">La regola mette l'accento su <b>{clean(piece.words[piece.rule_accent])}</b>; questa lettura lo mette su <b className="text-orange-300">{clean(piece.words[piece.accent])}</b>. Sono possibili entrambe: cambia cosa vuoi sottolineare.</p>
@@ -94,7 +95,7 @@ const Recording = ({ piece, rec, maxS }) => (
     <p className="text-center text-lg font-extrabold text-orange-400"><span className="mr-2 inline-block h-3 w-3 rounded-full bg-red-400" />{rec.phase === 'speak' ? 'Sto ascoltando…' : 'Preparati…'}</p>
     <div className="mt-5 rounded-3xl border border-[#26304f] bg-[#121a33] p-6">
       <p className="text-sm font-extrabold uppercase tracking-[0.15em] text-slate-400">Di' adesso</p>
-      <Words words={piece.words} accent={piece.accent} className="text-4xl" />
+      <Words words={piece.words} accent={piece.accent} />
     </div>
     <div className="mt-8 flex flex-col items-center">
       {rec.phase === 'speak'
@@ -127,7 +128,7 @@ const Result = ({ piece, res, onModel, onMine, onRetry, onNext, lastPiece, onWor
       <h1 className="mt-2 text-4xl font-extrabold" data-testid="sh-headline">{res.headline}</h1>
       <div className="mt-5 rounded-3xl border border-[#26304f] bg-[#121a33] p-5">
         <Melody model={res.curves.model} student={res.curves.student} accentX={piece.accent_x} testid="sh-overlay" />
-        <p className="text-3xl font-extrabold leading-tight" data-testid="sh-result-words">
+        <p className="font-extrabold leading-tight" style={{ fontSize: fitSize(piece.words) }} data-testid="sh-result-words">
           {piece.words.map((w, i) => <React.Fragment key={i}><button type="button" onClick={() => onWord(i)} data-testid={`sh-word-${i}`}
             className={`min-h-[44px] rounded-lg px-0.5 underline decoration-dotted decoration-2 underline-offset-8 active:bg-[#1e2a4a] ${i === piece.accent ? 'text-orange-400' : ''}`}>{w}</button>{' '}</React.Fragment>)}
         </p>
@@ -175,13 +176,14 @@ export default function ShadowingSessionPage() {
   const [res, setRes] = useState(null);
   const [err, setErr] = useState('');
   const [history, setHistory] = useState([]);
+  const [slow, setSlow] = useState(false);
   const audio = useRef(new Audio());
   const mine = useRef(null);
 
   useEffect(() => {
     if (!access?.['shadowing-lab']) return;
-    axios.get(`${SH_API}/lesson/${src}`, { headers: authHeaders() }).then((r) => setLes(r.data)).catch(() => setErr('Non riesco ad aprire questo audio'));
-    axios.get(`${SH_API}/audio/${src}`, { headers: authHeaders(), responseType: 'blob' }).then((r) => { audio.current.src = URL.createObjectURL(r.data); });
+    withRetry(() => axios.get(`${SH_API}/lesson/${src}`, { headers: authHeaders(), timeout: 20000 })).then(setLes).catch((e) => setErr(studentMessage(e)));
+    withRetry(() => axios.get(`${SH_API}/audio/${src}`, { headers: authHeaders(), responseType: 'blob', timeout: 20000 })).then((b) => { audio.current.src = URL.createObjectURL(b); }).catch((e) => setErr(studentMessage(e)));
   }, [src, access]);
 
   const sentence = les?.sentences[pos[0]];
@@ -191,17 +193,19 @@ export default function ShadowingSessionPage() {
   const playModel = (rate = 1) => playSpan(audio.current, piece.start, piece.end, rate).then(() => setHeard(true));
 
   const send = async (blob, trimMs) => {
-    setStage('wait'); setErr('');
+    setStage('wait'); setErr(''); setSlow(false);
+    const slowTimer = setTimeout(() => setSlow(true), 10000);
     try {
       const wav = await blobToWav(blob, trimMs);
       mine.current = URL.createObjectURL(wav);
       const fd = new FormData();
       fd.append('src', src); fd.append('piece', piece.id); fd.append('file', wav, 'tentativo.wav');
-      const { data } = await axios.post(`${SH_API}/attempt`, fd, { headers: authHeaders() });
-      for (let i = 0; i < 90; i += 1) {
+      const data = await withRetry(() => axios.post(`${SH_API}/attempt`, fd, { headers: authHeaders(), timeout: 20000 }), () => setSlow(true));
+      for (let i = 0; i < 100; i += 1) {
         await new Promise((r) => setTimeout(r, 1500));
-        const j = await axios.get(`${SH_API}/attempts/${data.id}`, { headers: authHeaders() }).then((r) => r.data).catch((pe) => {
+        const j = await axios.get(`${SH_API}/attempts/${data.id}`, { headers: authHeaders(), timeout: 15000 }).then((r) => r.data).catch((pe) => {
           if (pe.response && pe.response.status < 500) throw pe;
+          setSlow(true);
           return {};
         });
         if (j.status === 'done') {
@@ -209,16 +213,14 @@ export default function ShadowingSessionPage() {
           axios.get(`${SH_API}/attempts`, { params: { src, piece: piece.id }, headers: authHeaders() }).then((h) => setHistory(h.data)).catch(() => {});
           return;
         }
-        if (j.status === 'failed') throw new Error(j.error);
+        if (j.status === 'failed') { setErr(j.error || FAIL); setStage('listen'); return; }
       }
-      throw new Error('Il confronto sta impiegando troppo: riprova.');
+      throw new Error('attempt polling timed out');
     } catch (e) {
       const status = e.response?.status;
-      const detail = typeof e.response?.data?.detail === 'string' ? e.response.data.detail : '';
-      const busy = e.isAxiosError && (!e.response || status >= 500);
-      if (!e.response || status >= 500) reportShadowingError(e, { stage: `send${status ? `-${status}` : ''}`, src, piece: piece?.id });
-      setErr(detail || (busy ? 'Il server è occupato in questo momento: riprova tra qualche secondo.' : e.message)); setStage('listen');
-    }
+      if (!status || status >= 500) reportShadowingError(e, { stage: `send${status ? `-${status}` : ''}`, src, piece: piece?.id });
+      setErr(studentMessage(e)); setStage('listen');
+    } finally { clearTimeout(slowTimer); }
   };
   const rec = useCountdownRecorder(maxS, send, (e) => { reportShadowingError(e, { stage: 'recorder', src, piece: piece?.id }); setErr('La registrazione si è interrotta: riprova.'); setStage('listen'); });
   const mineAudio = useRef(new Audio());
@@ -252,7 +254,7 @@ export default function ShadowingSessionPage() {
         <ShadowingErrorBoundary context={{ stage, src, piece: piece?.id }} onReset={() => { rec.stop(); setRes(null); setStage('listen'); }}>
         {piece && stage === 'listen' && <Listen piece={piece} last={pos[1] === sentence.pieces.length - 1} heard={heard} onPlay={playModel} onRec={record} />}
         {piece && stage === 'rec' && <Recording piece={piece} rec={rec} maxS={maxS} />}
-        {stage === 'wait' && <div className="mt-24 text-center" data-testid="sh-wait"><Loader2 className="mx-auto h-10 w-10 animate-spin text-cyan-300" /><p className="mt-4 text-xl text-slate-300">Confronto la tua voce con il modello…</p></div>}
+        {stage === 'wait' && <div className="mt-24 text-center" data-testid="sh-wait"><Loader2 className="mx-auto h-10 w-10 animate-spin text-cyan-300" /><p className="mt-4 text-xl text-slate-300" data-testid="sh-wait-msg">{slow ? SLOW : 'Confronto la tua voce con il modello…'}</p></div>}
         {piece && stage === 'result' && res && (
           <Result piece={piece} res={res} lastPiece={lastPiece} onWord={playWord} history={history} onModel={() => playModel(1)} onMine={() => new Audio(mine.current).play()}
             onRetry={() => { setRes(null); setStage('listen'); }} onNext={next} />

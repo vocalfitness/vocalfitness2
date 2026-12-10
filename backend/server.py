@@ -153,6 +153,8 @@ async def startup_event():
     # Level test: start ONE Praat worker 20 s after boot (pays the cold start once).
     from routers.level_test import warm_one_worker
     asyncio.create_task(warm_one_worker())
+    from utils.cpu_pool import warm as warm_cpu_pool
+    asyncio.create_task(warm_cpu_pool())
     try:
         await seed_admin()
     except Exception as e:
@@ -2028,4 +2030,6 @@ logger = logging.getLogger(__name__)
 
 @app.on_event("shutdown")
 async def shutdown_db_client():
+    from utils.cpu_pool import shutdown as stop_cpu_pool
+    stop_cpu_pool()
     client.close()
