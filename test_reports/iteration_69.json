@@ -1,0 +1,35 @@
+{
+  "summary": "Frontend-only test on mobile 390x844, logged in as admin, at /lms/shadowing/t_9022bd81505d14383a5e (1 sentence with 9 pieces; the texts match the briefing, including 'ESN – and the result'). PASS: sh-prev is disabled on piece 1. sh-skip goes through Pezzo 1..9 di 9 and sh-prev comes back to 1. On every piece sh-record starts disabled and is enabled after sh-play or sh-slow. sh-skip on the last piece goes to /lms/shadowing. Each playback starts exactly at piece.play_start, and sh-slow plays at 0.75x. Error flow (POST and GET /attempts routed to failed): sh-error-box shows 'Qualcosa non ha funzionato. Riprova.'. sh-error-retry clears the box and goes back to listen. sh-nav prev and skip work in the error state, and the 'Voci' back link goes to /lms/shadowing. Crash flow (status done with only gate.ok): the sh-crash boundary appears. sh-crash-prev is disabled on piece 1 and enabled on piece 2. Retry, skip and prev each return to a working listen screen, and the exit button is present. Word compare (routed sample_attempt_p0-3.json): headline 'Ci sei quasi'. sh-word-0 lights Modello at 75ms (on for 150ms), then a 300ms gap, then Tu (on for 170ms), then both go off. Tapping sh-word-3 and then sh-word-1 mid-play restarts cleanly; word 3's 'Tu' never plays, so only one playback runs at a time. Transcriber with a free (logged-out) user: tr-cs-upsell is hidden on the Prosodia tab and shown on IPA and Parlato. The code review confirms Result calls onPane. FAIL: playback goes past play_end by more than the 0.1s tolerance on 7 of the 9 pieces (see action items).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "ShadowingSessionPage playSpan", "issue": "Ascolta and Più lento play past piece.play_end. Measured currentTime at pause compared with play_end: p0-3 1.706 vs 1.60 (slow), p4-7 3.386 vs 3.12, p8-12 5.436 vs 5.32, p13-16 7.360 vs 7.17, p17-20 8.946 vs 8.72, p21-24 10.768 vs 10.57, p25-28 12.896 vs 12.765 (slow). Only p29-32 and p33-35 stayed within +0.1s. The overshoot of up to 0.27s lets the start of the next piece's first word be heard. Cause: in exact mode (pad=false) the stop depends on the 'timeupdate' event, which Chromium fires only about every 250ms. The fallback setTimeout is set to (dur/rate + 0.5)s, so it is always later than the end.", "selector": "[data-testid=sh-play], [data-testid=sh-slow]", "priority": "HIGH"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Shadowing session (mobile)", "issues": [
+        "The floating notification bell (bottom-left, fixed) covers the step circles '1' and '2' next to Ascolta and Registra, and the bottom-left of the result cards.",
+        "On the result screen the sh-nav row appears above the headline 'Ci sei quasi' (between the progress bar and the result), while on the listen screen it is below the content. The placement is inconsistent and the row pushes the result down.",
+        "sh-error-box has no bottom margin: it touches the 'Frase 1 di 1 / Pezzo 1 di 9' row."
+      ]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Fix the stop timing in playSpan (ShadowingSessionPage.jsx lines 20-39) so playback stops within about 20ms of play_end. For example, check a.currentTime on every requestAnimationFrame while playing, or on 'playing' set setTimeout(finish, (stopAt - a.currentTime)/rate*1000). Keep timeupdate and the +0.5s timer only as fallbacks.",
+    "Optional: move NavRow below the Result block for consistency, add mb-3 to sh-error-box, and keep the floating bell from covering the shadowing controls (for example extra bottom/left padding or hiding the bell on /lms/shadowing/*)."
+  ],
+  "critical_code_review_comments": [
+    "playSpan: timeupdate-based stopping is too coarse in exact mode (see the bug above). The ontimeupdate re-seek guard (currentTime > to + 1) is fine.",
+    "useWordCompare: if load() or decodeAudioData rejects, phase stays null and the error is only reported. That is acceptable, but nothing tells the user. The bufs cache keeps every decoded buffer for the attempt blob URLs and is never revoked (a small memory growth on long sessions).",
+    "ShadowingSessionPage: the mine blob URL (URL.createObjectURL) is never revoked between attempts.",
+    "Tool.jsx: when a new result has the same key, pane persists correctly; when Result remounts, onPane resets pane. Correct."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "not tested (frontend only)", "frontend": "~92% (one HIGH issue: playback overshoots the end on 7/9 pieces; everything else passed)"},
+  "seed_data_creation": "None. Every POST /api/shadowing/attempt was intercepted with page.route (fake ids fakeT1/fakeT2), so no shadow_attempts were created for admin and none needed cleanup. No TTS readings were created.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "The fake mic is an init script that overrides navigator.mediaDevices.getUserMedia with an OscillatorNode MediaStreamDestination; it works with MediaRecorder in the automation browser. To measure playback, hook HTMLMediaElement.prototype.play to log timeupdate and pause currentTime. Piece play spans: p0-3 0.005-1.6, p4-7 1.6-3.12, p8-12 3.12-5.32, p13-16 5.32-7.17, p17-20 7.17-8.72, p21-24 8.72-10.57, p25-28 10.58-12.765, p29-32 12.765-14.22, p33-35 14.22-15.987. The transcriber free-user check can be done logged out at /trascrizione-fonetica with tr-sample.",
+  "rca of the issue": "Overshoot: playSpan(a, play_start, play_end, rate, pad=false) sets stopAt = play_end and calls finish() only from ontimeupdate (fires about every 250ms in Chromium/Safari) or from a timer set at duration + 0.5s. The real stop therefore falls between play_end and play_end + about 0.25s (+0.07..0.27s measured). Reproduce: play any piece of t_9022bd81505d14383a5e and log currentTime at pause. Fix: poll currentTime with rAF, or schedule a precise timeout from the moment playback actually starts."
+}

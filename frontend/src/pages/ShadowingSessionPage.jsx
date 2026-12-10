@@ -19,6 +19,7 @@ const clean = (w) => w.replace(/[^\w'-]/g, '');
 // Plays only [from, to] of the clip; re-seeks if the browser ignored the seek and stops by timer too (iOS Safari).
 const playSpan = (a, from, to, rate = 1, pad = true) => new Promise((done) => {
   clearTimeout(a._stopTimer);
+  cancelAnimationFrame(a._raf);
   a.pause();
   a.ontimeupdate = null;
   a.playbackRate = rate; a.defaultPlaybackRate = rate;
@@ -26,14 +27,23 @@ const playSpan = (a, from, to, rate = 1, pad = true) => new Promise((done) => {
   const start = Math.max(0, pad ? from - 0.04 : from);
   const stopAt = pad ? to + 0.06 : to;
   let finished = false;
-  const finish = () => { if (finished) return; finished = true; a.pause(); a.ontimeupdate = null; clearTimeout(a._stopTimer); done(); };
-  a.ontimeupdate = () => {
-    if (a.currentTime < start - 0.25 || a.currentTime > to + 1) { a.currentTime = start; return; }
-    if (a.currentTime >= stopAt) finish();
+  const finish = () => {
+    if (finished) return;
+    finished = true; a.pause(); a.ontimeupdate = null; clearTimeout(a._stopTimer); cancelAnimationFrame(a._raf); done();
+  };
+  const watch = () => {
+    if (finished) return;
+    if (a.currentTime < start - 0.25 || a.currentTime > stopAt + 1) a.currentTime = start;
+    else if (a.currentTime >= stopAt - 0.012) { finish(); return; }
+    a._raf = requestAnimationFrame(watch);
   };
   const go = () => {
     a.currentTime = start;
-    a.play().then(() => { a.playbackRate = rate; a._stopTimer = setTimeout(finish, ((stopAt - start) / rate + 0.5) * 1000); }).catch(finish);
+    a.play().then(() => {
+      a.playbackRate = rate;
+      a._raf = requestAnimationFrame(watch);
+      a._stopTimer = setTimeout(finish, ((stopAt - start) / rate + 0.25) * 1000);
+    }).catch(finish);
   };
   if (a.readyState >= 1) go(); else a.addEventListener('loadedmetadata', go, { once: true });
 });
@@ -274,7 +284,7 @@ export default function ShadowingSessionPage() {
         <ShadowingErrorBoundary context={{ stage, src, piece: piece?.id }} onReset={() => { rec.stop(); retry(); }}
           onPrev={canPrev ? prev : null} onSkip={les ? next : null} onExit={() => nav('/lms/shadowing')}>
         {err && (
-          <div className="rounded-2xl bg-red-500/10 p-4" data-testid="sh-error-box">
+          <div className="mb-4 rounded-2xl bg-red-500/10 p-4" data-testid="sh-error-box">
             <p className="text-base text-red-300" data-testid="sh-error">{err}</p>
             {piece && stage === 'listen' && <button type="button" onClick={retry} className="mt-3 min-h-[44px] rounded-xl bg-orange-400 px-5 text-base font-extrabold text-slate-950" data-testid="sh-error-retry">Riprova</button>}
             {!les && <button type="button" onClick={() => nav('/lms/shadowing')} className="mt-3 min-h-[44px] rounded-xl border border-[#2c3a5e] px-5 text-base font-bold text-slate-200" data-testid="sh-error-exit">Torna alle voci</button>}
@@ -284,13 +294,13 @@ export default function ShadowingSessionPage() {
           <div className="space-y-3"><div className="flex justify-between text-lg text-slate-300"><span data-testid="sh-sentence-n">Frase {pos[0] + 1} di {les.sentences.length}</span><span data-testid="sh-piece-n">Pezzo {pos[1] + 1} di {sentence.pieces.length}</span></div><Progress n={les.sentences.length} i={pos[0]} /></div>
         )}
         {piece && stage === 'listen' && <Listen piece={piece} last={pos[1] === sentence.pieces.length - 1} heard={heard} onPlay={playModel} onRec={record} />}
-        {piece && (stage === 'listen' || stage === 'result') && <NavRow onPrev={prev} onSkip={next} canPrev={canPrev} />}
         {piece && stage === 'rec' && <Recording piece={piece} rec={rec} maxS={maxS} />}
         {stage === 'wait' && <div className="mt-24 text-center" data-testid="sh-wait"><Loader2 className="mx-auto h-10 w-10 animate-spin text-cyan-300" /><p className="mt-4 text-xl text-slate-300" data-testid="sh-wait-msg">{slow ? SLOW : 'Confronto la tua voce con il modello…'}</p></div>}
         {piece && stage === 'result' && res && (
           <Result piece={piece} res={res} lastPiece={lastPiece} onWord={playWord} wordPhase={words.phase} history={history} onModel={() => playModel(1)} onMine={() => new Audio(mine.current).play()}
             onRetry={retry} onNext={next} />
         )}
+        {piece && (stage === 'listen' || stage === 'result') && <NavRow onPrev={prev} onSkip={next} canPrev={canPrev} />}
         </ShadowingErrorBoundary>
       </div>
     </div>

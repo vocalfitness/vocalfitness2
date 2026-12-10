@@ -3268,3 +3268,11 @@ Override admin (`lecture_clip_settings`) hanno priorità: cancellati in preview 
 - Esercizio: fitSize (max 28px); letture TTS divise in pezzi ≤2,6 s (_split_long).
 - Voce US TTS fissata: US_VOICE_STEVE = 6GbJjwgRO844U2uhpyKK in utils/studio_model.py, usata in routers/shadowing.py.
 - Process pool: warm all'avvio, terminate allo shutdown (anche pool level_test) → reload/stop non si bloccano più.
+
+## 10/12/2026 (3) — Ascolta e allenati: allineamento sul testo, navigazione, voce (preview, iteration_69)
+- RCA blocco pezzo 7: parola "ESN" senza pronuncia → KeyError('start') nel confronto. Fix: utils/spoken_text.py (numeri, valute, %, abbreviazioni, sigle lette a lettere/parola, g2p di riserva) + prosody_align.fill_missing.
+- Letture TTS: niente Whisper; Modal allinea il testo normalizzato inviato a ElevenLabs (build_tts_source); pezzi su confini tra parole, mai dentro un numero; play_start/play_end a metà delle pause.
+- Verifica Whisper per pezzo su 3 testi lunghi con sigle/numeri; tutti i 16 pezzi di 2 testi analizzati senza errori.
+- Frontend: NavRow sempre (← Pezzo precedente / Salta questo pezzo →), box errore con Riprova, crash boundary con 4 azioni; confronto parola con volume pareggiato, 0,3 s, pill Modello → Tu; stop preciso con requestAnimationFrame.
+- Trascrittore gratuito: riquadro upsell nascosto nella scheda Prosodia.
+- Voce: eleven_multilingual_v2, stability 0.45, similarity 0.85, style 0, speaker boost; campioni A/B/C/D(v4) in /voice-samples/ (da rimuovere dopo la scelta). TTS_VERSION da incrementare dopo la scelta per rigenerare la cache.
