@@ -10,13 +10,29 @@ import { LiveMicMeter } from '../components/levelTest/LiveMicMeter';
 import { useCountdownRecorder } from '../components/proto/useCountdownRecorder';
 import { SH_BG, TopBar, BigButton, Melody, Words, Bold } from '../components/shadowing/ui';
 import { SH_API } from './ShadowingHomePage';
+import { ShadowingErrorBoundary, reportShadowingError } from '../components/shadowing/ErrorBoundary';
 
 const clean = (w) => w.replace(/[^\w'-]/g, '');
 
-const playSpan = (a, from, to) => new Promise((done) => {
-  a.pause(); a.playbackRate = 1; a.currentTime = Math.max(0, from - 0.04);
-  a.ontimeupdate = () => { if (a.currentTime >= to + 0.06) { a.pause(); a.ontimeupdate = null; done(); } };
-  a.play().catch(done);
+// Plays only [from, to] of the clip; re-seeks if the browser ignored the seek and stops by timer too (iOS Safari).
+const playSpan = (a, from, to, rate = 1) => new Promise((done) => {
+  clearTimeout(a._stopTimer);
+  a.pause();
+  a.ontimeupdate = null;
+  a.playbackRate = rate; a.defaultPlaybackRate = rate;
+  a.preservesPitch = true; a.webkitPreservesPitch = true;
+  const start = Math.max(0, from - 0.04);
+  let finished = false;
+  const finish = () => { if (finished) return; finished = true; a.pause(); a.ontimeupdate = null; clearTimeout(a._stopTimer); done(); };
+  a.ontimeupdate = () => {
+    if (a.currentTime < start - 0.25 || a.currentTime > to + 1) { a.currentTime = start; return; }
+    if (a.currentTime >= to + 0.06) finish();
+  };
+  const go = () => {
+    a.currentTime = start;
+    a.play().then(() => { a.playbackRate = rate; a._stopTimer = setTimeout(finish, ((to - start) / rate + 0.6) * 1000); }).catch(finish);
+  };
+  if (a.readyState >= 1) go(); else a.addEventListener('loadedmetadata', go, { once: true });
 });
 
 const DOT = { coincide: 'bg-cyan-400', 'da allenare': 'bg-orange-400' };
@@ -43,7 +59,7 @@ const Progress = ({ n, i }) => (
   <div className="flex gap-2" data-testid="sh-progress">{Array.from({ length: n }, (_, k) => <span key={k} className={`h-2 flex-1 rounded-full ${k < i ? 'bg-cyan-400' : k === i ? 'bg-orange-400' : 'bg-[#26304f]'}`} />)}</div>
 );
 
-const Listen = ({ piece, last, heard, onPlay, onRec, slow, setSlow }) => {
+const Listen = ({ piece, last, heard, onPlay, onRec }) => {
   const [ipa, setIpa] = useState(false);
   return (
     <div className="flex flex-1 flex-col" data-testid="sh-listen">
@@ -60,13 +76,13 @@ const Listen = ({ piece, last, heard, onPlay, onRec, slow, setSlow }) => {
       </div>
       <div className="mt-6 space-y-4">
         <div className="flex items-center gap-4"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-cyan-400 text-lg font-extrabold text-slate-950">1</span>
-          <BigButton tone="cyan" onClick={onPlay} data-testid="sh-play"><Play className="h-6 w-6 fill-current" />Ascolta</BigButton></div>
+          <BigButton tone="cyan" onClick={() => onPlay(1)} data-testid="sh-play"><Play className="h-6 w-6 fill-current" />Ascolta</BigButton></div>
         <div className="flex items-center gap-4"><span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-lg font-extrabold text-slate-950 ${heard ? 'bg-orange-400' : 'bg-slate-600'}`}>2</span>
           <BigButton onClick={onRec} disabled={!heard} data-testid="sh-record"><Mic className="h-6 w-6" />Ora tu: registra</BigButton></div>
         {!heard && <p className="text-center text-base text-slate-400" data-testid="sh-record-hint">Prima ascolta il modello almeno una volta.</p>}
       </div>
       <div className="mt-auto flex justify-center gap-3 pt-10">
-        <button type="button" onClick={() => setSlow(!slow)} className={`min-h-[48px] rounded-2xl border px-5 text-lg font-bold ${slow ? 'border-cyan-400 text-cyan-300' : 'border-[#2c3a5e] text-slate-300'}`} data-testid="sh-slow">{slow ? 'Velocità normale' : 'Più lento'}</button>
+        <button type="button" onClick={() => onPlay(0.75)} className="min-h-[48px] rounded-2xl border border-[#2c3a5e] px-5 text-lg font-bold text-slate-300" data-testid="sh-slow">Più lento</button>
         <button type="button" onClick={() => setIpa(!ipa)} className="min-h-[48px] rounded-2xl border border-[#2c3a5e] px-5 text-lg font-bold text-slate-300" data-testid="sh-show-ipa">{ipa ? 'Nascondi IPA' : 'Mostra IPA'}</button>
       </div>
     </div>
@@ -156,7 +172,6 @@ export default function ShadowingSessionPage() {
   const [pos, setPos] = useState([0, 0]);
   const [stage, setStage] = useState('listen');
   const [heard, setHeard] = useState(false);
-  const [slow, setSlow] = useState(false);
   const [res, setRes] = useState(null);
   const [err, setErr] = useState('');
   const [history, setHistory] = useState([]);
@@ -173,12 +188,7 @@ export default function ShadowingSessionPage() {
   const piece = sentence?.pieces[pos[1]];
   const maxS = piece ? piece.dur + 3 : 0;
 
-  const playModel = () => {
-    const a = audio.current;
-    a.pause(); a.playbackRate = slow ? 0.75 : 1; a.currentTime = piece.start;
-    a.ontimeupdate = () => { if (a.currentTime >= piece.end + 0.05) { a.pause(); setHeard(true); } };
-    a.play();
-  };
+  const playModel = (rate = 1) => playSpan(audio.current, piece.start, piece.end, rate).then(() => setHeard(true));
 
   const send = async (blob, trimMs) => {
     setStage('wait'); setErr('');
@@ -199,9 +209,12 @@ export default function ShadowingSessionPage() {
         if (j.status === 'failed') throw new Error(j.error);
       }
       throw new Error('Il confronto sta impiegando troppo: riprova.');
-    } catch (e) { setErr(e.response?.data?.detail || e.message); setStage('listen'); }
+    } catch (e) {
+      if (!e.response) reportShadowingError(e, { stage: 'send', src, piece: piece?.id });
+      setErr(e.response?.data?.detail || e.message); setStage('listen');
+    }
   };
-  const rec = useCountdownRecorder(maxS, send);
+  const rec = useCountdownRecorder(maxS, send, (e) => { reportShadowingError(e, { stage: 'recorder', src, piece: piece?.id }); setErr('La registrazione si è interrotta: riprova.'); setStage('listen'); });
   const mineAudio = useRef(new Audio());
   const playWord = async (i) => {
     const wt = res.word_times;
@@ -209,7 +222,7 @@ export default function ShadowingSessionPage() {
     mineAudio.current.src = mine.current;
     await playSpan(mineAudio.current, ...wt.student[i]);
   };
-  const record = () => { audio.current.pause(); setStage('rec'); rec.start().catch(() => { setErr('Non riesco ad accedere al microfono: controlla i permessi.'); setStage('listen'); }); };
+  const record = () => { audio.current.pause(); setStage('rec'); rec.start().catch((e) => { reportShadowingError(e, { stage: 'mic', src, piece: piece?.id }); setErr('Non riesco ad accedere al microfono: controlla i permessi.'); setStage('listen'); }); };
   useEffect(() => { if (stage === 'rec' && rec.phase === null) setStage((s) => (s === 'rec' ? 'listen' : s)); }, [rec.phase]);
 
   const lastPiece = les && pos[0] === les.sentences.length - 1 && pos[1] === sentence.pieces.length - 1;
@@ -230,13 +243,15 @@ export default function ShadowingSessionPage() {
         {piece && stage !== 'rec' && (
           <div className="space-y-3"><div className="flex justify-between text-lg text-slate-300"><span data-testid="sh-sentence-n">Frase {pos[0] + 1} di {les.sentences.length}</span><span data-testid="sh-piece-n">Pezzo {pos[1] + 1} di {sentence.pieces.length}</span></div><Progress n={les.sentences.length} i={pos[0]} /></div>
         )}
-        {piece && stage === 'listen' && <Listen piece={piece} last={pos[1] === sentence.pieces.length - 1} heard={heard} onPlay={playModel} onRec={record} slow={slow} setSlow={setSlow} />}
+        <ShadowingErrorBoundary context={{ stage, src, piece: piece?.id }} onReset={() => { rec.stop(); setRes(null); setStage('listen'); }}>
+        {piece && stage === 'listen' && <Listen piece={piece} last={pos[1] === sentence.pieces.length - 1} heard={heard} onPlay={playModel} onRec={record} />}
         {piece && stage === 'rec' && <Recording piece={piece} rec={rec} maxS={maxS} />}
         {stage === 'wait' && <div className="mt-24 text-center" data-testid="sh-wait"><Loader2 className="mx-auto h-10 w-10 animate-spin text-cyan-300" /><p className="mt-4 text-xl text-slate-300">Confronto la tua voce con il modello…</p></div>}
         {piece && stage === 'result' && res && (
-          <Result piece={piece} res={res} lastPiece={lastPiece} onWord={playWord} history={history} onModel={playModel} onMine={() => new Audio(mine.current).play()}
+          <Result piece={piece} res={res} lastPiece={lastPiece} onWord={playWord} history={history} onModel={() => playModel(1)} onMine={() => new Audio(mine.current).play()}
             onRetry={() => { setRes(null); setStage('listen'); }} onNext={next} />
         )}
+        </ShadowingErrorBoundary>
       </div>
     </div>
   );

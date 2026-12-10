@@ -1,5 +1,6 @@
 """Shadowing Lab (student-facing, premium): catalog clips, own audio, transcriber readings; attempts compared with the model."""
 import asyncio
+import logging
 import hashlib
 import os
 import tempfile
@@ -25,6 +26,7 @@ CATALOG = {
     "us_obama": {"name": "Barack Obama", "desc": "discorso settimanale · 2015", "level": "medio"},
     "lv_meade": {"name": "Lettore LibriVox", "desc": "The Heart of a Mystery · romanzo", "level": "medio"},
 }
+log = logging.getLogger(__name__)
 TTS_MAX = 300
 MIN_PIECE_S = 1.0
 TTS_PER_DAY = 20
@@ -330,10 +332,19 @@ def build_shadowing_router(db, get_current_user) -> APIRouter:
                 r = await asyncio.wait_for(compare_attempt(full, path, dialect, p, data), JOB_TIMEOUT_S)
                 upd = {"status": "done", "result": student_view(r, p), "snr_db": snr}
             except Exception as e:  # noqa: BLE001
-                upd = {"status": "failed", "error": "L'analisi ha impiegato troppo: riprova." if isinstance(e, asyncio.TimeoutError) else str(e)}
+                log.exception("shadowing attempt %s failed (src=%s piece=%s)", jid, src, piece)
+                upd = {"status": "failed", "error": "L'analisi ha impiegato troppo: riprova." if isinstance(e, asyncio.TimeoutError) else str(e) or "Analisi non riuscita: riprova."}
             await attempts.update_one({"_id": jid}, {"$set": upd})
         spawn(work())
         return {"id": jid, "status": "running"}
+
+    @router.post("/client-error")
+    async def client_error(body: dict = Body(...), user: dict = Depends(get_current_user)):
+        doc = {k: str(body.get(k, ""))[:2000] for k in ("message", "stack", "component", "stage", "src", "piece", "ua", "url")}
+        doc.update(owner=user.get("username"), created_at=datetime.now(timezone.utc).isoformat())
+        await db.shadow_client_errors.insert_one(doc)
+        log.warning("SHADOWING_CLIENT_ERROR owner=%s stage=%s src=%s piece=%s msg=%s ua=%s", doc["owner"], doc["stage"], doc["src"], doc["piece"], doc["message"], doc["ua"][:120])
+        return {"ok": True}
 
     @router.get("/attempts")
     async def history(src: str, piece: str, user: dict = Depends(student)):

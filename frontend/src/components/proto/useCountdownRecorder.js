@@ -5,7 +5,7 @@ const STEP_MS = 800;
 export const PRE_ROLL_MS = 300;
 
 // Mic starts before the countdown, so the first word is never clipped; the countdown is trimmed off later, keeping PRE_ROLL_MS.
-export const useCountdownRecorder = (maxS, onDone) => {
+export const useCountdownRecorder = (maxS, onDone, onError) => {
   const [phase, setPhase] = useState(null);
   const [left, setLeft] = useState(0);
   const [stream, setStream] = useState(null);
@@ -25,10 +25,12 @@ export const useCountdownRecorder = (maxS, onDone) => {
     const r = { mr, timers: [] };
     ref.current = r;
     mr.ondataavailable = (e) => chunks.push(e.data);
+    mr.onerror = (e) => { r.failed = e?.error || new Error('Errore del registratore'); stop(); };
     mr.onstop = () => {
       stream.getTracks().forEach((t) => t.stop());
       setStream(null);
       setPhase(null);
+      if (r.failed) { onError?.(r.failed); return; }
       if (r.speakAt) onDone(new Blob(chunks, { type: mr.mimeType }), Math.max(0, r.speakAt - r.t0 - PRE_ROLL_MS));
     };
     mr.onstart = () => {
