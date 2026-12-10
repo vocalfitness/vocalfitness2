@@ -22,8 +22,9 @@ SAMPLES = {
     "rp_golding": {"label": "RP · Ruth Golding legge Conan Doyle (LibriVox, pubblico dominio)", "dialect": "RP"},
     "us_nelson": {"label": "US · Mark Nelson legge H. G. Wells (LibriVox, pubblico dominio)", "dialect": "US"},
     "us_obama": {"label": "US · Obama, Weekly Address 28/03/2015 (opera del governo USA, pubblico dominio)", "dialect": "US"},
-    "lv_meade": {"label": "US? · lettore LibriVox, The Heart of a Mystery cap. 1 (pubblico dominio, accento da confermare)", "dialect": "US"},
-    "lv_williamagain": {"label": "RP? · lettore LibriVox, William Again cap. 1 (pubblico dominio, accento da confermare)", "dialect": "RP"},
+    "rp_golding_magic": {"label": "RP · Ruth Golding, E. Nesbit, The Magic City cap. 1 (LibriVox, pubblico dominio)", "dialect": "RP"},
+    "lv_meade": {"label": "US · lettore LibriVox, The Heart of a Mystery cap. 1 (pubblico dominio, accento americano confermato)", "dialect": "US"},
+    "lv_williamagain": {"label": "RP · lettore LibriVox, William Again cap. 1 (SOLO prova tecnica: rumore e testo ripetuto, fuori catalogo)", "dialect": "RP"},
 }
 CALIB = DIR / "calibration.json"
 JOB_TIMEOUT_S = 150

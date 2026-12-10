@@ -20,11 +20,13 @@ from utils.studio_model import voice_for
 
 CATALOG = {
     "rp_golding": {"name": "Ruth Golding", "desc": "legge Conan Doyle · racconto", "level": "facile"},
+    "rp_golding_magic": {"name": "Ruth Golding", "desc": "legge E. Nesbit · The Magic City", "level": "facile"},
     "us_nelson": {"name": "Mark Nelson", "desc": "legge H. G. Wells · racconto", "level": "medio"},
     "us_obama": {"name": "Barack Obama", "desc": "discorso settimanale · 2015", "level": "medio"},
     "lv_meade": {"name": "Lettore LibriVox", "desc": "The Heart of a Mystery · romanzo", "level": "medio"},
 }
 TTS_MAX = 300
+MIN_PIECE_S = 1.0
 TTS_PER_DAY = 20
 MIN_SNR_DB = 24.0
 NOISY_MSG = "C'è rumore di fondo: spostati in un posto più silenzioso e riprova."
@@ -65,15 +67,27 @@ def _piece(full: dict, a: int, b: int) -> dict:
 
 def lesson(full: dict, skip_partial: bool, rules: bool = False) -> list:
     words, sentences, run = full["words"], [], []
-    groups = [list(g["words"]) for g in full["groups"]]
+    end = lambda i: words[i]["punct"] in (".", "?", "!")  # noqa: E731
+    groups = []
+    for g in full["groups"]:
+        cur = []
+        for i in g["words"]:
+            cur.append(i)
+            if end(i):
+                groups.append(cur)
+                cur = []
+        if cur:
+            groups.append(cur)
+    dur = lambda g: words[g[-1]]["raw_end"] - words[g[0]]["raw_start"]  # noqa: E731
     merged = []
     for g in groups:
-        if merged and len(merged[-1]) == 1:
+        if merged and not end(merged[-1][-1]) and (len(merged[-1]) == 1 or dur(merged[-1]) < MIN_PIECE_S):
             merged[-1] += g
         else:
             merged.append(g)
-    if len(merged) > 1 and len(merged[-1]) == 1:
-        merged[-2] += merged.pop()
+    for k in range(len(merged) - 1, 0, -1):
+        if (len(merged[k]) == 1 or dur(merged[k]) < MIN_PIECE_S) and not end(merged[k - 1][-1]):
+            merged[k - 1] += merged.pop(k)
     for g in merged:
         run.append(g)
         if words[g[-1]]["punct"] in (".", "?", "!") or g is merged[-1]:
