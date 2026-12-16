@@ -6,6 +6,7 @@ import { LeadTimeline } from './LeadTimeline';
 import { LeadTasks } from './LeadTasks';
 import { LeadEmails } from './LeadEmails';
 import { LeadOffers } from './LeadOffers';
+import { ActivateIndividual } from './ActivateIndividual';
 
 const TABS = [
   { id: 'overview', label: 'Panoramica' }, { id: 'timeline', label: 'Timeline' }, { id: 'tasks', label: 'Prossime azioni' },
@@ -36,7 +37,7 @@ const DoneList = ({ done }) => {
   );
 };
 
-const Overview = ({ lead, api, showToast, onChanged }) => {
+const Overview = ({ lead, api, showToast, onChanged, isAdmin }) => {
   const [notes, setNotes] = useState(lead.internal_notes || '');
   const [company, setCompany] = useState(lead.company || '');
   const [value, setValue] = useState(lead.estimated_value || '');
@@ -50,6 +51,7 @@ const Overview = ({ lead, api, showToast, onChanged }) => {
     ...(lead.ear ? [['Test · Orecchio', lead.ear === 'riconosciuto' ? 'Riconosciuto' : 'Da allenare']] : []), ['Creato', fmtDate(lead.created_at)]];
   return (
     <div className="space-y-4">
+      {isAdmin && <ActivateIndividual lead={lead} api={api} showToast={showToast} onChanged={onChanged} />}
       <div>
         <p className="text-[10px] uppercase tracking-widest text-slate-500 mb-1.5">Azioni già fatte</p>
         <DoneList done={lead.actions_done || {}} />
@@ -127,7 +129,7 @@ export const LeadDrawer = ({ lead, api, team, currentUser, showToast, onClose, o
           </div>
         </div>
         <div className="flex-1 overflow-y-auto p-5">
-          {tab === 'overview' && <Overview lead={lead} api={api} showToast={showToast} onChanged={changed} />}
+          {tab === 'overview' && <Overview lead={lead} api={api} showToast={showToast} onChanged={changed} isAdmin={isAdmin} />}
           {tab === 'timeline' && <LeadTimeline lead={lead} api={api} showToast={showToast} onChanged={changed} refreshKey={tick} />}
           {tab === 'tasks' && <LeadTasks lead={lead} api={api} team={team} showToast={showToast} onChanged={changed} />}
           {tab === 'emails' && <LeadEmails lead={lead} api={api} showToast={showToast} onChanged={changed} isAdmin={isAdmin} />}

@@ -433,7 +433,9 @@ export const useAdminState = () => {
       setUsers([...users, response.data]);
       setShowModal(null);
       setFormData({});
-      showToast('success', 'Utente creato con successo');
+      showToast(response.data.setup_email_sent ? 'success' : 'error', response.data.setup_email_sent
+        ? `Utente creato: link «Imposta la tua password» inviato a ${response.data.email}`
+        : 'Utente creato, ma la mail con il link non è partita: il cliente può chiederne uno da «Password dimenticata?»');
     } catch (error) {
       showToast('error', error.response?.data?.detail || 'Errore nella creazione');
     } finally {

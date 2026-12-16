@@ -1,6 +1,6 @@
 import axios from 'axios';
 import {
-  Mail, MailCheck, Repeat, FileSignature, Phone, Video, MessageCircle, FileText, Eye, CheckCircle2,
+  Mail, MailCheck, Repeat, FileSignature, Phone, Video, MessageCircle, FileText, Eye, CheckCircle2, UserCheck,
 } from 'lucide-react';
 
 export const STAGES = [
@@ -38,6 +38,7 @@ export const ACTION_BADGES = [
   { key: 'offer_sent', label: 'Offerta inviata', icon: FileText },
   { key: 'offer_viewed', label: 'Offerta aperta dal cliente', icon: Eye },
   { key: 'offer_accepted', label: 'Offerta accettata', icon: CheckCircle2 },
+  { key: 'individual_activated', label: 'Cliente individual attivato', icon: UserCheck },
 ];
 
 // Known badges + any custom-template email (email_<key>) with its stored label.

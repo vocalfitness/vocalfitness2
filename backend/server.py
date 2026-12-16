@@ -15,6 +15,7 @@ import jwt
 from passlib.context import CryptContext
 import shutil
 import re
+import secrets
 import asyncio
 import subprocess
 from pdf2image import convert_from_path
@@ -295,7 +296,6 @@ async def get_member_user(current_user: dict = Depends(get_current_user)) -> dic
 # ==================== USER MODELS ====================
 class UserCreate(BaseModel):
     username: str
-    password: str
     email: str = ""
     full_name: str = ""
     role: str = "individual"
@@ -822,15 +822,17 @@ async def list_lms_interests(
 
 
 # ==================== ADMIN USER MANAGEMENT ENDPOINTS ====================
-@api_router.post("/admin/users", response_model=UserResponse, status_code=201)
+@api_router.post("/admin/users", status_code=201)
 async def create_user(user_data: UserCreate, admin: dict = Depends(get_admin_user)):
-    """Create a new user (admin only)"""
+    """Create a new user (admin only); the user sets the password via an emailed setup link."""
     existing = await db.users.find_one({"username": user_data.username})
     if existing:
         raise HTTPException(status_code=400, detail="Username già esistente")
+    if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", (user_data.email or "").strip()):
+        raise HTTPException(status_code=422, detail="Serve un'email valida: il cliente riceve lì il link «Imposta la tua password»")
     
     user_id = str(uuid.uuid4())
-    hashed_password = get_password_hash(user_data.password)
+    hashed_password = get_password_hash(secrets.token_urlsafe(24))
     
     user_doc = {
         "id": user_id,
@@ -882,11 +884,13 @@ async def create_user(user_data: UserCreate, admin: dict = Depends(get_admin_use
         "created_by": admin["username"]
     }
     
+    user_doc["email"] = user_doc["email"].strip().lower()
     await db.users.insert_one(user_doc)
     user_doc.pop("_id", None)
     user_doc.pop("hashed_password", None)
+    sent = await individual_router.account_created(user_doc)
     user_doc["created_at"] = datetime.now(timezone.utc)
-    return UserResponse(**user_doc)
+    return {**UserResponse(**user_doc).model_dump(), "setup_email_sent": sent}
 
 @api_router.get("/admin/users")
 async def list_users(admin: dict = Depends(get_admin_user)):
@@ -2005,6 +2009,9 @@ api_router.include_router(build_transcriber_router(build_user_deps.optional_user
 from routers.proto_prosody import build_proto_prosody_router
 api_router.include_router(build_proto_prosody_router(get_admin_user, db))
 api_router.include_router(build_account_security_router(db, get_admin_user, os.environ['FRONTEND_URL']))
+from routers.individual_activation import build_individual_activation_router
+individual_router = build_individual_activation_router(db, get_admin_user, os.environ['FRONTEND_URL'])
+api_router.include_router(individual_router)
 api_router.include_router(build_studio_bridge_router(db, get_admin_user, emergent_put, emergent_get, UPLOADS_DIR))
 api_router.include_router(build_phoneme_studio_router(db, get_admin_user, emergent_put))
 from routers.voice_regen import build_voice_regen_router

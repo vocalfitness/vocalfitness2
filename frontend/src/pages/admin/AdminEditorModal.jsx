@@ -272,9 +272,10 @@ export const AdminEditorModal = ({
                     <input type="text" value={formData.username || ''} onChange={e => setFormData({ ...formData, username: e.target.value })} className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white" placeholder="es: mario.rossi" data-testid="user-username-input" />
                   </div>
                   <div>
-                    <label className="block text-sm text-slate-300 mb-1">Password *</label>
-                    <input type="text" name="vf-admin-new-user-pw" autoComplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" spellCheck={false} value={formData.password || ''} onChange={e => setFormData({ ...formData, password: e.target.value })} className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white font-mono" data-testid="user-password-input" />
+                    <label className="block text-sm text-slate-300 mb-1">Email *</label>
+                    <input type="email" value={formData.email || ''} onChange={e => setFormData({ ...formData, email: e.target.value })} className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white" placeholder="nome@esempio.it" data-testid="user-create-email-input" />
                   </div>
+                  <p className="col-span-2 text-xs text-cyan-300/90 bg-cyan-500/10 border border-cyan-500/20 rounded-lg px-3 py-2" data-testid="user-setup-link-note">Nessuna password da scegliere: all'email indicata arriva il link personale «Imposta la tua password», valido 7 giorni e utilizzabile una sola volta.</p>
                 </div>
               )}
               {showModal === 'edit-user' && (
