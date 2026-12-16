@@ -36,7 +36,7 @@ def build_individual_activation_router(db, get_admin_user, site: str):
     async def send_welcome(key: str, email: str, name: str, user: dict, setup_link, lead_id: str, values: dict) -> bool:
         tpl = (await copy())[key]
         vals = {"nome": (name or "").split(" ")[0] or "ciao", "link_portale": f"{site}/lms", **values}
-        access_html = setup_block_html(setup_link) if setup_link else existing_account_html(user["username"])
+        access_html = setup_block_html(setup_link, note=key != "account") if setup_link else existing_account_html(user["username"])
         access_txt = ("Per entrare la prima volta premi «Imposta la tua password» (link personale, valido 7 giorni)." if setup_link
                       else f"Accedi con il tuo account di sempre ({user['username']}).")
         subj, body, _ = render(tpl, vals, {"accesso": access_html})

@@ -10,24 +10,28 @@ Prof. Steve Dapper"""
 
 DEFAULT_COPY = {
     "online": {
-        "subject": "Benvenuto nel tuo percorso one-to-one online · Vocal Fitness",
+        "subject": "Benvenuto nel tuo percorso one-to-one · Vocal Fitness",
         "body": """Ciao {nome},
 
-benvenuto nel tuo percorso individuale one-to-one online con Vocal Fitness. Le lezioni si svolgono dal vivo in videochiamata: ti scriviamo a breve per fissare insieme la prima.
+benvenuto nel tuo percorso individuale one-to-one online con Vocal Fitness. Da qui in avanti lavoriamo solo su di te: sui suoni che ti mancano, sul tuo ritmo e su come suona il tuo inglese.
 
-Da oggi hai accesso al portale Vocal Fitness ({link_portale}): libreria fonetica, Vocal Lab, Shadowing Lab e la tua area clienti. Il tuo accesso è attivo fino al {scadenza}.
+Le 12 lezioni da 60 minuti si svolgono dal vivo in videochiamata. Ti scriviamo a breve su WhatsApp per fissare insieme la prima.
+
+Intanto hai già accesso completo al portale: libreria fonetica, Vocal Lab, Shadowing Lab, le lezioni, il trascrittore fonetico e la tua area clienti, con i materiali che preparo per te e la chat diretta con me. Il tuo accesso è attivo fino al {scadenza}.
 
 {accesso}
 
 """ + _CLOSE,
     },
     "hybrid": {
-        "subject": "Benvenuto nel tuo percorso individuale ibrido · Vocal Fitness",
+        "subject": "Benvenuto nel tuo percorso one-to-one ibrido · Vocal Fitness",
         "body": """Ciao {nome},
 
-benvenuto nel tuo percorso individuale ibrido con Vocal Fitness: lezioni dal vivo con il Prof. Dapper, in presenza e online, e allenamento quotidiano sul portale. Ti scriviamo a breve per fissare insieme la prima lezione.
+benvenuto nel tuo percorso individuale one-to-one ibrido con Vocal Fitness. Da qui in avanti lavoriamo solo su di te: sui suoni che ti mancano, sul tuo ritmo e su come suona il tuo inglese.
 
-Da oggi hai accesso al portale Vocal Fitness ({link_portale}): libreria fonetica, Vocal Lab, Shadowing Lab e la tua area clienti. Il tuo accesso è attivo fino al {scadenza}.
+Le 14 lezioni da 60 minuti si svolgono dal vivo, in presenza e online, secondo il calendario che concordiamo insieme. Ti scriviamo a breve su WhatsApp per fissare la prima.
+
+Intanto hai già accesso completo al portale: libreria fonetica, Vocal Lab, Shadowing Lab, le lezioni, il trascrittore fonetico e la tua area clienti, con i materiali che preparo per te e la chat diretta con me. Il tuo accesso è attivo fino al {scadenza}.
 
 {accesso}
 
@@ -37,9 +41,11 @@ Da oggi hai accesso al portale Vocal Fitness ({link_portale}): libreria fonetica
         "subject": "Il tuo account Vocal Fitness è pronto",
         "body": """Ciao {nome},
 
-abbiamo creato il tuo account sul portale Vocal Fitness ({link_portale}).
+il tuo account sul portale Vocal Fitness è pronto. Per entrare imposta la tua password con il pulsante qui sotto: il link vale 7 giorni e si usa una volta sola.
 
 {accesso}
+
+Se il link scade, nella pagina di accesso scegli «Password dimenticata?» e te ne mandiamo uno nuovo.
 
 """ + _CLOSE,
     },

@@ -61,11 +61,11 @@ async def issue_setup_link(db, user_id: str, site: str) -> str:
     return f"{site}/reimposta-password?token={token}&nuovo=1"
 
 
-def setup_block_html(link: str) -> str:
+def setup_block_html(link: str, note: bool = True) -> str:
     return (f'<p style="margin:22px 0"><a href="{link}" style="background:#2563eb;color:#fff;padding:12px 22px;border-radius:10px;'
             f'text-decoration:none;font-weight:700">Imposta la tua password</a></p>'
-            f'<p style="margin:0 0 14px;line-height:1.6;color:#475569;font-size:14px">Il link è personale e vale {SETUP_DAYS} giorni. '
-            'Se scade, nella pagina di accesso scegli «Password dimenticata?» e te ne mandiamo uno nuovo.</p>')
+            + (f'<p style="margin:0 0 14px;line-height:1.6;color:#475569;font-size:14px">Il link è personale e vale {SETUP_DAYS} giorni. '
+            'Se scade, nella pagina di accesso scegli «Password dimenticata?» e te ne mandiamo uno nuovo.</p>' if note else ''))
 
 
 def existing_account_html(username: str) -> str:

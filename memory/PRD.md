@@ -3316,3 +3316,4 @@ Backlog post-deploy (non iniziato, su richiesta utente):
 - Email texts editable (lms_config key individual_copy; templates online/hybrid/account) via «Testi mail» in the panel; copy logged in CRM timeline; lead → Vinto; admin email notification.
 - Admin → Utenti create: password field removed, email mandatory, «Il tuo account Vocal Fitness è pronto» mail with setup link.
 - Tests: backend/tests/check_individual_activation.py (ALL PASS, self-cleaning); test_reports/iteration_72.json frontend 100%.
+- 2026-12-16: default texts of online/hybrid/account mails replaced with user-provided copy (utils/individual_copy.py); account mail shows only the button (no duplicate expiry note). Preview mails sent to admissions+prova-*; awaiting "VAI".
