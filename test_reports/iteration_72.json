@@ -1,0 +1,29 @@
+{
+  "summary": "Frontend-only test of individual-client activation (CRM lead drawer), welcome-email copy editor and Admin > Utenti create-user without password. Found and FIXED 1 critical frontend bug: ActivateIndividual and IndividualCopyEditor destructured `.data` from api calls, but makeApi (crmConstants.js) already unwraps r.data. Result before the fix: activation returned 200 on the server (account created, mail sent, timeline logged) but the UI showed the error toast 'Operazione non riuscita', never called onChanged, so the stage stayed 'Nuovo' and 'Azioni già fatte' stayed empty; the copy editor would have stayed on 'Caricamento testi…' forever. After the fix every requested check passed.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "ActivateIndividual.jsx / IndividualCopyEditor.jsx", "issue": "FIXED by testing agent: `const { data } = await api.post(...)`, `.then((r) => setCopy(r.data))` and `(await api.put(...)).data` were wrong because makeApi already returns response.data. This caused a false error toast, no drawer refresh, and a copy editor that never finished loading.", "selector": "[data-testid=activate-individual-btn], [data-testid=individual-copy-editor]", "priority": "CRITICAL (fixed)"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Admin > Utenti > Nuovo Utente modal", "issues": ["Email is asked twice: the top 'Email *' (user-create-email-input) and the 'Anagrafica > Email' field (user-email-input) are both bound to formData.email. This is confusing; hide the Anagrafica email in create mode."]},
+      {"screen": "Lead drawer > activate-individual-panel", "issues": ["The help text 'Nuovo cliente: riceve «Imposta la tua password»…' is still shown after activation. This is fine, but the account type could be shown instead."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Review and keep the testing-agent fix in ActivateIndividual.jsx and IndividualCopyEditor.jsx (makeApi returns data directly). Check other new CRM components for the same `{ data }` destructuring pattern.",
+    "Optional: remove the duplicate email input in the create-user modal."
+  ],
+  "critical_code_review_comments": [
+    "makeApi in crmConstants.js unwraps r.data, but new components used the axios-style `{ data }` pattern. Because the server call succeeded, this failed silently with a misleading error toast. Any new CRM component should follow the existing makeApi contract."
+  ],
+  "updated_files": ["/app/frontend/src/pages/admin/crm/ActivateIndividual.jsx", "/app/frontend/src/pages/admin/crm/IndividualCopyEditor.jsx"],
+  "success_rate": {"backend": "not tested (frontend only)", "frontend": "100% after fix (before fix: activation UI feedback + copy editor broken)"},
+  "seed_data_creation": "Created lead via POST /api/booking (TEST_UI Individual 1201, admissions+uitest1201@vocalfitness.org, id bdbb970b-...). Activation created user admissions+uitest1201@...; UI created user uitest1202 (admissions+uitest1202@...). All deleted afterwards: both users via DELETE /api/admin/users/{id}, the booking and its 4 lead_activities by lead id. individual_copy override verified back to {} (defaults). Real emails went only to admissions+uitest120x@vocalfitness.org and the admin inbox.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Admin login redirects to /lms; navigate to /admin manually. CRM: tab-leads > crm-search > crm-view-list > lead-row-*. The only way to create a lead is POST /api/booking (there is no lead delete endpoint; clean up in Mongo by id). Users: tab-users > add-user-button > save-button.",
+  "rca of the issue": "Repro: open a lead drawer, pick formula and date, click 'Attiva e invia mail', accept the confirm. Backend returns 200, but the frontend runs `const { data } = <already-unwrapped object>`, so data is undefined, `data.email_sent` throws a TypeError, the catch block shows errMsg 'Operazione non riuscita', and onChanged is skipped. Fix: `const data = await api.post(...)`; in the copy editor use `.then(setCopy)` and `setCopy(await api.put(...))`. Verified: toast 'Cliente attivato (account promosso): mail di benvenuto inviata', stage Vinto, drawer-done-individual_activated, timeline entries, and the copy editor loads/saves ('Testi salvati'), with defaults restored by clearing the field."
+}

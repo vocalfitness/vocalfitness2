@@ -308,10 +308,10 @@ export const AdminEditorModal = ({
                       <label className="block text-xs text-slate-400 mb-1">{language === 'it' ? 'Nome Completo' : 'Full Name'}</label>
                       <input type="text" value={formData.full_name || ''} onChange={e => setFormData({ ...formData, full_name: e.target.value })} className="w-full px-3 py-1.5 bg-slate-700 border border-slate-600 rounded-lg text-white text-sm" placeholder="Mario Rossi" />
                     </div>
-                    <div>
+                    {showModal === 'edit-user' && <div>
                       <label className="block text-xs text-slate-400 mb-1">Email</label>
                       <input type="email" value={formData.email || ''} onChange={e => setFormData({ ...formData, email: e.target.value })} className="w-full px-3 py-1.5 bg-slate-700 border border-slate-600 rounded-lg text-white text-sm" placeholder="mario@email.com" data-testid="user-email-input" />
-                    </div>
+                    </div>}
                   </div>
                   <div className="grid grid-cols-3 gap-3">
                     <div>

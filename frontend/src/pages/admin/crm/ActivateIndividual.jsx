@@ -19,7 +19,7 @@ export const ActivateIndividual = ({ lead, api, showToast, onChanged }) => {
     if (!window.confirm(`Attivare ${lead.name || lead.email} come cliente individual (${FORMULAS.find((f) => f.id === formula).label}) fino al ${expires.split('-').reverse().join('/')}? Parte subito la mail di benvenuto.`)) return;
     setBusy(true);
     try {
-      const { data } = await api.post(`/admin/crm/leads/${lead.id}/activate-individual`, { formula, access_expires_at: expires });
+      const data = await api.post(`/admin/crm/leads/${lead.id}/activate-individual`, { formula, access_expires_at: expires });
       showToast(data.email_sent ? 'success' : 'error', data.email_sent
         ? `Cliente attivato (account ${data.account}): mail di benvenuto inviata`
         : `Cliente attivato (account ${data.account}), ma la mail non è partita`);

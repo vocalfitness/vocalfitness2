@@ -12,11 +12,11 @@ const inp = 'w-full px-2 py-1.5 bg-slate-900 border border-slate-700 rounded-lg 
 export const IndividualCopyEditor = ({ api, showToast }) => {
   const [copy, setCopy] = useState(null);
   const [key, setKey] = useState('online');
-  useEffect(() => { api.get('/admin/individual/copy').then((r) => setCopy(r.data)).catch((e) => showToast('error', errMsg(e))); }, [api, showToast]);
+  useEffect(() => { api.get('/admin/individual/copy').then(setCopy).catch((e) => showToast('error', errMsg(e))); }, [api, showToast]);
   if (!copy) return <p className="text-xs text-slate-400">Caricamento testi…</p>;
   const set = (f, v) => setCopy({ ...copy, [key]: { ...copy[key], [f]: v } });
   const save = async () => {
-    try { setCopy((await api.put('/admin/individual/copy', copy)).data); showToast('success', 'Testi salvati'); }
+    try { setCopy(await api.put('/admin/individual/copy', copy)); showToast('success', 'Testi salvati'); }
     catch (e) { showToast('error', errMsg(e)); }
   };
   return (

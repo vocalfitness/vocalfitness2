@@ -3309,3 +3309,10 @@ Backlog post-deploy (non iniziato, su richiesta utente):
 - PayPal subscription activation (monthly/annual) verified in preview: tests/check_paywall_activation.py → ALL PASS.
 - Post-deploy: read-only prod DB check requested to deployer (group_classes/group_enrollments = 0, no admissions+sr101 users/leads, no group_class_settings → 100).
 - Backlog: regenerate 35 American /æ/ clips with Adam; George/Adam for IPA model clips; metadata-based clip inventory; Level Test narration Steve preset D.
+
+## 2026-12-16 — Individual client activation (PREVIEW ONLY, awaiting "VAI")
+- CRM lead drawer → «Cliente pagante individual» panel (admin only): formula online/ibrido (same resources), mandatory expiry date; POST /api/admin/crm/leads/{id}/activate-individual.
+- New account: role individual + setup link 7d single-use; existing account: promoted, password unchanged, «accedi con il tuo account di sempre». Staff/lead_manager email or multiple accounts on same email → 409.
+- Email texts editable (lms_config key individual_copy; templates online/hybrid/account) via «Testi mail» in the panel; copy logged in CRM timeline; lead → Vinto; admin email notification.
+- Admin → Utenti create: password field removed, email mandatory, «Il tuo account Vocal Fitness è pronto» mail with setup link.
+- Tests: backend/tests/check_individual_activation.py (ALL PASS, self-cleaning); test_reports/iteration_72.json frontend 100%.
