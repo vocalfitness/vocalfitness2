@@ -73,7 +73,7 @@ def main():
     # 2. existing account, hybrid
     e2 = f"admissions+indold{tag}@vocalfitness.org"; uid = str(uuid.uuid4())
     db.users.insert_one({"id": uid, "username": e2, "email": e2, "full_name": "Cliente Esistente", "role": "subscriber",
-                         "hashed_password": get_password_hash("VecchiaPass2026!"), "created_at": "2026-01-01T00:00:00+00:00"})
+                         "hashed_password": get_password_hash("VecchiaPass2026!"), "created_at": "2026-01-01T00:00:00+00:00", "last_login_at": "2026-11-01T10:00:00+00:00"})
     before = db.users.find_one({"id": uid})["hashed_password"]
     l2 = lead(e2, "Cliente Esistente")
     r = c.post(f"/api/admin/crm/leads/{l2}/activate-individual", json={"formula": "hybrid", "access_expires_at": exp}, headers=H)
@@ -83,6 +83,51 @@ def main():
     check("esistente ibrido: oggetto predefinito", subj2 == "Benvenuto nel tuo percorso one-to-one ibrido · Vocal Fitness", subj2)
     check("esistente ibrido: password invariata + accesso", before == after["hashed_password"] and c.post("/api/auth/login", json={"username": e2, "password": "VecchiaPass2026!"}).status_code == 200)
     check("esistente ibrido: «account di sempre», nessun link", "account di sempre" in html2 and "Imposta la tua password" not in html2 and db.password_reset_tokens.count_documents({"user_id": uid}) == 0)
+
+    # 2b. account created from «Utenti» this morning (old flow: password chosen by admin), never used, lead already Vinto
+    e7 = f"admissions+indmai{tag}@vocalfitness.org"; uid7 = str(uuid.uuid4())
+    db.users.insert_one({"id": uid7, "username": f"cliente{tag}", "email": e7, "full_name": "Cliente Mai Entrato", "role": "individual",
+                         "hashed_password": get_password_hash("SceltaDaAdmin1!"), "created_at": "2026-12-16T08:00:00+00:00", "created_by": "admin"})
+    l7 = lead(e7, "Cliente Mai Entrato"); db.bookings.update_one({"id": l7}, {"$set": {"status": "won"}})
+    r = c.post(f"/api/admin/crm/leads/{l7}/activate-individual", json={"formula": "hybrid", "access_expires_at": exp}, headers=H)
+    _, s7, h7 = mail_to(e7)
+    check("mai usato + lead Vinto: attivazione 200", r.status_code == 200, r.json().get("account"))
+    check("mai usato: oggetto ibrido + «12 lezioni»", s7 == "Benvenuto nel tuo percorso one-to-one ibrido · Vocal Fitness" and "Le 12 lezioni da 60 minuti" in h7)
+    check("mai usato: «Imposta la tua password», non «account di sempre»", "Imposta la tua password" in h7 and "account di sempre" not in h7)
+    tok7 = link_token(h7)
+    check("mai usato: vecchia password valida prima del nuovo link", c.post("/api/auth/login", json={"username": f"cliente{tag}", "password": "SceltaDaAdmin1!"}).status_code == 200)
+    db.users.update_one({"id": uid7}, {"$unset": {"last_login_at": ""}})
+    check("mai usato: imposta password", c.post("/api/auth/reset-password", json={"token": tok7, "new_password": "MiaPass2026!"}).status_code == 200)
+    check("mai usato: vecchia password non vale più", c.post("/api/auth/login", json={"username": f"cliente{tag}", "password": "SceltaDaAdmin1!"}).status_code == 401)
+    lg7 = c.post("/api/auth/login", json={"username": f"cliente{tag}", "password": "MiaPass2026!"})
+    check("mai usato: accede con la nuova + accesso registrato", lg7.status_code == 200 and bool(db.users.find_one({"id": uid7}).get("last_login_at")))
+    check("mai usato: lead resta Vinto + copia mail nel CRM", db.bookings.find_one({"id": l7})["status"] == "won" and any(a["type"] == "email" and "Imposta la tua password" in a["detail"] for a in db.lead_activities.find({"lead_id": l7})))
+    db.users.update_one({"id": uid7}, {"$unset": {"last_login_at": ""}})
+    db.popup_views.insert_one({"user_id": uid7, "popup_id": "test", "at": "2026-12-16"})
+    c.post(f"/api/admin/crm/leads/{l7}/activate-individual", json={"formula": "hybrid", "access_expires_at": exp}, headers=H)
+    check("traccia di utilizzo (popup visto) → «account di sempre»", "account di sempre" in mail_to(e7)[2])
+    db.popup_views.delete_many({"user_id": uid7, "popup_id": "test"})
+
+    # 2c. same name, no email on the account → blocked, no duplicate
+    uid8 = str(uuid.uuid4()); nm = f"Omonimo {tag}"
+    db.users.insert_one({"id": uid8, "username": f"omonimo{tag}", "email": "", "full_name": nm, "role": "individual", "hashed_password": "x", "created_at": "2026-12-16"})
+    l8 = lead(f"admissions+indomo{tag}@vocalfitness.org", nm)
+    r8 = c.post(f"/api/admin/crm/leads/{l8}/activate-individual", json={"formula": "online", "access_expires_at": exp}, headers=H)
+    check("account con stesso nome senza email → 409, nessun doppione", r8.status_code == 409 and db.users.count_documents({"full_name": nm}) == 1, r8.json().get("detail", "")[:90])
+
+    # 2d. «Utenti» → Manda link per impostare la password
+    r9 = c.post(f"/api/admin/users/{uid8}/send-setup-link", json={}, headers=H)
+    check("Manda link: senza email → 422", r9.status_code == 422, r9.json().get("detail"))
+    check("Manda link: email già usata → 409", c.post(f"/api/admin/users/{uid8}/send-setup-link", json={"email": e7}, headers=H).status_code == 409)
+    e8 = f"admissions+indomo{tag}@vocalfitness.org"
+    r9 = c.post(f"/api/admin/users/{uid8}/send-setup-link", json={"email": e8}, headers=H)
+    _, s9, h9 = mail_to(e8)
+    check("Manda link: email salvata + mail «account pronto» con link", r9.status_code == 200 and db.users.find_one({"id": uid8})["email"] == e8 and s9 == "Il tuo account Vocal Fitness è pronto" and bool(link_token(h9)))
+    check("Manda link: copia nella scheda CRM", any(a["type"] == "email" and a["meta"].get("template") == "individual_account" for a in db.lead_activities.find({"lead_id": l8})))
+    t9 = db.password_reset_tokens.find_one({"user_id": uid8, "kind": "setup", "used_at": None})
+    check("Manda link: 7 giorni", round((t9["expires_at"] - t9["created_at"]).total_seconds() / 86400, 1) == 7.0)
+    r10 = c.post(f"/api/admin/users/{uid7}/send-setup-link", json={}, headers=H)
+    check("Manda link: utente con email → inviato", r10.status_code == 200 and r10.json()["email"] == e7)
 
     # 3. guards
     l3 = lead(e1, "x")
@@ -123,11 +168,11 @@ def main():
     check("Utenti: senza email → 422", c.post("/api/admin/users", json={"username": f"noemail{tag}", "role": "individual"}, headers=H).status_code == 422)
 
     # no password ever in any mail
-    leaked = [m[1] for m in SENT if any(p in m[2] for p in ("NuovaPass2026!", "VecchiaPass2026!", "UtentePass2026!"))]
+    leaked = [m[1] for m in SENT if any(p in m[2] for p in ("NuovaPass2026!", "VecchiaPass2026!", "UtentePass2026!", "SceltaDaAdmin1!", "MiaPass2026!"))]
     check("nessuna password in nessuna mail", not leaked, leaked)
     sp.stop()
     rx = {"$regex": f"^admissions\\+(ind|usr|staff).*{tag}"}
-    ids = [u["id"] for u in db.users.find({"$or": [{"email": rx}, {"username": f"utente{tag}"}]})]
+    ids = [u["id"] for u in db.users.find({"$or": [{"email": rx}, {"username": {"$in": [f"utente{tag}", f"cliente{tag}", f"omonimo{tag}"]}}]})]
     db.password_reset_tokens.delete_many({"user_id": {"$in": ids}}); db.users.delete_many({"id": {"$in": ids}})
     lids = [b["id"] for b in db.bookings.find({"email": rx})]
     db.lead_activities.delete_many({"lead_id": {"$in": lids}}); db.bookings.delete_many({"id": {"$in": lids}})

@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Body, Depends, HTTPException
 
-from routers.account_security import existing_account_html, issue_setup_link, setup_block_html
+from routers.account_security import existing_account_html, issue_setup_link, never_logged_in, setup_block_html
 from routers.crm_common import log_activity, mark_action, safe_send
 from routers.paywall_activation import ADMIN_NOTIFY_TO
 from utils.access_rules import STAFF_ROLES
@@ -59,6 +59,26 @@ def build_individual_activation_router(db, get_admin_user, site: str):
 
     router.account_created = account_created
 
+    @router.post("/admin/users/{user_id}/send-setup-link")
+    async def send_setup_link(user_id: str, body: dict = Body(None), _: dict = Depends(get_admin_user)):
+        user = await db.users.find_one({"id": user_id}, {"_id": 0, "hashed_password": 0})
+        if not user:
+            raise HTTPException(404, "Utente non trovato")
+        email = (user.get("email") or "").strip().lower()
+        if not EMAIL_RX.match(email):
+            email = ((body or {}).get("email") or "").strip().lower()
+            if not EMAIL_RX.match(email):
+                raise HTTPException(422, "Inserisci un'email valida per questo utente")
+            rx = {"$regex": f"^{re.escape(email)}$", "$options": "i"}
+            if await db.users.find_one({"id": {"$ne": user_id}, "$or": [{"email": rx}, {"username": rx}]}):
+                raise HTTPException(409, "Questa email è già usata da un altro account")
+            await db.users.update_one({"id": user_id}, {"$set": {"email": email, "updated_at": now_iso()}})
+            user["email"] = email
+        sent = await account_created(user)
+        if not sent:
+            raise HTTPException(502, "La mail non è partita: riprova tra poco")
+        return {"ok": True, "email": email}
+
     @router.get("/admin/individual/copy")
     async def get_copy(_: dict = Depends(get_admin_user)):
         return await copy()
@@ -101,9 +121,18 @@ def build_individual_activation_router(db, get_admin_user, site: str):
         user = found[0] if found else None
         now, setup_link = now_iso(), None
         fields = {"role": "individual", "access_expires_at": expires, "individual_formula": formula, "updated_at": now, "updated_by": admin["username"]}
+        if not user and lead.get("name"):
+            twin = await db.users.find_one({"full_name": {"$regex": f"^{re.escape(lead['name'].strip())}$", "$options": "i"},
+                                            "role": {"$nin": list(STAFF_ROLES | {"lead_manager"})}}, {"_id": 0, "username": 1, "email": 1})
+            if twin:
+                raise HTTPException(409, f"Esiste già l'account «{twin['username']}» con lo stesso nome ma senza questa email: "
+                                         f"aggiungi {email} nella sua scheda in «Utenti», poi riprova")
         if user:
             await db.users.update_one({"id": user["id"]}, {"$set": fields})
             action = "promosso"
+            if await never_logged_in(db, user):
+                setup_link = await issue_setup_link(db, user["id"], site)
+                action = "promosso (mai usato: link per impostare la password)"
         else:
             user = {"id": str(uuid.uuid4()), "username": email, "email": email, "full_name": name, "phone": lead.get("phone", ""),
                     "hashed_password": get_password_hash(secrets.token_urlsafe(24)), "created_at": now, "created_by": admin["username"],

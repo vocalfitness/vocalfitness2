@@ -147,6 +147,7 @@ def build_auth_router(
                 detail="Il tuo account non è ancora attivo. Ti ricontatteremo a breve.",
             )
         set_media_cookie(response, user["username"])
+        await db.users.update_one({"id": user["id"]}, {"$set": {"last_login_at": datetime.now(timezone.utc).isoformat()}})
         return TokenResponse(access_token=access_token, user=_make_user_response(user))
 
     @router.post("/auth/magic", response_model=TokenResponse)
@@ -176,6 +177,7 @@ def build_auth_router(
 
         access_token = create_access_token(data={"sub": user["username"]})
         set_media_cookie(response, user["username"])
+        await db.users.update_one({"id": user["id"]}, {"$set": {"last_login_at": datetime.now(timezone.utc).isoformat()}})
         return TokenResponse(access_token=access_token, user=_make_user_response(user))
 
     @router.get("/auth/me", response_model=UserResponse)

@@ -29,7 +29,7 @@ Intanto hai già accesso completo al portale: libreria fonetica, Vocal Lab, Shad
 
 benvenuto nel tuo percorso individuale one-to-one ibrido con Vocal Fitness. Da qui in avanti lavoriamo solo su di te: sui suoni che ti mancano, sul tuo ritmo e su come suona il tuo inglese.
 
-Le 14 lezioni da 60 minuti si svolgono dal vivo, in presenza e online, secondo il calendario che concordiamo insieme. Ti scriviamo a breve su WhatsApp per fissare la prima.
+Le 12 lezioni da 60 minuti si svolgono dal vivo, in presenza e online, secondo il calendario che concordiamo insieme. Ti scriviamo a breve su WhatsApp per fissare la prima.
 
 Intanto hai già accesso completo al portale: libreria fonetica, Vocal Lab, Shadowing Lab, le lezioni, il trascrittore fonetico e la tua area clienti, con i materiali che preparo per te e la chat diretta con me. Il tuo accesso è attivo fino al {scadenza}.
 

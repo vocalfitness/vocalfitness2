@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import axios from 'axios';
-import { Plus, Send, Edit, Trash2, Search, UserPlus } from 'lucide-react';
+import { Plus, Send, Edit, Trash2, Search, UserPlus, KeyRound } from 'lucide-react';
 import { GROUP_COLORS } from './GroupEditorDialog';
 import { Button } from '../../components/ui/button';
 import { RoleBadge } from './roleLabels';
@@ -51,6 +51,20 @@ export const AdminUsersTab = ({
       fetchGroups();
     } catch {
       showToast('error', 'Errore');
+    }
+  };
+  const sendSetupLink = async (u) => {
+    let email = u.email;
+    if (!email) {
+      email = window.prompt(`${u.full_name || u.username} non ha un'email salvata. Inseriscila per mandare il link:`, '');
+      if (!email) return;
+    } else if (!window.confirm(`Mandare a ${email} il link per impostare la password (valido 7 giorni)?`)) return;
+    try {
+      const r = await axios.post(`${backendUrl}/api/admin/users/${u.id}/send-setup-link`, { email }, { headers: { Authorization: `Bearer ${token}` } });
+      u.email = r.data.email;
+      showToast('success', `Link «Imposta la tua password» inviato a ${r.data.email}`);
+    } catch (e) {
+      showToast('error', e.response?.data?.detail || 'Invio non riuscito');
     }
   };
   return (
@@ -145,6 +159,15 @@ export const AdminUsersTab = ({
                         <Send className="w-4 h-4" />
                       </Button>
                     )}
+                    <Button
+                      onClick={() => sendSetupLink(u)}
+                      variant="ghost" size="sm"
+                      className="text-amber-400 hover:bg-amber-500/20"
+                      title="Manda link per impostare la password"
+                      data-testid={`send-setup-link-${u.id}`}
+                    >
+                      <KeyRound className="w-4 h-4" />
+                    </Button>
                     <Button
                       onClick={() => { setEditItem(u); setFormData({...u}); setShowModal('edit-user'); }}
                       variant="ghost" size="sm"

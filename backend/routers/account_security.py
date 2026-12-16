@@ -61,6 +61,17 @@ async def issue_setup_link(db, user_id: str, site: str) -> str:
     return f"{site}/reimposta-password?token={token}&nuovo=1"
 
 
+async def never_logged_in(db, user: dict) -> bool:
+    """No recorded login and no trace of use (logins are recorded only since 12/2026, so older use is inferred)."""
+    if user.get("last_login_at"):
+        return False
+    uid = user["id"]
+    for coll, field in (("popup_views", "user_id"), ("user_consents", "user_id"), ("phoneme_recordings", "user_id"), ("messages", "sender_id")):
+        if await db[coll].find_one({field: uid}, {"_id": 1}):
+            return False
+    return True
+
+
 def setup_block_html(link: str, note: bool = True) -> str:
     return (f'<p style="margin:22px 0"><a href="{link}" style="background:#2563eb;color:#fff;padding:12px 22px;border-radius:10px;'
             f'text-decoration:none;font-weight:700">Imposta la tua password</a></p>'
