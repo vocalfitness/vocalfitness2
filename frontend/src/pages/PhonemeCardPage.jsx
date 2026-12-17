@@ -439,6 +439,7 @@ const PhonemeCardPage = () => {
   const shownIpa = phoneme?.displayIpaByDialect?.[dialect] || phoneme?.displayIpa;
   const tractEls = CARD_TRACT[phoneme?.id]?.[dialect] || null;
   const [tractOpen, setTractOpen] = useState(false);
+  const voiced = phoneme?.voicing !== 'Voiceless';
 
   // ------------------------------------------------------------------
   // §DIALECT FACT-CHECK — read canonical ``card.dialects`` and enforce
@@ -839,10 +840,10 @@ const PhonemeCardPage = () => {
                 <p className="text-[9px] text-cyan-300/70 uppercase tracking-wider mb-1 font-bold">Voicing</p>
                 <div className="flex items-end gap-0.5 h-5">
                   {[40, 80, 60, 100, 70, 90, 50, 75, 55, 70].map((h, i) => (
-                    <span key={i} className={`w-1 rounded-full transition-colors duration-300 ${audioPlaying ? 'bg-orange-400 shadow-[0_0_6px_rgba(251,146,60,0.85)]' : 'bg-cyan-300 shadow-[0_0_4px_rgba(34,211,238,0.7)]'}`} style={{ height: `${h}%`, animation: `wave 1.4s ease-in-out infinite`, animationDelay: `${i * 0.08}s`, animationDuration: audioPlaying ? '0.7s' : '1.4s' }} />
+                    <span key={i} className={`w-1 rounded-full transition-colors duration-300 ${!voiced ? 'bg-slate-500/60' : audioPlaying ? 'bg-orange-400 shadow-[0_0_6px_rgba(251,146,60,0.85)]' : 'bg-cyan-300 shadow-[0_0_4px_rgba(34,211,238,0.7)]'}`} style={voiced ? { height: `${h}%`, animation: `wave 1.4s ease-in-out infinite`, animationDelay: `${i * 0.08}s`, animationDuration: audioPlaying ? '0.7s' : '1.4s' } : { height: '12%' }} />
                   ))}
                 </div>
-                <span className={`text-[10px] font-bold mt-0.5 transition-colors ${audioPlaying ? 'text-orange-400' : 'text-cyan-200/80'}`}>ON</span>
+                <span className={`text-[10px] font-bold mt-0.5 transition-colors ${audioPlaying && voiced ? 'text-orange-400' : 'text-cyan-200/80'}`} data-testid="phoneme-voicing-state">{voiced ? 'ON' : 'OFF'}</span>
               </div>
             </div>
 
@@ -1339,6 +1340,11 @@ const PhonemeCardPage = () => {
                   <p className="text-[10px] text-cyan-300/60 uppercase tracking-wider mb-2 font-bold">{language === 'it' ? 'Dettaglio' : 'Detail'}</p>
                   <p className="text-cyan-100/90 text-sm leading-relaxed">{pickLang(openHotspot.detailLocalized, language) || openHotspot.detail}</p>
                 </div>
+                {['vowel', 'diphthong'].includes(phoneme.category) && (
+                  <p className="text-xs text-orange-300/90 border-l-2 border-orange-400/60 pl-3" data-testid="hotspot-animation-note">
+                    {language === 'it' ? "Il movimento della lingua lo vedi nell'animazione." : 'You can see the tongue movement in the animation.'}
+                  </p>
+                )}
                 {(pickLang(openHotspot.anatomyLocalized, language) || openHotspot.anatomy) && (
                   <div className="border-t border-cyan-500/15 pt-4">
                     <p className="text-[10px] text-cyan-300/60 uppercase tracking-wider mb-2 font-bold">{language === 'it' ? 'Anatomia' : 'Anatomy'}</p>

@@ -11,6 +11,7 @@ import {
   Sparkles, X, CheckCircle2, AlertTriangle,
 } from 'lucide-react';
 import PhonemeRoadmapDashboard from '../components/PhonemeRoadmapDashboard';
+import { HotspotLayoutPanel } from '../components/admin/HotspotLayoutPanel';
 
 /**
  * Phoneme CMS — list view.
@@ -312,6 +313,8 @@ export default function PhonemeAdminPage() {
             Ogni scheda contiene contenuti didattici, audio, immagini e la video-lezione del Prof. Dapper.
           </p>
         </div>
+
+        <HotspotLayoutPanel onDone={fetchCards} />
 
         {/* View mode toggle */}
         <div className="mb-5 flex items-center gap-1 bg-slate-900 border border-slate-800 rounded-lg p-1 w-fit" data-testid="phoneme-admin-view-toggle">

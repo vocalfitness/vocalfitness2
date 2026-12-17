@@ -2012,6 +2012,8 @@ api_router.include_router(build_account_security_router(db, get_admin_user, os.e
 from routers.individual_activation import build_individual_activation_router
 individual_router = build_individual_activation_router(db, get_admin_user, os.environ['FRONTEND_URL'])
 api_router.include_router(individual_router)
+from routers.hotspot_layout import build_hotspot_layout_router
+api_router.include_router(build_hotspot_layout_router(db, get_admin_user))
 api_router.include_router(build_studio_bridge_router(db, get_admin_user, emergent_put, emergent_get, UPLOADS_DIR))
 api_router.include_router(build_phoneme_studio_router(db, get_admin_user, emergent_put))
 from routers.voice_regen import build_voice_regen_router

@@ -33,20 +33,20 @@ CANONICAL_ANATOMICAL_LABELS: List[Dict[str, Any]] = [
     # endpoint, kept only 4-8% away so the text visually "touches" the
     # face profile (matching the printed-card layout, not floating far
     # off in the black margin).
-    {"id": "upper-lip",         "labelIt": "Labbro superiore",       "labelEn": "Upper lip",       "anchor": {"x": 36, "y": 48}, "leader": {"x": 30, "y": 46}},
-    {"id": "lower-lip",         "labelIt": "Labbro inferiore",       "labelEn": "Lower lip",       "anchor": {"x": 36, "y": 55}, "leader": {"x": 30, "y": 57}},
-    {"id": "teeth",             "labelIt": "Denti",                  "labelEn": "Teeth",           "anchor": {"x": 39, "y": 51}, "leader": {"x": 32, "y": 51}},
-    {"id": "alveolar-ridge",    "labelIt": "Cresta alveolare",       "labelEn": "Alveolar ridge",  "anchor": {"x": 43, "y": 46}, "leader": {"x": 33, "y": 40}},
-    {"id": "hard-palate",       "labelIt": "Palato duro",            "labelEn": "Hard palate",     "anchor": {"x": 46, "y": 43}, "leader": {"x": 34, "y": 35}},
-    {"id": "soft-palate",       "labelIt": "Palato molle (velo)",    "labelEn": "Soft palate",     "anchor": {"x": 52, "y": 44}, "leader": {"x": 62, "y": 38}},
-    {"id": "uvula",             "labelIt": "Ugola",                  "labelEn": "Uvula",           "anchor": {"x": 54, "y": 48}, "leader": {"x": 63, "y": 45}},
-    {"id": "tongue-tip",        "labelIt": "Apice della lingua",     "labelEn": "Tongue tip",      "anchor": {"x": 44, "y": 55}, "leader": {"x": 32, "y": 62}},
-    {"id": "tongue-body",       "labelIt": "Corpo della lingua",     "labelEn": "Tongue body",     "anchor": {"x": 47, "y": 57}, "leader": {"x": 60, "y": 58}},
-    {"id": "tongue-root",       "labelIt": "Radice della lingua",    "labelEn": "Tongue root",     "anchor": {"x": 51, "y": 62}, "leader": {"x": 62, "y": 65}},
-    {"id": "epiglottis",        "labelIt": "Epiglottide",            "labelEn": "Epiglottis",      "anchor": {"x": 50, "y": 66}, "leader": {"x": 62, "y": 70}},
+    {"id": "upper-lip",         "labelIt": "Labbro superiore",       "labelEn": "Upper lip",       "anchor": {"x": 32.9, "y": 52.0}, "leader": {"x": 26.9, "y": 50.0}},
+    {"id": "lower-lip",         "labelIt": "Labbro inferiore",       "labelEn": "Lower lip",       "anchor": {"x": 33.1, "y": 55.0}, "leader": {"x": 27.1, "y": 57.0}},
+    {"id": "teeth",             "labelIt": "Denti",                  "labelEn": "Teeth",           "anchor": {"x": 36.0, "y": 51.5}, "leader": {"x": 29.0, "y": 51.5}},
+    {"id": "alveolar-ridge",    "labelIt": "Cresta alveolare",       "labelEn": "Alveolar ridge",  "anchor": {"x": 36.9, "y": 48.0}, "leader": {"x": 26.9, "y": 42.0}},
+    {"id": "hard-palate",       "labelIt": "Palato duro",            "labelEn": "Hard palate",     "anchor": {"x": 43.75, "y": 46.4}, "leader": {"x": 31.8, "y": 38.4}},
+    {"id": "soft-palate",       "labelIt": "Palato molle (velo)",    "labelEn": "Soft palate",     "anchor": {"x": 48.75, "y": 47.2}, "leader": {"x": 58.8, "y": 41.2}},
+    {"id": "uvula",             "labelIt": "Ugola",                  "labelEn": "Uvula",           "anchor": {"x": 50.7, "y": 51.4}, "leader": {"x": 59.7, "y": 48.4}},
+    {"id": "tongue-tip",        "labelIt": "Apice della lingua",     "labelEn": "Tongue tip",      "anchor": {"x": 37.4, "y": 53.0}, "leader": {"x": 25.4, "y": 60.0}},
+    {"id": "tongue-body",       "labelIt": "Corpo della lingua",     "labelEn": "Tongue body",     "anchor": {"x": 44.4, "y": 53.3}, "leader": {"x": 57.4, "y": 54.3}},
+    {"id": "tongue-root",       "labelIt": "Radice della lingua",    "labelEn": "Tongue root",     "anchor": {"x": 48.6, "y": 60.0}, "leader": {"x": 59.6, "y": 63.0}},
+    {"id": "epiglottis",        "labelIt": "Epiglottide",            "labelEn": "Epiglottis",      "anchor": {"x": 50.0, "y": 62.2}, "leader": {"x": 62.0, "y": 66.2}},
     # Vocal-folds text sits below-left of the larynx anchor, mirroring
     # the "Larynx/glottis voiced" placement in the reference card.
-    {"id": "vocal-folds",       "labelIt": "Corde vocali",           "labelEn": "Vocal folds",     "anchor": {"x": 46, "y": 74}, "leader": {"x": 35, "y": 80}},
+    {"id": "vocal-folds",       "labelIt": "Corde vocali",           "labelEn": "Vocal folds",     "anchor": {"x": 50.1, "y": 73.0}, "leader": {"x": 39.1, "y": 79.0}},
 ]
 
 
