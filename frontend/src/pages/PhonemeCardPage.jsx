@@ -714,7 +714,7 @@ const PhonemeCardPage = () => {
 
       {/* MAIN CARD CONTAINER */}
       <div className="max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-8 py-6 lg:py-10">
-        <div className="relative rounded-[28px] overflow-hidden border border-cyan-500/20 phoneme-glow bg-slate-900" data-testid="phoneme-main-card">
+        <div className="relative rounded-[28px] overflow-hidden border border-cyan-500/20 phoneme-glow bg-[#050d18]" data-testid="phoneme-main-card">
           {/* Scanline accent */}
           <div className="phoneme-scanline" />
 
@@ -729,11 +729,14 @@ const PhonemeCardPage = () => {
               videoLinkUrl={phoneme.assets?.sideViewVideoLink}
               alt={`${shownIpa} — articulatory side view`}
               videoActive={sideVideoActive}
-              className="absolute inset-0 w-full h-full bg-slate-950"
-              mediaClassName="absolute inset-0 w-full h-full object-contain bg-slate-950"
-              iframeClassName="absolute inset-0 w-full h-full bg-slate-950 border-0"
+              className="absolute inset-0 w-full h-full bg-[#050d18]"
+              mediaClassName="absolute inset-0 w-full h-full object-contain bg-[#050d18]"
+              iframeClassName="absolute inset-0 w-full h-full bg-[#050d18] border-0"
               testId="phoneme-side-image"
             />
+            {/* Soft side fades into the image's own edge colour so the box never shows a seam. */}
+            <div aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-[7%] z-[5] bg-gradient-to-r from-[#050d18] to-transparent" data-testid="phoneme-side-fade-left" />
+            <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-[7%] z-[5] bg-gradient-to-l from-[#050d18] to-transparent" data-testid="phoneme-side-fade-right" />
             {/* §3.2 SagittalOverlay — anatomical labels + airflow arrows +
                 voicing indicator. Sits *above* the still image, *below*
                 the interactive hotspots. Hidden when the video is playing
