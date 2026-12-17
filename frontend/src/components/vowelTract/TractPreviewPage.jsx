@@ -1,8 +1,13 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 import { TractSvg, VowelTract, withJaw } from './VowelTract';
 import { CARD_TRACT, REST, target } from './vowelTractData';
 
-const CARDS = [['ei-face', 'FACE'], ['i-fleece', 'FLEECE'], ['u-goose', 'GOOSE'], ['er-nurse', 'NURSE']];
+const CARDS = [['i-fleece', 'FLEECE'], ['i-kit', 'KIT'], ['e-dress', 'DRESS'], ['ae-trap', 'TRAP'], ['ah-strut', 'STRUT'],
+  ['o-lot', 'LOT'], ['a-palm', 'PALM'], ['o-thought', 'THOUGHT'], ['u-foot', 'FOOT'], ['u-goose', 'GOOSE'],
+  ['er-nurse', 'NURSE'], ['schwa', 'schwa'], ['ei-face', 'FACE'], ['ai-price', 'PRICE'], ['oi-choice', 'CHOICE'],
+  ['ou-goat', 'GOAT'], ['au-mouth', 'MOUTH'], ['ie-near', 'NEAR'], ['ee-square', 'SQUARE'], ['ue-cure', 'CURE']];
 
 const Frame = ({ s, label, testid }) => (
   <div className="w-36 text-center" data-testid={testid}>
@@ -13,10 +18,13 @@ const Frame = ({ s, label, testid }) => (
 
 export default function TractPreviewPage() {
   const [play, setPlay] = useState(0);
+  const { user, loading } = useAuth();
+  if (loading) return <div className="min-h-screen bg-slate-950" />;
+  if (user?.role !== 'admin') return <div className="min-h-screen bg-slate-950 text-white p-10" data-testid="tract-preview-denied">Accesso riservato agli admin. <Link to="/login" className="text-cyan-300 underline">Login</Link></div>;
   return (
     <div className="min-h-screen bg-slate-950 text-white p-6 space-y-6" data-testid="tract-preview-page">
       <div className="flex items-center gap-4">
-        <h1 className="text-2xl font-bold">Prova animazioni della lingua</h1>
+        <h1 className="text-2xl font-bold">Animazioni della lingua · 20 vocali</h1>
         <button type="button" onClick={() => setPlay((p) => p + 1)} className="px-3 py-1.5 rounded-lg bg-cyan-500 text-slate-950 font-semibold" data-testid="tract-preview-play">▶ Riproduci tutte</button>
       </div>
       {CARDS.map(([id, name]) => ['AmE', 'RP'].map((d) => {

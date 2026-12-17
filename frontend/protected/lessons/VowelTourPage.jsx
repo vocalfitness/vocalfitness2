@@ -125,13 +125,6 @@ const GA_MONO = [
   { id: 'ga-schwa', ipa: 'ə', key: { it: 'COMMA (atona)', en: 'COMMA (unstressed)' }, col: 'central', rounded: false, len: { it: 'lassa', en: 'lax' }, open3: { it: 'Semi-aperta', en: 'Mid' }, tense: { it: 'Lassa', en: 'Lax' },
     cls: { it: 'media · centrale · non arrotondata · atona', en: 'mid · central · unrounded · unstressed' },
     art: { it: 'Schwa in sillabe non accentate: la vocale più frequente.', en: 'Schwa in unstressed syllables: the most frequent vowel.' }, err: { it: 'Pronunciarla piena.', en: 'Pronouncing it fully.' }, drill: 'about · sofa · support' },
-  { id: 'ga-schwa', ipa: 'ə', key: { it: 'COMMA (atona)', en: 'COMMA (unstressed)' }, col: 'central', rounded: false, len: { it: 'lassa', en: 'lax' }, open3: { it: 'Semi-aperta', en: 'Mid' }, tense: { it: 'Lassa', en: 'Lax' },
-    cls: { it: 'media · centrale · non arrotondata · atona', en: 'mid · central · unrounded · unstressed' },
-    art: { it: 'Schwa in sillabe non accentate: la vocale più frequente.', en: 'Schwa in unstressed syllables: the most frequent vowel.' }, err: { it: 'Pronunciarla piena.', en: 'Pronouncing it fully.' }, drill: 'about · sofa · support' },
-  { id: 'ga-schwa', ipa: 'ə', key: { it: 'commA (atona)', en: 'commA (unstressed)' }, col: 'central', rounded: false, len: { it: 'lassa', en: 'lax' }, open3: { it: 'Semi-aperta', en: 'Mid' }, tense: { it: 'Lassa', en: 'Lax' },
-    cls: { it: 'media · centrale · non arrotondata · atona · senza colore /r/', en: 'mid · central · unrounded · unstressed · no r-colouring' },
-    art: { it: 'Come in RP: lingua rilassata al centro, mascella appena aperta, nessuna retroflessione.', en: 'As in RP: tongue relaxed centrally, jaw barely open, no retroflexion.' },
-    err: { it: 'Aggiungere un colore /r/ dove non c’è la r scritta.', en: 'Adding r-colouring where there is no written r.' }, drill: 'about · sofa · banana' },
 ];
 
 const GA_RCOL = [
