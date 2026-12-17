@@ -1,7 +1,7 @@
 // Vowel tract data shared by the vowel lesson and the phoneme cards.
 // x = backness (0 front → 100 back), y = openness (0 close → 100 open), round 0–1, bunch 0–1 (AmE r-colouring).
 export const POS = {
-  'iː': [8, 8], 'ɪ': [24, 22], e: [22, 44], 'æ': [26, 82], 'ʌ': [60, 62],
+  'iː': [8, 8], 'ɪ': [24, 22], e: [22, 44], 'æ': [26, 82], 'ʌ': [66, 62], 'ɐ': [52, 78],
   'ɑː': [82, 90], 'ɒ': [85, 86], 'ɔː': [88, 40], 'ʊ': [72, 24], 'uː': [90, 10],
   'ɜː': [50, 46], 'ə': [52, 46], a: [40, 88],
   i: [8, 8], u: [90, 12], 'ɛ': [22, 58], 'ɑ': [80, 90], 'ɔ': [88, 62],
@@ -19,11 +19,11 @@ export const target = (ipa) => {
 // Elements per card and dialect: one element = monophthong, two = glide (diphthong or vowel + /r/).
 export const CARD_TRACT = {
   'i-fleece': { RP: ['iː'], AmE: ['i'] }, 'i-kit': { RP: ['ɪ'], AmE: ['ɪ'] }, 'e-dress': { RP: ['e'], AmE: ['ɛ'] },
-  'ae-trap': { RP: ['æ'], AmE: ['æ'] }, 'ah-strut': { RP: ['ʌ'], AmE: ['ʌ'] }, 'o-lot': { RP: ['ɒ'], AmE: ['ɑ'] },
+  'ae-trap': { RP: ['æ'], AmE: ['æ'] }, 'ah-strut': { RP: ['ɐ'], AmE: ['ʌ'] }, 'o-lot': { RP: ['ɒ'], AmE: ['ɑ'] },
   'a-palm': { RP: ['ɑː'], AmE: ['ɑ'] }, 'o-thought': { RP: ['ɔː'], AmE: ['ɔ'] }, 'u-foot': { RP: ['ʊ'], AmE: ['ʊ'] },
   'u-goose': { RP: ['uː'], AmE: ['u'] }, 'er-nurse': { RP: ['ɜː'], AmE: ['ɝ'] }, schwa: { RP: ['ə'], AmE: ['ə'] },
   'ei-face': { RP: ['e', 'ɪ'], AmE: ['e', 'ɪ'] }, 'ai-price': { RP: ['a', 'ɪ'], AmE: ['a', 'ɪ'] },
-  'oi-choice': { RP: ['ɔː', 'ɪ'], AmE: ['ɔ', 'ɪ'] }, 'ou-goat': { RP: ['ə', 'ʊ'], AmE: ['o', 'ʊ'] },
+  'oi-choice': { RP: ['ɔ', 'ɪ'], AmE: ['ɔ', 'ɪ'] }, 'ou-goat': { RP: ['ə', 'ʊ'], AmE: ['o', 'ʊ'] },
   'au-mouth': { RP: ['a', 'ʊ'], AmE: ['a', 'ʊ'] }, 'ie-near': { RP: ['ɪ', 'ə'], AmE: ['ɪ', 'r'] },
   'ee-square': { RP: ['e', 'ə'], AmE: ['ɛ', 'r'] }, 'ue-cure': { RP: ['ʊ', 'ə'], AmE: ['ʊ', 'r'] },
 };
