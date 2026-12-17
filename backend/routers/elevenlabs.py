@@ -75,6 +75,17 @@ def _get_elevenlabs_client():
 # Reusable synth+persist helper — used by /tts endpoint AND by the phoneme
 # mass-audio batch runner. Kept at module scope so any router can import it.
 # --------------------------------------------------------------------------- #
+IPA_CHARS = re.compile(r"[\u0250-\u02FF\u1D00-\u1DBF\u0300-\u036F]")
+
+
+def strip_ipa(text: str) -> str:
+    """Remove /ipa/ fragments and IPA-only symbols; keep ordinary words and punctuation."""
+    t = re.sub(r"/[^/\s]{1,12}/", " ", text or "")
+    t = IPA_CHARS.sub("", t)
+    t = re.sub(r"\s+([,.;:!?])", r"\1", re.sub(r"\s{2,}", " ", t))
+    return t.strip(" ,;:")
+
+
 def synthesize_and_store(
     text: str,
     voice_id: str,
@@ -122,92 +133,18 @@ def synthesize_and_store(
         model_id, stability, similarity_boost = profile["model_id"], profile["stability"], profile["similarity_boost"]
         style, use_speaker_boost = profile["style"], profile["use_speaker_boost"]
 
-    # SSML IPA wrapping + auto-switch to SSML-compatible English model.
-    # We first strip any surrounding /…/ notation the caller may have
-    # passed as raw input (``/ʌ/`` → ``ʌ``).
+    # IPA stays on screen only: ElevenLabs gets plain prose (v4 would read IPA symbols aloud).
     ipa_clean = (ipa_phoneme or "").strip().strip("/").strip()
     ssml_used = False
-    final_text = text
     inline_ipa_hits: list[str] = []
+    bracket_re = re.compile(r'\[([^\|\]\r\n]{1,40})\|/([^/\r\n]{1,20})/\]')
 
-    def _xml_escape(s: str) -> str:
-        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-
-    if ipa_clean:
-        # Explicit single-phoneme override (Audio Studio Sparkles button,
-        # or auto-generated for isolated clips).
-        fallback = _xml_escape(text) or ipa_clean
-        ph_attr  = ipa_clean.replace('"', "&quot;")
-        final_text = f'<phoneme alphabet="ipa" ph="{ph_attr}">{fallback}</phoneme>'
-        ssml_used = True
-    else:
-        # -----------------------------------------------------------------
-        # Empirical finding (08/02/2026):
-        #   ElevenLabs multilingual_v2 (and turbo_v2) with Professional
-        #   Voice Clones produce heavily truncated audio when SSML
-        #   ``<phoneme>`` tags appear inside prose. A 6-word sentence
-        #   went from 2.12 s (plain) → 1.02 s (SSML), essentially
-        #   dropping the tail of the utterance. The voice clone reads
-        #   through the first tag then stops.
-        #
-        #   For MNEMONIC PROSE the surface spelling is already perfect
-        #   (Steve is a native speaker) — so we STRIP the bracket
-        #   syntax back to surface words and send natural prose to TTS.
-        #   For BARE ``/ipa/`` fragments (isolated-phoneme demonstrations
-        #   like "Say /ʌ/") we keep the SSML wrap because the clip is
-        #   supposed to be short by design.
-        # -----------------------------------------------------------------
-        bracket_re = re.compile(r'\[([^\|\]\r\n]{1,40})\|/([^/\r\n]{1,20})/\]')
-        bare_re    = re.compile(r'/([^/\s]{1,8})/')
-
-        # 1. Strip bracket syntax to surface spelling (no SSML for prose).
-        def _bracket_to_surface(m: re.Match) -> str:
-            inline_ipa_hits.append(m.group(2).strip())
-            return m.group(1).strip()
-        text_after_brackets = bracket_re.sub(_bracket_to_surface, text)
-
-        # 2. Scan the (bracket-stripped) text for bare ``/ipa/`` fragments
-        #    → SSML wrap those (isolated phoneme demonstrations).
-        if bare_re.search(text_after_brackets):
-            parts: list[str] = []
-            last = 0
-            for m in bare_re.finditer(text_after_brackets):
-                if m.start() > last:
-                    parts.append(_xml_escape(text_after_brackets[last:m.start()]))
-                ipa = m.group(1)
-                inline_ipa_hits.append(ipa)
-                ph_attr  = ipa.replace('"', "&quot;")
-                fallback = ph_attr
-                parts.append(f'<phoneme alphabet="ipa" ph="{ph_attr}">{fallback}</phoneme>')
-                last = m.end()
-            if last < len(text_after_brackets):
-                parts.append(_xml_escape(text_after_brackets[last:]))
-            final_text = "".join(parts)
-            ssml_used = True
-        else:
-            # No bare IPA remaining → pure prose, no SSML wrap.
-            final_text = text_after_brackets
-            ssml_used = False
-
-    # NOTE (Feb 2026): earlier versions of this file force-switched the
-    # request to ``eleven_turbo_v2`` whenever SSML ``<phoneme>`` tags were
-    # emitted, based on outdated docs. Per ElevenLabs docs 2026,
-    # ``eleven_multilingual_v2`` supports SSML phoneme tags (IPA + Arpabet)
-    # in all 29 of its languages — so the auto-switch is unnecessary and
-    # actively harmful for Professional Voice Clones trained on
-    # multilingual_v2 (they lose their timbre on turbo_v2 and start
-    # sounding like the base voice, which for an Italian-labelled voice
-    # produces an Italian-accented English). We therefore respect
-    # whichever ``model_id`` the caller provided.
-    #
-    # Explicit safety net: only Eleven V3 does NOT support SSML phoneme
-    # tags — in that specific case we fall back to multilingual_v2.
-    if ssml_used and (model_id or "").startswith(("eleven_v3", "eleven_v4")):
-        if profile:  # Steve Dapper US is always eleven_v4: drop the IPA tags instead of switching model
-            final_text = re.sub(r"<[^>]+>", "", final_text).replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
-            ssml_used = False
-        else:
-            model_id = "eleven_multilingual_v2"
+    def _bracket_to_surface(m: re.Match) -> str:
+        inline_ipa_hits.append(m.group(2).strip())
+        return m.group(1).strip()
+    final_text = strip_ipa(bracket_re.sub(_bracket_to_surface, text))
+    if not final_text:
+        raise RuntimeError("Il testo contiene solo simboli IPA: per il fonema isolato carica la registrazione")
 
     from elevenlabs import VoiceSettings
     settings = VoiceSettings(
