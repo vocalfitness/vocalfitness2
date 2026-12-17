@@ -3318,3 +3318,9 @@ Backlog post-deploy (non iniziato, su richiesta utente):
 - Tests: backend/tests/check_individual_activation.py (ALL PASS, self-cleaning); test_reports/iteration_72.json frontend 100%.
 - 2026-12-16: default texts of online/hybrid/account mails replaced with user-provided copy (utils/individual_copy.py); account mail shows only the button (no duplicate expiry note). Preview mails sent to admissions+prova-*; awaiting "VAI".
 - 2026-12-16 (b): hybrid default «12 lezioni»; login now records users.last_login_at; never-used existing account (no last_login_at and no trace in popup_views/user_consents/phoneme_recordings/messages.sender_id) gets setup link on «Attiva e invia mail» (works with lead already Vinto); same-name account without email → 409 (no duplicates); Utenti row key button → POST /api/admin/users/{id}/send-setup-link (asks email if missing, logs copy in CRM). check_individual_activation.py 43 checks ALL PASS. Awaiting "VAI".
+
+## 2026-12-16 — Phoneme CMS analysis (NO code changes yet; awaiting schema approval)
+- Voice rule requested: AmE = Steve Dapper US (6GbJjwgRO844U2uhpyKK) eleven_v4 everywhere; RP = George; no old IT clone / Adam / Steve-on-v2; remove all voice selectors.
+- Audio entry points today: editor BulkAudioGenerator (/admin/elevenlabs/tts, free voice pick), editor «Audio» URL fields, editor words batch-audio, Phoneme Studio (/admin/phonemes/:id/studio, locked voices), Audio Studio (/admin/audio-studio, pickers), Voice Lab (ElevenLabsStudio), voice_regen waves. Level Test AmE = Adam; Vocal Lab = OpenAI tts-1-hd (alloy/fable).
+- Read-only audit script: backend/scripts/voice_audit.py (preview). Production audit requested to deployer.
+- Public page falls back to the other dialect's audio when one is missing (lib/pickDialectAudio.js).
