@@ -43,7 +43,7 @@ from fastapi import APIRouter, HTTPException
 # --------------------------------------------------------------------------- #
 HEIGHT_TERMS   = ["Close", "Near-close", "Close-mid", "Mid", "Open-mid", "Near-open", "Open"]
 BACKNESS_TERMS = ["Front", "Central", "Back", "Central/Back", "Back (unrounded)"]
-ROUNDING_TERMS = ["Unrounded", "Rounded", "Moderate", "Unrounded (r-colored)"]
+ROUNDING_TERMS = ["Unrounded", "Rounded", "Moderate", "Unrounded (r-colored)", "Slightly rounded (r-colored)"]
 TENSENESS_TERMS = ["Tense", "Lax", "Tense/Lax varies"]
 MANNER_TERMS   = ["Plosive", "Affricate", "Fricative", "Nasal",
                   "Lateral approximant", "Approximant"]
@@ -69,6 +69,12 @@ _VOWEL_ROWS = [
     {"ipa": "ʊ",  "lexical_set": "FOOT",    "height": "Near-close","backness": "Back",    "rounding": "Moderate",  "tenseness": "Lax",   "duration": "Short",  "frequency_rank": 9},
     {"ipa": "uː", "lexical_set": "GOOSE",   "height": "Close",     "backness": "Back",    "rounding": "Rounded",   "tenseness": "Tense", "duration": "Long",   "frequency_rank": 8},
     {"ipa": "ɑː", "lexical_set": "PALM/LOT (merged)", "height": "Open", "backness": "Back", "rounding": "Unrounded", "tenseness": "Tense", "duration": "Long", "frequency_rank": 10, "notes": "GenAm merges historical LOT into PALM (cot-caught merger affects THOUGHT further)."},
+    # Owner corrections 17/12/2026
+    {"ipa": "ɑ",  "lexical_set": "PALM/LOT", "height": "Open", "backness": "Back", "rounding": "Unrounded", "tenseness": "Tense", "duration": "Long", "frequency_rank": 10, "notes": "GenAm PALM and LOT are both /ɑ/ (father–bother merger): open back unrounded."},
+    {"ipa": "ɝ",  "lexical_set": "NURSE", "height": "Mid", "backness": "Central", "rounding": "Slightly rounded (r-colored)", "tenseness": "Tense", "duration": "Long", "frequency_rank": 7, "notes": "Stressed r-coloured vowel: tongue bunched or retroflex, lips slightly rounded."},
+    {"ipa": "ɪr", "lexical_set": "NEAR", "height": "Near-close", "backness": "Front", "rounding": "Unrounded", "tenseness": "Lax", "duration": "Long", "kind_hint": "diphthong", "notes": "Starts as RP /ɪ/, then the tongue rises and bunches toward /r/."},
+    {"ipa": "ɛr", "lexical_set": "SQUARE", "height": "Open-mid", "backness": "Front", "rounding": "Unrounded", "tenseness": "Lax", "duration": "Long", "kind_hint": "diphthong", "notes": "Starts as RP /e/, then the tongue rises and bunches toward /r/."},
+    {"ipa": "ʊr", "lexical_set": "CURE", "height": "Near-close", "backness": "Back", "rounding": "Moderate", "tenseness": "Lax", "duration": "Long", "kind_hint": "diphthong", "notes": "Starts as RP /ʊ/, then the tongue rises and bunches toward /r/."},
     {"ipa": "ɔː", "lexical_set": "THOUGHT (dialect-variable)", "height": "Open-mid", "backness": "Back", "rounding": "Rounded", "tenseness": "Tense", "duration": "Long", "frequency_rank": None, "notes": "Many GenAm speakers merge with /ɑː/ (cot-caught merger)."},
     # ---- GenAm diphthongs ----
     # Height/backness reflect the START (nucleus) position — Wells 1982.
@@ -96,7 +102,7 @@ _VOWEL_ROWS_RP = [
     {"ipa": "uː", "lexical_set": "GOOSE",   "height": "Close",     "backness": "Back",          "rounding": "Rounded",   "tenseness": "Tense", "duration": "Long",  "frequency_rank": 11},
     {"ipa": "ɑː", "lexical_set": "PALM/START", "height": "Open",   "backness": "Back",          "rounding": "Unrounded", "tenseness": "Tense", "duration": "Long",  "frequency_rank": 9},
     {"ipa": "ɒ",  "lexical_set": "LOT",     "height": "Open",      "backness": "Back",          "rounding": "Rounded",   "tenseness": "Lax",   "duration": "Short", "frequency_rank": 8, "notes": "Distinct from GenAm — RP keeps LOT/PALM split; GenAm merges them into /ɑː/."},
-    {"ipa": "ɔː", "lexical_set": "THOUGHT/NORTH/FORCE", "height": "Open-mid", "backness": "Back", "rounding": "Rounded", "tenseness": "Tense", "duration": "Long", "frequency_rank": 10},
+    {"ipa": "ɔː", "lexical_set": "THOUGHT/NORTH/FORCE", "height": "Close-mid", "backness": "Back", "rounding": "Rounded", "tenseness": "Tense", "duration": "Long", "frequency_rank": 10},
     # ---- RP diphthongs (closing) ----
     # Nucleus positions per Wells 1982 §2.2 for the vowel-chart dot.
     {"ipa": "eɪ", "lexical_set": "FACE",   "height": "Close-mid",  "backness": "Front",   "rounding": "Unrounded", "tenseness": "Tense", "duration": "Long", "kind_hint": "diphthong", "frequency_rank": 11},

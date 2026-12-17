@@ -219,7 +219,7 @@ def build_phoneme_studio_router(db, get_admin_user, emergent_put) -> APIRouter:
             url = res["relative_url"]
             cur = await coll.find_one({"id": card_id}, {"_id": 0})
             await coll.update_one({"id": card_id}, {"$set": sm.set_slot_url(cur, k, url)})
-            await link(card_id, s, "verified", url, source="tts", voice=sm.VOICE_PREFIX.get(vid[:8], vid), model=res.get("model_id"))
+            await link(card_id, s, "unverified", url, source="tts", voice=sm.VOICE_PREFIX.get(vid[:8], vid), model=res.get("model_id"))
             await jobs.update_one({"id": job_id}, {"$inc": {"done": 1, "chars": len(s["text"])}})
         await jobs.update_one({"id": job_id}, {"$set": {"state": "done", "ended_at": sm.now_iso()}})
 
@@ -239,10 +239,14 @@ def build_phoneme_studio_router(db, get_admin_user, emergent_put) -> APIRouter:
         job.pop("_id", None)
         return job
 
+    def doc_url_is_hand(doc: dict, key: str) -> bool:
+        url = next((x["url"] for x in sm.slots(doc) if x["key"] == key), "")
+        return bool(url) and not sm.is_tts(url)
+
     @router.post("/admin/studio/{card_id}/isolated/{dialect}/extract-hd")
     async def extract_hd(card_id: str, dialect: str, force: bool = False, _: dict = Depends(get_admin_user)):
         from routers.shadowing import tts_audio
-        from utils.hd_carriers import CARRIERS, span
+        from utils.hd_carriers import CARRIERS, kind_for, span
         from utils.hd_extract import cut
         from utils.prosody_align import AlignerError, align_phones
         doc = await load(card_id)
@@ -250,7 +254,8 @@ def build_phoneme_studio_router(db, get_admin_user, emergent_put) -> APIRouter:
             raise HTTPException(422, "Nessuna parola h_d prevista per questa scheda o dialetto")
         key = f"isolated-{dialect}"
         cur = ((doc.get("studio") or {}).get("clips") or {}).get(key) or {}
-        if cur.get("source") in ("recorded", "upload") and not force:
+        hand = cur.get("source") in ("recorded", "upload") or (not cur and doc_url_is_hand(doc, key))
+        if hand and not force:
             raise HTTPException(409, "Il fonema isolato è registrato a mano: non lo sostituisco")
         word, prons, keep = CARRIERS[card_id]
         try:
@@ -264,7 +269,8 @@ def build_phoneme_studio_router(db, get_admin_user, emergent_put) -> APIRouter:
         sp = span(res["words"][0]["phones"], keep)
         if not sp:
             raise HTTPException(502, "L'allineatore non ha trovato il fonema nella parola: riprova")
-        out = await asyncio.to_thread(cut, mp3, "mp3", sp[0], sp[1], sp[2])
+        kind, target = kind_for(card_id, dialect)
+        out = await asyncio.to_thread(cut, mp3, "mp3", sp[0], sp[1], sp[2], kind, target)
         name = f"isolated-hd/{card_id}_{dialect}_{word.replace(chr(39), '')}_{int(datetime.now(timezone.utc).timestamp())}.wav"
         if not emergent_put(name, out["wav"], "audio/wav"):
             raise HTTPException(502, "Salvataggio del file non riuscito")
