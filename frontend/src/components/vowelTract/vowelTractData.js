@@ -7,6 +7,8 @@ export const POS = {
   i: [8, 8], u: [90, 12], 'ɛ': [22, 58], 'ɑ': [80, 90], 'ɔ': [88, 62],
   o: [88, 42], 'ɝ': [56, 40], 'ɚ': [56, 50], r: [60, 34],
 };
+// RP lesson points: STRUT keeps the /ʌ/ symbol but sits at its RP [ɐ] position.
+export const POS_RP = { ...POS, 'ʌ': POS['ɐ'] };
 const ROUND = { 'ɒ': 0.6, 'ɔː': 0.9, 'ʊ': 0.6, 'uː': 1, u: 1, 'ɔ': 0.8, o: 0.85, 'ɝ': 0.35, 'ɚ': 0.3, r: 0.3 };
 const BUNCH = { 'ɝ': 1, 'ɚ': 0.8, r: 1 };
 

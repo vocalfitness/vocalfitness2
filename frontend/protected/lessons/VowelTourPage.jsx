@@ -13,7 +13,7 @@ import { useT, useL, LangToggle } from '../lib/lessonI18n';
 
 
 // x = arretramento (0 anteriore → 100 posteriore), y = altezza (0 chiusa → 100 aperta)
-import { POS } from '../../src/components/vowelTract/vowelTractData';
+import { POS, POS_RP } from '../../src/components/vowelTract/vowelTractData';
 
 const COL_LABEL = { 
   front: { it: 'Anteriore', en: 'Front' }, 
@@ -40,8 +40,8 @@ const MONO = [
     art: { it: 'Lingua bassa e avanzata, mascella aperta, labbra neutre.', en: 'Tongue low and forward, jaw open, lips neutral.' },
     err: { it: 'Alzarla verso /e/.', en: 'Raising it towards /e/.' }, drill: 'bat / bet · man / men' },
   { id: 'strut', ipa: 'ʌ', key: 'cup', col: 'central', rounded: false, len: { it: 'breve', en: 'short' }, open3: { it: 'Aperta', en: 'Open' }, tense: { it: 'Lassa', en: 'Lax' },
-    cls: { it: 'aperta · centro-posteriore · non arrotondata · breve · lassa', en: 'open · central-back · unrounded · short · lax' },
-    art: { it: 'Lingua medio-bassa e leggermente arretrata, labbra neutre, mascella semi-aperta.', en: 'Tongue mid-low and slightly retracted, lips neutral, jaw half-open.' },
+    cls: { it: 'quasi aperta · centrale · non arrotondata · breve · lassa', en: 'near-open · central · unrounded · short · lax' },
+    art: { it: 'Lingua bassa al centro, labbra neutre, mascella abbastanza aperta.', en: 'Tongue low and central, lips neutral, jaw fairly open.' },
     err: { it: 'Arrotondarla verso /ʊ/.', en: 'Rounding it towards /ʊ/.' }, drill: 'cup / cap · luck / lock' },
   { id: 'ah', ipa: 'ɑː', key: 'father', col: 'back', rounded: false, len: { it: 'lunga', en: 'long' }, open3: { it: 'Aperta', en: 'Open' }, tense: { it: 'Tesa', en: 'Tense' },
     cls: { it: 'aperta · posteriore · non arrotondata · lunga · tesa', en: 'open · back · unrounded · long · tense' },
@@ -308,7 +308,7 @@ export default function VowelTourPage() {
   const score = QUIZ.reduce((s, q, i) => s + (answers[i] === q.a ? 1 : 0), 0);
   const answeredAll = Object.keys(answers).length === QUIZ.length;
 
-  const rpPoints = MONO.map((v) => ({ ipa: v.ipa, x: POS[v.ipa][0], y: POS[v.ipa][1], rounded: v.rounded }));
+  const rpPoints = MONO.map((v) => ({ ipa: v.ipa, x: POS_RP[v.ipa][0], y: POS_RP[v.ipa][1], rounded: v.rounded }));
   const gaPoints = [...GA_MONO, ...GA_RCOL].map((v) => ({ ipa: v.ipa, x: POS[v.ipa][0], y: POS[v.ipa][1], rounded: v.rounded, hl: true }));
 
   return (
@@ -360,7 +360,7 @@ export default function VowelTourPage() {
             <h2 className="text-3xl font-black tracking-tight sm:text-4xl">{T('Prima la griglia, poi il trapezoide', 'Grid first, then the trapezium')}</h2>
             <p className="mx-auto mt-3 max-w-2xl text-slate-400">{T('La griglia 3×4 semplifica l\'ingresso (chiuse · semi-aperte · aperte); il trapezoide IPA mostra la mappa completa con i suoni del Nord America. Tocca una vocale: la sezione della testa mostra lingua, labbra e mascella.', 'The 3×4 grid simplifies entry (close · mid · open); the IPA trapezium shows the complete map with North American sounds. Tap a vowel: the head section shows tongue, lips and jaw.')}</p>
           </Reveal>
-          <Reveal><RefExplorer mono={MONO} diph={DIPH} ga={[...GA_MONO, ...GA_RCOL]} pos={POS} onJump={jumpTo} /></Reveal>
+          <Reveal><RefExplorer mono={MONO} diph={DIPH} ga={[...GA_MONO, ...GA_RCOL]} pos={POS} rpPos={POS_RP} onJump={jumpTo} /></Reveal>
           <Reveal className="mx-auto mt-4 flex max-w-3xl items-start gap-3 rounded-2xl border border-orange-400/20 bg-orange-500/[0.05] p-4 text-sm text-slate-300">
             <BookOpen size={18} className="mt-0.5 shrink-0 text-orange-400" />
             <p>{T(<>La griglia è volutamente organizzata su <strong className="text-white">3 righe × 4 colonne</strong> per un primo approccio in <strong className="text-white">chiuse · semi-aperte · aperte</strong>, prima di introdurre il trapezoide. Impianto ispirato al lavoro di <a href="https://adrianunderhill.com/sound-foundations-the-book/" target="_blank" rel="noopener noreferrer" className="text-cyan-300 underline decoration-cyan-500/40 underline-offset-2 hover:text-orange-300">Adrian Underhill, <em>Sound Foundations</em></a>.</>, <>The grid is deliberately organised as <strong className="text-white">3 rows × 4 columns</strong> for an initial approach in <strong className="text-white">close · mid · open</strong>, before introducing the trapezium. Framework inspired by the work of <a href="https://adrianunderhill.com/sound-foundations-the-book/" target="_blank" rel="noopener noreferrer" className="text-cyan-300 underline decoration-cyan-500/40 underline-offset-2 hover:text-orange-300">Adrian Underhill, <em>Sound Foundations</em></a>.</>)}</p>
@@ -394,7 +394,7 @@ export default function VowelTourPage() {
           </div>
         </section>
 
-        <VowelDimensions mono={MONO} pos={POS} />
+        <VowelDimensions mono={MONO} pos={POS_RP} />
 
         {/* RP MAP */}
         <section className="py-12">

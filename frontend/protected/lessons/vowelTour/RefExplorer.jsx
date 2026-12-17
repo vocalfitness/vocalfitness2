@@ -17,7 +17,7 @@ const Tab = ({ on, onClick, icon: Icon, children, testid }) => (
 );
 
 // Reference explorer: 3×4 grid or IPA trapezoid, with the sagittal head posed on the selected vowel.
-export const RefExplorer = ({ mono, diph, ga, pos, onJump }) => {
+export const RefExplorer = ({ mono, diph, ga, pos, rpPos, onJump }) => {
   const T = useT();
   const L = useL();
   const [view, setView] = useState('grid');
@@ -29,7 +29,7 @@ export const RefExplorer = ({ mono, diph, ga, pos, onJump }) => {
   const isD = sel.kind === 'diph';
   const rounded = (ipa) => !!(byIpa(ipa, mono) || byIpa(ipa, ga) || {}).rounded;
   const pts = [
-    ...(layer !== 'ga' ? mono.map((v) => ({ key: v.id, ipa: v.ipa, x: pos[v.ipa][0], y: pos[v.ipa][1], rounded: v.rounded, v, kind: 'mono' })) : []),
+    ...(layer !== 'ga' ? mono.map((v) => ({ key: v.id, ipa: v.ipa, x: rpPos[v.ipa][0], y: rpPos[v.ipa][1], rounded: v.rounded, v, kind: 'mono' })) : []),
     ...(layer !== 'rp' ? ga.map((v) => ({ key: v.id, ipa: v.ipa, x: pos[v.ipa][0], y: pos[v.ipa][1] + (layer === 'both' ? 2.5 : 0), ga: true, v, kind: 'ga' })) : []),
   ];
   const glide = isD ? { from: pos[sel.from], to: pos[sel.to] } : null;
@@ -90,7 +90,7 @@ export const RefExplorer = ({ mono, diph, ga, pos, onJump }) => {
         </div>
         <div className="min-w-0 rounded-3xl border border-orange-400/25 bg-slate-900/60 p-5 lg:sticky lg:top-20" data-testid="ref-head-panel">
           <div className="mx-auto aspect-[17/20] w-full max-w-[260px]">
-            <VowelHead pos={pos[isD ? sel.from : sel.ipa]} to={isD ? pos[sel.to] : null} rounded={isD ? rounded(sel.from) : sel.rounded} toRounded={isD ? rounded(sel.to) : false} replayKey={replay} testid="ref-vowel-head" />
+            <VowelHead pos={(sel.kind === 'mono' ? rpPos : pos)[isD ? sel.from : sel.ipa]} to={isD ? pos[sel.to] : null} rounded={isD ? rounded(sel.from) : sel.rounded} toRounded={isD ? rounded(sel.to) : false} replayKey={replay} testid="ref-vowel-head" />
           </div>
           <div className="mt-2 flex items-center gap-4">
             <span className={`text-4xl font-black ${sel.kind === 'ga' ? 'text-lime-300' : isD ? 'text-amber-200' : sel.rounded ? 'text-orange-300' : 'text-cyan-200'}`} data-testid="ref-sel-ipa">{sel.ipa}</span>
