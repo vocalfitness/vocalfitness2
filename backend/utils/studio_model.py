@@ -17,6 +17,9 @@ IMAGE_SLOTS = [
     {"slot": "articulatory", "label": "Immagine articolatoria", "required": True},
 ]
 MIN_WORDS = 20
+AME_VARIANTS_ON_HOLD = {"epsilon-dress-ame", "ah-palm-ame", "oh-thought-ame", "er-nurse-ame", "schwar-letter-ame", "u-goose-ame",
+                        "ou-goat-ame", "i-fleece-ame"}  # unpublished 17/12/2026 by the owner: kept, not regenerated
+AME_SYMBOLS = {"e-dress": "/ɛ/", "a-palm": "/ɑ/", "o-thought": "/ɔ/", "er-nurse": "/ɝ/", "u-goose": "/u/"}
 RP_VOICE_GEORGE = "JBFqnCBsd6RMkjVDRZzb"  # library-wide RP voice (George, British) — locked by the owner
 US_VOICE_STEVE = "6GbJjwgRO844U2uhpyKK"  # Steve Dapper (US): Shadowing Lab "Ascolta e allenati", locked by the owner
 # Official generation settings for Steve Dapper US (owner's choice "D", 10/12/2026): every Steve clip uses exactly these.

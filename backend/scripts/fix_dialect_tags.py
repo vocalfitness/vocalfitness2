@@ -22,13 +22,11 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 # Keeping the list here (not in phoneme_cards.py) so the migration can be
 # read/updated without touching the main router file.
 _RP_ONLY_IDS = [
-    "e-dress",     # → epsilon-dress-ame /ɛ/
-    "er-nurse",    # → er-nurse-ame /ɝ/
-    "o-lot",       # → ah-palm-ame /ɑ/ (LOT-PALM merger)
-    "ou-goat",     # → ou-goat-ame /oʊ/
-    "a-palm",      # → ah-palm-ame /ɑ/
-    "o-thought",   # → oh-thought-ame /ɔ/
+    "o-lot",       # AmE learners are redirected to a-palm /ɑ/ (LOT-PALM merger)
+    "ou-goat",
 ]
+# 17/12/2026: these originals serve BOTH dialects again (AmE symbol per dialect on the card; -ame variants unpublished).
+_BOTH_IDS = ["e-dress", "er-nurse", "a-palm", "o-thought"]
 
 
 async def ensure_dialect_tags(db) -> Dict[str, int]:
@@ -45,7 +43,12 @@ async def ensure_dialect_tags(db) -> Dict[str, int]:
         {"id": {"$in": _RP_ONLY_IDS}, "dialects": {"$ne": ["RP"]}},
         {"$set": {"dialects": ["RP"]}},
     )
+    r_both = await db.phoneme_cards.update_many(
+        {"id": {"$in": _BOTH_IDS}, "dialects": {"$ne": ["AmE", "RP"]}},
+        {"$set": {"dialects": ["AmE", "RP"]}},
+    )
     return {
+        "both_modified": r_both.modified_count,
         "ame_modified": r_ame.modified_count,
         "rp_modified":  r_rp.modified_count,
     }

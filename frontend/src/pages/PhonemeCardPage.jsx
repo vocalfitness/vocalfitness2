@@ -433,6 +433,7 @@ const PhonemeCardPage = () => {
   const navigate = useNavigate();
 
   const { dialect, setDialect } = useDialect();
+  const shownIpa = phoneme?.displayIpaByDialect?.[dialect] || phoneme?.displayIpa;
 
   // ------------------------------------------------------------------
   // §DIALECT FACT-CHECK — read canonical ``card.dialects`` and enforce
@@ -607,7 +608,7 @@ const PhonemeCardPage = () => {
         mode="lab"
         variant="fullscreen"
         cardId={id}
-        cardLabel={`/${phoneme.ipa}/ ${phoneme.examples?.[0] || ''}`.trim()}
+        cardLabel={`${shownIpa || `/${phoneme.ipa}/`} ${phoneme.examples?.[0] || ''}`.trim()}
       />
     );
   }
@@ -700,7 +701,7 @@ const PhonemeCardPage = () => {
               Phoneme Card
             </span>
             <span className="text-xs text-cyan-200/60 hidden sm:inline">·</span>
-            <span className="text-xs font-mono font-bold text-cyan-100">{phoneme.displayIpa}</span>
+            <span className="text-xs font-mono font-bold text-cyan-100">{shownIpa}</span>
           </div>
         </div>
       </nav>
@@ -719,7 +720,7 @@ const PhonemeCardPage = () => {
               imageUrl={phoneme.assets?.sideView}
               videoUploadUrl={phoneme.assets?.sideViewVideo}
               videoLinkUrl={phoneme.assets?.sideViewVideoLink}
-              alt={`${phoneme.displayIpa} — articulatory side view`}
+              alt={`${shownIpa} — articulatory side view`}
               videoActive={sideVideoActive}
               className="absolute inset-0 w-full h-full bg-slate-950"
               mediaClassName="absolute inset-0 w-full h-full object-contain bg-slate-950"
@@ -752,15 +753,15 @@ const PhonemeCardPage = () => {
             {/* TOP-LEFT: Brand glyph + caption + master play (overlay because image no longer contains them) */}
             <div className="absolute top-[4%] left-[3%] sm:left-[4%] flex flex-col items-start z-20">
               <h1 className="text-cyan-100 text-5xl sm:text-7xl lg:text-8xl font-black leading-none tracking-tighter drop-shadow-[0_4px_24px_rgba(34,211,238,0.4)]" data-testid="phoneme-ipa-glyph">
-                /{phoneme.ipa}/
+                {shownIpa || `/${phoneme.ipa}/`}
               </h1>
               <p className="text-cyan-300/80 text-[10px] sm:text-xs uppercase tracking-[0.32em] font-bold mt-2 ml-1">
                 {phoneme.examples.join(' · ')}
               </p>
               <div className="mt-4 ml-1 flex items-center gap-3">
-                <AudioPlayButton size="lg" src={audio.isolated} label={`Play /${phoneme.ipa}/ isolated`} onPlayingChange={setAudioPlaying} />
+                <AudioPlayButton size="lg" src={audio.isolated} label={`Play ${shownIpa || `/${phoneme.ipa}/`} isolated`} onPlayingChange={setAudioPlaying} />
                 <span className={`text-[10px] uppercase tracking-widest font-bold transition-colors duration-300 ${audioPlaying ? 'text-orange-300' : 'text-cyan-300/70'}`} data-testid="phoneme-play-status">
-                  {audioPlaying ? `Playing /${phoneme.ipa}/` : `Tap to hear`}
+                  {audioPlaying ? `Playing ${shownIpa || `/${phoneme.ipa}/`}` : `Tap to hear`}
                 </span>
               </div>
             </div>
@@ -781,8 +782,8 @@ const PhonemeCardPage = () => {
                   title={
                     language === 'it'
                       ? (supportsRP
-                          ? `Fonema esclusivo dell'inglese britannico (RP). In American il fonema ${phoneme.displayIpa || `/${phoneme.ipa}/`} non esiste come suono distinto.`
-                          : `Fonema esclusivo dell'inglese americano (GenAm). In RP britannico il fonema ${phoneme.displayIpa || `/${phoneme.ipa}/`} non esiste come suono distinto.`)
+                          ? `Fonema esclusivo dell'inglese britannico (RP). In American il fonema ${shownIpa || `/${phoneme.ipa}/`} non esiste come suono distinto.`
+                          : `Fonema esclusivo dell'inglese americano (GenAm). In RP britannico il fonema ${shownIpa || `/${phoneme.ipa}/`} non esiste come suono distinto.`)
                       : (supportsRP
                           ? `Phoneme exclusive to British English (RP). It does not exist as a distinct sound in American English.`
                           : `Phoneme exclusive to General American. It does not exist as a distinct sound in RP British English.`)
@@ -874,7 +875,7 @@ const PhonemeCardPage = () => {
               <div className="relative w-32 h-32 sm:w-40 sm:h-40 lg:w-48 lg:h-48 rounded-full overflow-hidden border-2 border-cyan-400/60 group-hover:border-orange-400 transition-all duration-500 group-hover:scale-105 hud-pulse">
                 <img
                   src={phoneme.assets.frontViewClean || phoneme.assets.frontView}
-                  alt={`${phoneme.displayIpa} front-view portrait`}
+                  alt={`${shownIpa} front-view portrait`}
                   className="w-full h-full object-cover scale-110"
                 />
                 {/* Inner vignette — masks any visible cropped edges of the photo so the disc blends seamlessly with the card background */}
@@ -1031,7 +1032,7 @@ const PhonemeCardPage = () => {
             {/* Spellings */}
             <div className="bg-slate-900/60 border border-cyan-500/15 rounded-2xl p-5">
               <p className="text-[10px] text-cyan-300/80 uppercase tracking-widest font-bold mb-4">
-                How is {phoneme.displayIpa} spelled?
+                How is {shownIpa} spelled?
               </p>
               {(phoneme.spellings || []).map((s, i) => <SpellingBar key={i} s={s} index={i} animate={animate} />)}
             </div>
@@ -1140,7 +1141,7 @@ const PhonemeCardPage = () => {
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
                 <BookOpen className="w-4 h-4 text-cyan-400" />
-                <p className="text-[10px] text-cyan-300/80 uppercase tracking-widest font-bold">Top {(phoneme.commonWords || []).filter((w) => !w.dialects || w.dialects.includes(dialect)).length} common words with {phoneme.displayIpa}</p>
+                <p className="text-[10px] text-cyan-300/80 uppercase tracking-widest font-bold">Top {(phoneme.commonWords || []).filter((w) => !w.dialects || w.dialects.includes(dialect)).length} common words with {shownIpa}</p>
               </div>
               <p className="text-[10px] text-cyan-500/50 italic">Tap to reveal IPA</p>
             </div>
@@ -1320,7 +1321,7 @@ const PhonemeCardPage = () => {
               <SheetHeader>
                 <div className="flex items-center gap-2 mb-2">
                   <div className="w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.9)]" />
-                  <p className="text-[10px] text-cyan-300/70 uppercase tracking-[0.2em] font-bold">Anatomy · {phoneme.displayIpa}</p>
+                  <p className="text-[10px] text-cyan-300/70 uppercase tracking-[0.2em] font-bold">Anatomy · {shownIpa}</p>
                 </div>
                 <SheetTitle className="text-cyan-50 text-2xl font-black leading-tight">{pickLang(openHotspot.titleLocalized, language) || openHotspot.title}</SheetTitle>
                 {(pickLang(openHotspot.roleLocalized, language) || openHotspot.role) && (
@@ -1345,8 +1346,8 @@ const PhonemeCardPage = () => {
                   </div>
                 )}
                 <div className="flex items-center gap-3 pt-2">
-                  <AudioPlayButton size="lg" src={audio.isolated} label={`Play /${phoneme.ipa}/ isolated`} onPlayingChange={setAudioPlaying} />
-                  <span className="text-xs text-cyan-300/60">Hear the {phoneme.displayIpa} articulation sample</span>
+                  <AudioPlayButton size="lg" src={audio.isolated} label={`Play ${shownIpa || `/${phoneme.ipa}/`} isolated`} onPlayingChange={setAudioPlaying} />
+                  <span className="text-xs text-cyan-300/60">Hear the {shownIpa} articulation sample</span>
                 </div>
               </div>
             </>
@@ -1359,12 +1360,12 @@ const PhonemeCardPage = () => {
         <DialogContent className="max-w-6xl w-[95vw] max-h-[92vh] bg-slate-950 border border-cyan-500/30 text-cyan-50 p-0 overflow-hidden flex flex-col" data-testid="phoneme-front-view-modal">
           <DialogHeader className="p-4 border-b border-cyan-500/20 bg-slate-900/40 flex-shrink-0">
             <DialogTitle className="text-cyan-50 text-base sm:text-xl font-black flex items-center gap-3">
-              <span className="text-orange-400">{phoneme.displayIpa}</span> · {language === 'it' ? 'Attivazione muscolare del volto' : 'Facial Muscle Activation'}
+              <span className="text-orange-400">{shownIpa}</span> · {language === 'it' ? 'Attivazione muscolare del volto' : 'Facial Muscle Activation'}
             </DialogTitle>
             <DialogDescription className="sr-only">
               {language === 'it'
-                ? `Mappa dei muscoli facciali che si attivano nella produzione del fonema ${phoneme.displayIpa}.`
-                : `Facial muscle activation map for the phoneme ${phoneme.displayIpa}.`}
+                ? `Mappa dei muscoli facciali che si attivano nella produzione del fonema ${shownIpa}.`
+                : `Facial muscle activation map for the phoneme ${shownIpa}.`}
             </DialogDescription>
           </DialogHeader>
           <div className="grid lg:grid-cols-5 gap-0 flex-1 overflow-hidden">
@@ -1374,7 +1375,7 @@ const PhonemeCardPage = () => {
                   imageUrl={phoneme.assets?.frontView}
                   videoUploadUrl={phoneme.assets?.frontViewVideo}
                   videoLinkUrl={phoneme.assets?.frontViewVideoLink}
-                  alt={`${phoneme.displayIpa} front view`}
+                  alt={`${shownIpa} front view`}
                   videoActive={frontVideoActive}
                   className="absolute inset-0"
                   mediaClassName="absolute inset-0 w-full h-full object-contain"
@@ -1418,8 +1419,8 @@ const PhonemeCardPage = () => {
               </p>
               <p className="text-cyan-100/80 text-sm leading-relaxed">
                 {language === 'it'
-                  ? <>Visualizzazione dei muscoli facciali che si attivano nella produzione del fonema {phoneme.displayIpa}. L&rsquo;intensità del colore riflette il livello di attivazione.</>
-                  : <>Visualisation of which facial muscles activate when producing {phoneme.displayIpa}. Colour intensity reflects activation level.</>}
+                  ? <>Visualizzazione dei muscoli facciali che si attivano nella produzione del fonema {shownIpa}. L&rsquo;intensità del colore riflette il livello di attivazione.</>
+                  : <>Visualisation of which facial muscles activate when producing {shownIpa}. Colour intensity reflects activation level.</>}
               </p>
               <div className="space-y-3 mt-2">
                 {(phoneme.facialMuscles || []).map((m, i) => (
@@ -1451,12 +1452,12 @@ const PhonemeCardPage = () => {
         <DialogContent className="w-[min(95vw,150vh)] max-w-[95vw] p-0 bg-slate-950 border border-cyan-500/30 text-cyan-50 overflow-hidden flex flex-col" data-testid="phoneme-articulatory-modal">
           <DialogHeader className="p-4 border-b border-cyan-500/20 bg-slate-900/40 flex-shrink-0">
             <DialogTitle className="text-cyan-50 text-base sm:text-xl font-black flex items-center gap-3">
-              <span className="text-orange-400">{phoneme.displayIpa}</span> · Articulatory Position — Deep Dive
+              <span className="text-orange-400">{shownIpa}</span> · Articulatory Position — Deep Dive
             </DialogTitle>
             <DialogDescription className="sr-only">
               {language === 'it'
-                ? `Ingrandimento della posizione articolatoria per il fonema ${phoneme.displayIpa}.`
-                : `Deep-dive articulatory position for the phoneme ${phoneme.displayIpa}.`}
+                ? `Ingrandimento della posizione articolatoria per il fonema ${shownIpa}.`
+                : `Deep-dive articulatory position for the phoneme ${shownIpa}.`}
             </DialogDescription>
           </DialogHeader>
           <div className="bg-slate-950 flex items-center justify-center">
@@ -1465,7 +1466,7 @@ const PhonemeCardPage = () => {
                 imageUrl={phoneme.assets?.articulatory}
                 videoUploadUrl={phoneme.assets?.articulatoryVideo}
                 videoLinkUrl={phoneme.assets?.articulatoryVideoLink}
-                alt={`${phoneme.displayIpa} articulatory position deep dive`}
+                alt={`${shownIpa} articulatory position deep dive`}
                 videoActive={articulatoryVideoActive}
                 className="absolute inset-0"
                 mediaClassName="absolute inset-0 w-full h-full object-contain"

@@ -10,6 +10,7 @@ import { AudioStep } from '../components/studio/AudioStep';
 import { ImagesStep } from '../components/studio/ImagesStep';
 import { PublishStep } from '../components/studio/PublishStep';
 import { BridgePanel } from '../components/studio/BridgePanel';
+import { IdentityPanel } from '../components/studio/IdentityPanel';
 
 const STEPS = [
   { id: 'texts', n: 1, label: 'Testi' },
@@ -57,6 +58,7 @@ export default function PhonemeStudioPage() {
           <>
             <StudioHeader data={data} overview={overview} />
             <BridgePanel cardId={id} onImported={load} />
+            <IdentityPanel key={data.card.id + JSON.stringify(data.card.displayIpaByDialect)} data={data} cardId={id} setData={setData} />
             <nav className="grid grid-cols-2 sm:grid-cols-4 gap-2" data-testid="studio-steps">
               {STEPS.map((s) => {
                 const n = stepBadge(s.id, data.summary);

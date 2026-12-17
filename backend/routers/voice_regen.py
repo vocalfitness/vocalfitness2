@@ -25,6 +25,8 @@ def is_retired(url: str) -> bool:
 
 def in_wave(doc: dict, wave: int) -> bool:
     cid, cat = doc.get("id") or "", doc.get("category")
+    if cid in sm.AME_VARIANTS_ON_HOLD:
+        return False
     if wave == 2:
         return cat == "vowel" and not cid.endswith("-ame")
     if wave == 3:

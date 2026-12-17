@@ -47,6 +47,7 @@ class PhonemeCardBase(BaseModel):
 
     ipa: str = Field(..., description="Bare IPA symbol, e.g. 'ʊ' or 'iː'")
     displayIpa: str = Field(..., description="With slashes, e.g. '/ʊ/'")
+    displayIpaByDialect: Optional[Dict[str, str]] = None  # symbol shown per dialect, e.g. {"AmE": "/ɛ/", "RP": "/e/"}
     category: str = Field(..., description="'vowel' | 'consonant' | 'diphthong'")
     subcategory: Optional[str] = None
     examples: List[str] = Field(default_factory=list)
@@ -102,6 +103,7 @@ class PhonemeCardUpdate(BaseModel):
 
     ipa: Optional[str] = None
     displayIpa: Optional[str] = None
+    displayIpaByDialect: Optional[Dict[str, str]] = None
     category: Optional[str] = None
     subcategory: Optional[str] = None
     examples: Optional[List[str]] = None
@@ -2789,6 +2791,9 @@ def build_phoneme_cards_router(db, get_admin_user, get_optional_admin_user=None,
             raise HTTPException(status_code=404, detail="Fonema non trovato")
 
         new_state = not bool(doc.get("published", False))
+        from utils.studio_model import AME_VARIANTS_ON_HOLD
+        if new_state and card_id in AME_VARIANTS_ON_HOLD:
+            raise HTTPException(status_code=409, detail="Variante americana sospesa: il simbolo AmE si mostra sulla scheda originale")
         await coll.update_one(
             {"id": card_id},
             {"$set": {"published": new_state, "updatedAt": _now_iso(), "updatedBy": admin.get("username")}},
@@ -3348,6 +3353,21 @@ async def ensure_phoneme_seed(db) -> Dict[str, Any]:
     except Exception as e:  # noqa: BLE001
         # Never fail the whole seed for the AmE migration — log and continue.
         patched.append(f"ame-variants.error:{type(e).__name__}")
+
+    # 11b) 17/12/2026 owner decision: -ame variants unpublished (kept, never regenerated) — once;
+    #      originals get a per-dialect symbol when missing.
+    try:
+        from utils.studio_model import AME_SYMBOLS, AME_VARIANTS_ON_HOLD
+        if not await db.lms_config.find_one({"key": "migration_ame_hold_20261217"}):
+            r = await db.phoneme_cards.update_many({"id": {"$in": list(AME_VARIANTS_ON_HOLD)}, "published": True},
+                                                   {"$set": {"published": False, "updatedAt": _now_iso(), "updatedBy": "migration"}})
+            await db.lms_config.insert_one({"key": "migration_ame_hold_20261217", "unpublished": r.modified_count, "at": _now_iso()})
+            patched.append(f"ame-variants.unpublished×{r.modified_count}")
+        async for c in db.phoneme_cards.find({"id": {"$in": list(AME_SYMBOLS)}, "displayIpaByDialect": {"$exists": False}}, {"_id": 0, "id": 1, "displayIpa": 1}):
+            await db.phoneme_cards.update_one({"id": c["id"]}, {"$set": {"displayIpaByDialect": {"AmE": AME_SYMBOLS[c["id"]], "RP": c.get("displayIpa") or ""}}})
+            patched.append(f"symbol.{c['id']}")
+    except Exception as e:  # noqa: BLE001
+        patched.append(f"ame-hold.error:{type(e).__name__}")
 
     # 12) Dialect-tag repair (iter 42) — ensure `-ame` cards carry
     #     ``dialects: ["AmE"]`` and the 6 split RP source cards carry

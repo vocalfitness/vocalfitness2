@@ -80,7 +80,8 @@ def build_phoneme_studio_router(db, get_admin_user, emergent_put) -> APIRouter:
         g = doc.get("pronunciationGuide") or {}
         return {
             "card": {"id": doc["id"], "ipa": doc.get("ipa"), "displayIpa": doc.get("displayIpa"), "examples": doc.get("examples") or [],
-                     "dialects": sm.card_dialects(doc), "published": bool(doc.get("published"))},
+                     "dialects": sm.card_dialects(doc), "published": bool(doc.get("published")),
+                     "displayIpaByDialect": {d: (doc.get("displayIpaByDialect") or {}).get(d) or doc.get("displayIpa") or "" for d in sm.DIALECTS}},
             "texts": {"examples": [{"text": (e or {}).get("text") or "", "highlights": (e or {}).get("highlights") or []} for e in doc.get("exampleSentences") or []],
                       "mnemonic": (doc.get("mnemonic") or {}).get("phrase") or "",
                       "words": [{"w": (w or {}).get("w") or "", "ipa": (w or {}).get("ipa") or "",
@@ -140,6 +141,19 @@ def build_phoneme_studio_router(db, get_admin_user, emergent_put) -> APIRouter:
             "exampleSentences": examples, "mnemonic.phrase": sm.norm(body.mnemonic), "commonWords": words,
             "pronunciationGuide.body": body.guide.strip(), "studio.clips": links,
             "updatedAt": sm.now_iso(), "updatedBy": admin.get("username")}})
+        return state(await load(card_id))
+
+    @router.put("/admin/studio/{card_id}/identity")
+    async def put_identity(card_id: str, body: dict = Body(...), admin: dict = Depends(get_admin_user)):
+        doc = await load(card_id)
+        sym = {}
+        for d in sm.DIALECTS:
+            v = ((body.get("displayIpaByDialect") or {}).get(d) or "").strip().strip("/").strip()
+            if v:
+                sym[d] = f"/{v}/"
+        if not sym:
+            raise HTTPException(422, "Scrivi almeno un simbolo")
+        await coll.update_one({"id": card_id}, {"$set": {"displayIpaByDialect": sym, "updatedAt": sm.now_iso(), "updatedBy": admin.get("username")}})
         return state(await load(card_id))
 
     @router.post("/admin/studio/{card_id}/clips/mark")
@@ -237,7 +251,7 @@ def build_phoneme_studio_router(db, get_admin_user, emergent_put) -> APIRouter:
     @router.get("/admin/studio-audit/voices")
     async def voice_audit(_: dict = Depends(get_admin_user)):
         out = []
-        async for doc in coll.find({"published": True}, {"_id": 0}).sort("order", 1):
+        async for doc in coll.find({"published": True, "id": {"$nin": list(sm.AME_VARIANTS_ON_HOLD)}}, {"_id": 0}).sort("order", 1):
             pub = sm.public_filter(dict(doc)) if doc.get("studio") else doc
             clips = sm.annotated(pub)
             bad = [{k: c[k] for k in ("key", "label", "dialect", "voice", "model", "made_at", "url")} for c in clips if c["url"] and not c["compliant"]]
@@ -339,6 +353,8 @@ def build_phoneme_studio_router(db, get_admin_user, emergent_put) -> APIRouter:
     async def publish(card_id: str, body: dict = Body(...), admin: dict = Depends(get_admin_user)):
         doc = await load(card_id)
         want = bool(body.get("published"))
+        if want and card_id in sm.AME_VARIANTS_ON_HOLD:
+            raise HTTPException(409, "Variante americana sospesa: il simbolo AmE si mostra sulla scheda originale")
         if want and not sm.summary(doc)["ready"]:
             raise HTTPException(409, "La scheda non è pronta: " + "; ".join(sm.summary(doc)["blockers"]))
         await coll.update_one({"id": card_id}, {"$set": {"published": want, "updatedAt": sm.now_iso(), "updatedBy": admin.get("username")}})
