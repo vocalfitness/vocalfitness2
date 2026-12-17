@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { SAGITTAL_HERO } from '../lib/sagittalHero';
 import { Link } from 'react-router-dom';
 import {
   Eye, ExternalLink, CheckCircle2, Circle, MapPin, Volume2, PlaySquare,
@@ -85,10 +86,10 @@ export default function PhonemeLivePreview({ card, cardId, isDirty, isSaved }) {
         </div>
 
         {/* Sagittal image with hotspot overlay */}
-        {card?.assets?.sideView ? (
+        {SAGITTAL_HERO ? (
           <div className="mx-4 mb-4 relative rounded-xl overflow-hidden border border-slate-800 bg-slate-950" style={{ aspectRatio: '1 / 1' }} data-testid="preview-sagittal">
             <img
-              src={card.assets.sideView}
+              src={SAGITTAL_HERO}
               alt="side view"
               className="absolute inset-0 w-full h-full object-contain"
               draggable={false}

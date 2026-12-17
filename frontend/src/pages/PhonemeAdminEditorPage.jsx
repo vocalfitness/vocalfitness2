@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { SAGITTAL_HERO } from '../lib/sagittalHero';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/ui/button';
@@ -1584,7 +1585,7 @@ export default function PhonemeAdminEditorPage() {
             </label>
           </div>
           <HotspotSection
-            image={card.assets?.sideView}
+            image={SAGITTAL_HERO}
             hotspots={card.hotspots || []}
             onChange={(items) => {
               setField('hotspots', items);

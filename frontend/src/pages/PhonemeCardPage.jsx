@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { SAGITTAL_HERO } from '../lib/sagittalHero';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { UserBar } from '../components/UserBar';
 import { useBackendHome } from '../hooks/useBackendHome';
@@ -722,7 +723,7 @@ const PhonemeCardPage = () => {
           {tractOpen && tractEls && <TractDialog elements={tractEls} symbol={shownIpa} dialect={dialect} onClose={() => setTractOpen(false)} />}
           <div ref={imageContainerRef} onClick={handleImageClick} className={`relative w-full mx-auto ${coordPickerEnabled ? 'cursor-crosshair' : ''}`} style={{ aspectRatio: '16 / 9', maxHeight: '85vh' }}>
             <PhonemeAssetMedia
-              imageUrl={phoneme.assets?.sideView}
+              imageUrl={SAGITTAL_HERO}
               videoUploadUrl={phoneme.assets?.sideViewVideo}
               videoLinkUrl={phoneme.assets?.sideViewVideoLink}
               alt={`${shownIpa} — articulatory side view`}
