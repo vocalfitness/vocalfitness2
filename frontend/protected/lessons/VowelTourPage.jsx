@@ -13,14 +13,7 @@ import { useT, useL, LangToggle } from '../lib/lessonI18n';
 
 
 // x = arretramento (0 anteriore → 100 posteriore), y = altezza (0 chiusa → 100 aperta)
-const POS = {
-  'iː': [8, 8], 'ɪ': [24, 22], 'e': [22, 44], 'æ': [26, 82], 'ʌ': [60, 62],
-  'ɑː': [82, 90], 'ɒ': [85, 86], 'ɔː': [88, 60], 'ʊ': [72, 24], 'uː': [90, 10],
-  'ɜː': [50, 46], 'ə': [52, 46], a: [40, 88],
-  // General American
-  i: [8, 8], u: [90, 12], 'ɛ': [22, 58], 'ɑ': [80, 90], 'ɔ': [88, 62],
-  o: [88, 42], 'ɝ': [52, 52], 'ɚ': [56, 54],
-};
+import { POS } from '../../src/components/vowelTract/vowelTractData';
 
 const COL_LABEL = { 
   front: { it: 'Anteriore', en: 'Front' }, 
@@ -132,6 +125,13 @@ const GA_MONO = [
   { id: 'ga-schwa', ipa: 'ə', key: { it: 'COMMA (atona)', en: 'COMMA (unstressed)' }, col: 'central', rounded: false, len: { it: 'lassa', en: 'lax' }, open3: { it: 'Semi-aperta', en: 'Mid' }, tense: { it: 'Lassa', en: 'Lax' },
     cls: { it: 'media · centrale · non arrotondata · atona', en: 'mid · central · unrounded · unstressed' },
     art: { it: 'Schwa in sillabe non accentate: la vocale più frequente.', en: 'Schwa in unstressed syllables: the most frequent vowel.' }, err: { it: 'Pronunciarla piena.', en: 'Pronouncing it fully.' }, drill: 'about · sofa · support' },
+  { id: 'ga-schwa', ipa: 'ə', key: { it: 'COMMA (atona)', en: 'COMMA (unstressed)' }, col: 'central', rounded: false, len: { it: 'lassa', en: 'lax' }, open3: { it: 'Semi-aperta', en: 'Mid' }, tense: { it: 'Lassa', en: 'Lax' },
+    cls: { it: 'media · centrale · non arrotondata · atona', en: 'mid · central · unrounded · unstressed' },
+    art: { it: 'Schwa in sillabe non accentate: la vocale più frequente.', en: 'Schwa in unstressed syllables: the most frequent vowel.' }, err: { it: 'Pronunciarla piena.', en: 'Pronouncing it fully.' }, drill: 'about · sofa · support' },
+  { id: 'ga-schwa', ipa: 'ə', key: { it: 'commA (atona)', en: 'commA (unstressed)' }, col: 'central', rounded: false, len: { it: 'lassa', en: 'lax' }, open3: { it: 'Semi-aperta', en: 'Mid' }, tense: { it: 'Lassa', en: 'Lax' },
+    cls: { it: 'media · centrale · non arrotondata · atona · senza colore /r/', en: 'mid · central · unrounded · unstressed · no r-colouring' },
+    art: { it: 'Come in RP: lingua rilassata al centro, mascella appena aperta, nessuna retroflessione.', en: 'As in RP: tongue relaxed centrally, jaw barely open, no retroflexion.' },
+    err: { it: 'Aggiungere un colore /r/ dove non c’è la r scritta.', en: 'Adding r-colouring where there is no written r.' }, drill: 'about · sofa · banana' },
 ];
 
 const GA_RCOL = [
@@ -156,6 +156,12 @@ const GA_DIPH = [
     art: { it: 'Parti aperta, arrotonda progressivamente verso /ʊ/.', en: 'Start open, round progressively towards /ʊ/.' }, err: { it: '/a/ piatta.', en: 'Flat /a/.' }, drill: 'now / know · loud / lewd' },
   { id: 'ga-oi', ipa: 'ɔɪ', key: 'CHOICE', type: 'closing', from: 'ɔ', to: 'ɪ', cls: { it: 'posteriore arrotondata → /ɪ/', en: 'back rounded → /ɪ/' },
     art: { it: 'Parti aperto-medio posteriore arrotondata, avanza e sali a /ɪ/.', en: 'Start open-mid back rounded, advance and rise to /ɪ/.' }, err: { it: 'Eliminare il glide.', en: 'Eliminating the glide.' }, drill: 'boy / bay · coin / cane' },
+  { id: 'ga-near', ipa: 'ɪr', key: 'NEAR', type: 'centring', from: 'ɪ', to: 'r', cls: { it: '/ɪ/ → lingua raccolta verso /r/', en: '/ɪ/ → tongue bunching toward /r/' },
+    art: { it: 'Parti come /ɪ/, poi la lingua sale e si raccoglie verso /r/.', en: 'Start as /ɪ/, then the tongue rises and bunches toward /r/.' }, err: { it: 'Dire /ɪə/ all’inglese.', en: 'Saying RP /ɪə/.' }, drill: 'near · beer · here' },
+  { id: 'ga-square', ipa: 'ɛr', key: 'SQUARE', type: 'centring', from: 'ɛ', to: 'r', cls: { it: '/ɛ/ → lingua raccolta verso /r/', en: '/ɛ/ → tongue bunching toward /r/' },
+    art: { it: 'Parti come /ɛ/, poi la lingua sale e si raccoglie verso /r/.', en: 'Start as /ɛ/, then the tongue rises and bunches toward /r/.' }, err: { it: 'Dire /eə/ all’inglese.', en: 'Saying RP /eə/.' }, drill: 'square · hair · care' },
+  { id: 'ga-cure', ipa: 'ʊr', key: 'CURE', type: 'centring', from: 'ʊ', to: 'r', cls: { it: '/ʊ/ → lingua raccolta verso /r/', en: '/ʊ/ → tongue bunching toward /r/' },
+    art: { it: 'Parti come /ʊ/, poi la lingua sale e si raccoglie verso /r/.', en: 'Start as /ʊ/, then the tongue rises and bunches toward /r/.' }, err: { it: 'Dire /ʊə/ all’inglese.', en: 'Saying RP /ʊə/.' }, drill: 'cure · tour · sure' },
 ];
 
 const RHOTIC = [

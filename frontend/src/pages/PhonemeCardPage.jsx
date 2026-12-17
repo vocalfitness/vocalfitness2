@@ -23,6 +23,8 @@ import { useResourceAccess, cardOpen } from '../lib/useResourceAccess';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { pickLang } from '../lib/pickLang';
+import { TractDialog } from '../components/vowelTract/TractDialog';
+import { CARD_TRACT } from '../components/vowelTract/vowelTractData';
 import { pickDialectAudio } from '../lib/pickDialectAudio';
 import LMSPremiumPaywall from '../components/LMSPremiumPaywall';
 import PhonemeAssetMedia, { hasPlayableVideo } from '../components/PhonemeAssetMedia';
@@ -434,6 +436,8 @@ const PhonemeCardPage = () => {
 
   const { dialect, setDialect } = useDialect();
   const shownIpa = phoneme?.displayIpaByDialect?.[dialect] || phoneme?.displayIpa;
+  const tractEls = CARD_TRACT[phoneme?.id]?.[dialect] || null;
+  const [tractOpen, setTractOpen] = useState(false);
 
   // ------------------------------------------------------------------
   // §DIALECT FACT-CHECK — read canonical ``card.dialects`` and enforce
@@ -715,6 +719,7 @@ const PhonemeCardPage = () => {
           {/* Background image (clean anatomical side-view, 16:9 landscape ratio
               matching the source assets). The SagittalOverlay coordinates are
               percentages so they follow the container aspect automatically. */}
+          {tractOpen && tractEls && <TractDialog elements={tractEls} symbol={shownIpa} dialect={dialect} onClose={() => setTractOpen(false)} />}
           <div ref={imageContainerRef} onClick={handleImageClick} className={`relative w-full mx-auto ${coordPickerEnabled ? 'cursor-crosshair' : ''}`} style={{ aspectRatio: '16 / 9', maxHeight: '85vh' }}>
             <PhonemeAssetMedia
               imageUrl={phoneme.assets?.sideView}
@@ -912,14 +917,14 @@ const PhonemeCardPage = () => {
                 and ``bottom`` = airflow panel top edge + gap, then
                 ``items-center`` vertically centres the button in the
                 free-space between the two elements. Both axes match. */}
-            {hasPlayableVideo(phoneme.assets, 'sideView') && (
+            {(tractEls || hasPlayableVideo(phoneme.assets, 'sideView')) && (
               <div
                 className="absolute z-30 flex items-center justify-center right-[8%] sm:right-[9%] w-32 sm:w-40 lg:w-48 top-[calc(42%+80px)] sm:top-[calc(42%+96px)] lg:top-[calc(42%+112px)] bottom-[calc(4%+70px)] pointer-events-none"
                 data-testid="phoneme-side-video-cta-wrap"
               >
                 <button
                   type="button"
-                  onClick={() => setSideVideoActive((v) => !v)}
+                  onClick={() => (tractEls ? setTractOpen(true) : setSideVideoActive((v) => !v))}
                   onMouseEnter={() => prefetchVimeo(phoneme.assets?.sideViewVideoLink)}
                   onFocus={() => prefetchVimeo(phoneme.assets?.sideViewVideoLink)}
                   onTouchStart={() => prefetchVimeo(phoneme.assets?.sideViewVideoLink)}
