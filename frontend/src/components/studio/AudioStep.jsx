@@ -100,6 +100,11 @@ export const AudioStep = ({ data, setData, cardId }) => {
       }
     } catch (e) { toast.error(e.message); } finally { setBusy(new Set()); setProgress(null); }
   };
+  const hd = async (c) => {
+    setBusy(new Set([c.key]));
+    try { setData(await studioApi.extractHd(cardId, c.dialect)); toast.success(`Fonema isolato ${c.dialect} ritagliato dalla parola h_d`); }
+    catch (e) { toast.error(e.message); } finally { setBusy(new Set()); }
+  };
   const applyReview = async (right, wrong) => {
     try {
       if (right.length) setData(await studioApi.mark(cardId, right, 'verified'));
@@ -146,7 +151,7 @@ export const AudioStep = ({ data, setData, cardId }) => {
                 {r.group === 'words' && <div className="mt-1"><OnlyBadge word={data.texts.words[r.index]} dialects={data.card.dialects} /></div>}
               </div>
               <div className={`grid gap-2 ${r.clips.length > 1 ? 'sm:grid-cols-2' : ''}`}>
-                {r.clips.map((c) => <ClipCell key={c.key} clip={c} busy={busy.has(c.key)} current={current === c.key} onMark={mark} onGenerate={generate} onUpload={upload} onExtract={setExtractKey} />)}
+                {r.clips.map((c) => <ClipCell key={c.key} clip={c} busy={busy.has(c.key)} current={current === c.key} onMark={mark} onGenerate={generate} onUpload={upload} onExtract={setExtractKey} onHd={hd} />)}
               </div>
             </div>
             {r.group === 'isolated' && extractKey && r.clips.some((c) => c.key === extractKey) && (

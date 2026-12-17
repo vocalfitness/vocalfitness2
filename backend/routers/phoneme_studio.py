@@ -239,6 +239,43 @@ def build_phoneme_studio_router(db, get_admin_user, emergent_put) -> APIRouter:
         job.pop("_id", None)
         return job
 
+    @router.post("/admin/studio/{card_id}/isolated/{dialect}/extract-hd")
+    async def extract_hd(card_id: str, dialect: str, force: bool = False, _: dict = Depends(get_admin_user)):
+        from routers.shadowing import tts_audio
+        from utils.hd_carriers import CARRIERS, span
+        from utils.hd_extract import cut
+        from utils.prosody_align import AlignerError, align_phones
+        doc = await load(card_id)
+        if dialect not in sm.card_dialects(doc) or card_id not in CARRIERS:
+            raise HTTPException(422, "Nessuna parola h_d prevista per questa scheda o dialetto")
+        key = f"isolated-{dialect}"
+        cur = ((doc.get("studio") or {}).get("clips") or {}).get(key) or {}
+        if cur.get("source") in ("recorded", "upload") and not force:
+            raise HTTPException(409, "Il fonema isolato è registrato a mano: non lo sostituisco")
+        word, prons, keep = CARRIERS[card_id]
+        try:
+            mp3 = await asyncio.to_thread(tts_audio, f"{word[0].upper()}{word[1:]}.", "US" if dialect == "AmE" else "UK")
+        except Exception as exc:  # noqa: BLE001
+            raise HTTPException(502, credit_error(exc))
+        try:
+            res = await align_phones(mp3, [prons[dialect]], strict=True)
+        except AlignerError as exc:
+            raise HTTPException(502, str(exc))
+        sp = span(res["words"][0]["phones"], keep)
+        if not sp:
+            raise HTTPException(502, "L'allineatore non ha trovato il fonema nella parola: riprova")
+        out = await asyncio.to_thread(cut, mp3, "mp3", sp[0], sp[1], sp[2])
+        name = f"isolated-hd/{card_id}_{dialect}_{word.replace(chr(39), '')}_{int(datetime.now(timezone.utc).timestamp())}.wav"
+        if not emergent_put(name, out["wav"], "audio/wav"):
+            raise HTTPException(502, "Salvataggio del file non riuscito")
+        url = f"/api/uploads/{name}"
+        await coll.update_one({"id": card_id}, {"$set": sm.set_slot_url(doc, key, url)})
+        s = {x["key"]: x for x in sm.slots(await load(card_id))}[key]
+        await link(card_id, s, "unverified" if out["stop"] else "verified", url, source="extracted",
+                   voice="Steve Dapper US" if dialect == "AmE" else "George", model="eleven_v4" if dialect == "AmE" else "eleven_multilingual_v2",
+                   extracted={"from": word, "method": "h_d", "aligned": out["aligned"], "label": "ritagliato (da verificare)" if out["stop"] else "ritagliato"})
+        return state(await load(card_id))
+
     @router.get("/admin/studio-jobs/{job_id}")
     async def job_status(job_id: str, _: dict = Depends(get_admin_user)):
         job = await jobs.find_one({"id": job_id}, {"_id": 0})

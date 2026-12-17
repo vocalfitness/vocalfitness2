@@ -16,6 +16,7 @@ export const studioApi = {
   settings: () => call('/settings'),
   voiceTest: (dialect, text) => call('/voice-test', { method: 'POST', body: { dialect, text } }),
   voices: () => fetch(`${API}/api/admin/elevenlabs/voices`, { headers: auth() }).then((r) => r.json()),
+  extractHd: (id, dialect) => call(`/${id}/isolated/${dialect}/extract-hd`, { method: 'POST' }),
   saveIdentity: (id, body) => call(`/${id}/identity`, { method: 'PUT', body }),
   saveTexts: (id, body) => call(`/${id}/texts`, { method: 'PUT', body }),
   mark: (id, keys, state) => call(`/${id}/clips/mark`, { method: 'POST', body: { keys, state } }),

@@ -172,7 +172,7 @@ def annotated(card: dict) -> list:
         res.append({**s, "status": st, "source": src, "extracted": link.get("extracted") if src == "extracted" else None,
                     "made_from": link.get("text") if st == "redo" and norm(link.get("text")) != norm(s["text"]) else None,
                     **meta, "compliant": src in ("recorded", "extracted") or compliant(s["dialect"], meta),
-                    "origin": isolated_origin(src, s["url"]) if s["group"] == "isolated" else None})
+                    "origin": ((link.get("extracted") or {}).get("label") if src == "extracted" and isinstance(link.get("extracted"), dict) else None) or isolated_origin(src, s["url"]) if s["group"] == "isolated" else None})
     return res
 
 

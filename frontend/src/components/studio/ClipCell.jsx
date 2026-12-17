@@ -1,12 +1,12 @@
 import React, { useEffect, useRef } from 'react';
-import { Check, X, RefreshCw, Upload, Loader2, Mic, Scissors } from 'lucide-react';
+import { Check, X, RefreshCw, Upload, Loader2, Mic, Scissors, Wand2 } from 'lucide-react';
 import { StatusChip, PlayButton } from './StudioBits';
 
 const Icon = ({ onClick, title, children, tone = 'hover:text-cyan-300', testId, disabled }) => (
   <button onClick={onClick} disabled={disabled} title={title} className={`p-1.5 rounded-md text-slate-400 ${tone} hover:bg-slate-800 disabled:opacity-30 transition-colors`} data-testid={testId}>{children}</button>
 );
 
-export const ClipCell = ({ clip, busy, current, onMark, onGenerate, onUpload, onExtract }) => {
+export const ClipCell = ({ clip, busy, current, onMark, onGenerate, onUpload, onExtract, onHd }) => {
   const file = useRef(null);
   const box = useRef(null);
   const k = clip.key;
@@ -33,6 +33,7 @@ export const ClipCell = ({ clip, busy, current, onMark, onGenerate, onUpload, on
           <>
             {clip.url && clip.status !== 'ok' && <Icon onClick={() => onMark([k], 'verified')} title="Combacia: conferma" tone="hover:text-emerald-300" testId={`clip-ok-${k}`}><Check className="w-4 h-4" /></Icon>}
             {clip.url && clip.status !== 'redo' && <Icon onClick={() => onMark([k], 'redo')} title="Sbagliato: da rifare" tone="hover:text-rose-300" testId={`clip-redo-${k}`}><X className="w-4 h-4" /></Icon>}
+            {clip.group === 'isolated' && onHd && <Icon onClick={() => onHd(clip)} title="Ritaglia da parola h_d (Charsiu)" tone="hover:text-emerald-300" testId={`clip-hd-${k}`}><Wand2 className="w-4 h-4" /></Icon>}
             {clip.group === 'isolated' && <Icon onClick={() => onExtract(k)} title="Riserva: ritaglia da una parola" tone="hover:text-violet-300" testId={`clip-extract-${k}`}><Scissors className="w-4 h-4" /></Icon>}
             {clip.group !== 'isolated' && <Icon onClick={() => onGenerate([k])} title={clip.url ? 'Rigenera con ElevenLabs' : 'Genera con ElevenLabs'} testId={`clip-gen-${k}`}><RefreshCw className="w-4 h-4" /></Icon>}
             <Icon onClick={() => file.current?.click()} title={clip.group === 'isolated' ? 'Carica la registrazione di Steve' : 'Carica la tua registrazione'} tone="hover:text-fuchsia-300" testId={`clip-upload-${k}`}><Upload className="w-4 h-4" /></Icon>
