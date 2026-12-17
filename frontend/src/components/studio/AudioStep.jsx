@@ -10,15 +10,15 @@ import { ClipCell } from './ClipCell';
 import { ReviewPlayer } from './ReviewPlayer';
 
 const GROUP_LABEL = { isolated: 'Fonema isolato', examples: 'Frasi d\'esempio', mnemonic: 'Mnemonica', words: 'Parole comuni' };
-const FILTERS = ['all', 'unverified', 'redo', 'missing', 'ok'];
+const FILTERS = ['all', 'wrongvoice', 'unverified', 'redo', 'missing', 'ok'];
 
 const VoicePicker = ({ dialects }) => {
-  const [names, setNames] = useState({});
   const [cfg, setCfg] = useState(null);
   const [test, setTest] = useState({});
+  const [usage, setUsage] = useState(null);
   useEffect(() => {
     studioApi.settings().then(setCfg);
-    studioApi.voices().then((v) => setNames(Object.fromEntries((v.voices || []).map((x) => [x.voice_id, x.name]))));
+    studioApi.labUsage().then(setUsage);
   }, []);
   if (!cfg) return null;
   const tryVoice = async (d) => {
@@ -31,13 +31,14 @@ const VoicePicker = ({ dialects }) => {
         <div key={d} className="flex items-center gap-2 text-sm" data-testid={`studio-voice-${d}`}>
           <Lock className="w-3.5 h-3.5 text-emerald-300" />
           <span className="text-slate-400">{d}:</span>
-          <span className="text-white font-semibold">{names[cfg[`voice_${d}`]] || (d === 'AmE' ? 'La tua voce US' : 'George')}</span>
+          <span className="text-white font-semibold">{d === 'AmE' ? 'Steve Dapper US · eleven_v4' : 'George'}</span>
           {test[d] === 'busy' ? <Loader2 className="w-4 h-4 animate-spin text-cyan-300" />
             : test[d] ? <PlayButton url={test[d]} testId={`studio-voice-test-play-${d}`} />
             : <button onClick={() => tryVoice(d)} className="text-xs text-cyan-300 underline" data-testid={`studio-voice-test-${d}`}>prova «cat»</button>}
         </div>
       ))}
-      <span className="text-[11px] text-slate-500 self-center">Voci bloccate per dialetto su tutta la libreria: ogni audio {dialects.join('/')} usa sempre questa voce.</span>
+      <span className="text-[11px] text-slate-500 self-center">Voci fisse su tutto il sito, nessuna scelta possibile. Il fonema isolato non si genera: si registra (⬆) o, in riserva, si ritaglia (✂).</span>
+      {usage && <span className="text-[11px] text-cyan-200 self-center" data-testid="studio-lab-usage">Vocal Lab questo mese: {usage.credits.toLocaleString('it-IT')} crediti ElevenLabs ({usage.clips} frasi nuove; le ripetute sono gratis)</span>}
     </div>
   );
 };
@@ -60,13 +61,14 @@ export const AudioStep = ({ data, setData, cardId }) => {
       if (!m.has(id)) m.set(id, { id, group: c.group, index: c.index, label: c.label, ipa: c.ipa, clips: [] });
       m.get(id).clips.push(c);
     });
-    return [...m.values()].filter((r) => filter === 'all' || r.clips.some((c) => c.status === filter));
+    return [...m.values()].filter((r) => filter === 'all' || r.clips.some((c) => (filter === 'wrongvoice' ? c.url && !c.compliant : c.status === filter)));
   }, [clips, filter]);
 
   // Isolated RP phonemes are never TTS'd (ElevenLabs can't voice IPA alone): they are extracted (✂).
-  const noTts = (c) => c.group === 'isolated' && c.dialect === 'RP';
-  const toGenerate = clips.filter((c) => !noTts(c) && (c.status === 'missing' || (c.status === 'redo' && !['upload', 'extracted'].includes(c.source))));
-  const recRedo = clips.filter((c) => c.status === 'redo' && c.source === 'upload').length;
+  const noTts = (c) => c.group === 'isolated';
+  const toGenerate = clips.filter((c) => !noTts(c) && (c.status === 'missing' || (c.url && !c.compliant && !['upload', 'recorded', 'extracted'].includes(c.source)) || (c.status === 'redo' && !['upload', 'recorded', 'extracted'].includes(c.source))));
+  const wrongVoice = clips.filter((c) => c.url && !c.compliant).length;
+  const recRedo = clips.filter((c) => c.status === 'redo' && ['upload', 'recorded'].includes(c.source)).length;
   const chars = toGenerate.reduce((n, c) => n + c.text.length, 0);
 
   const run = async (keys, fn) => {
@@ -79,19 +81,24 @@ export const AudioStep = ({ data, setData, cardId }) => {
     const sel = clips.filter((c) => keys.includes(c.key));
     const n = sel.reduce((t, c) => t + c.text.length, 0);
     const by = ['AmE', 'RP'].map((d) => `${d}: ${sel.filter((c) => c.dialect === d).length}`).join(' · ');
-    if (keys.length > 1 && !window.confirm(`Genero ${keys.length} audio con ElevenLabs (${by}).\n\nCosto stimato: circa ${n} caratteri = ~${n} crediti ElevenLabs.\nLe tue registrazioni non vengono toccate.`)) return;
-    setProgress({ done: 0, total: keys.length, errors: 0 });
-    for (let i = 0; i < keys.length; i += 3) {
-      const part = keys.slice(i, i + 3);
-      setBusy(new Set(part));
-      try {
-        const res = await studioApi.generate(cardId, part);
-        setData(res);
-        setProgress((p) => ({ ...p, done: Math.min(p.total, i + part.length), errors: p.errors + (res.errors?.length || 0) }));
-      } catch (e) { toast.error(e.message); break; }
-    }
-    setBusy(new Set());
-    setProgress((p) => { if (p?.errors) toast.error(`${p.errors} audio non generati: riprova su quelle righe`); else toast.success('Audio generati'); return null; });
+    if (keys.length > 1 && !window.confirm(`Genero ${keys.length} audio con ElevenLabs (${by}).\n\nCosto stimato: circa ${n} caratteri = ~${n} crediti ElevenLabs.\nLe tue registrazioni non vengono toccate e ogni file vecchio resta finché il nuovo non è pronto.`)) return;
+    setBusy(new Set(keys));
+    try {
+      const job = await studioApi.generateJob(cardId, keys);
+      setProgress({ done: 0, total: job.total });
+      for (;;) {
+        await new Promise((r) => setTimeout(r, 2500));
+        const j = await studioApi.job(job.id);
+        setProgress({ done: j.done, total: j.total });
+        if (j.state === 'running') continue;
+        if (j.card) setData(j.card);
+        const errs = j.errors || [];
+        if (j.message) toast.error(`${j.message}: ${j.done - errs.length} su ${j.total} audio pronti, gli altri restano con il file di prima`);
+        else if (errs.length) toast.error(`${errs.length} audio non generati (${errs[0].error}): riprova su quelle righe`);
+        else toast.success(`${j.total} audio pronti`);
+        break;
+      }
+    } catch (e) { toast.error(e.message); } finally { setBusy(new Set()); setProgress(null); }
   };
   const applyReview = async (right, wrong) => {
     try {
@@ -111,7 +118,7 @@ export const AudioStep = ({ data, setData, cardId }) => {
         </Button>
         <Button onClick={() => generate(toGenerate.map((c) => c.key))} disabled={!toGenerate.length || !!progress} className="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold" data-testid="studio-generate-all">
           {progress ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Wand2 className="w-4 h-4 mr-1.5" />}
-          {progress ? `Genero ${progress.done}/${progress.total}…` : `Genera mancanti e da rifare (${toGenerate.length}${toGenerate.length ? ` · ~${chars} crediti` : ''})`}
+          {progress ? `Genero ${progress.done}/${progress.total}…` : `Genera mancanti e voci da rifare (${toGenerate.length}${toGenerate.length ? ` · ~${chars} crediti` : ''})`}
         </Button>
         <Button variant="outline" onClick={() => setShowVoices((v) => !v)} className="border-slate-700 text-slate-300" data-testid="studio-voices-toggle"><Settings2 className="w-4 h-4 mr-1.5" /> Voci</Button>
       </div>
@@ -120,7 +127,7 @@ export const AudioStep = ({ data, setData, cardId }) => {
       <div className="flex flex-wrap gap-1.5" data-testid="studio-audio-filters">
         {FILTERS.map((f) => (
           <button key={f} onClick={() => setFilter(f)} className={`px-3 py-1 rounded-full text-xs font-semibold border transition-colors ${filter === f ? 'bg-white text-slate-900 border-white' : 'border-slate-700 text-slate-300 hover:border-slate-500'}`} data-testid={`studio-filter-${f}`}>
-            {f === 'all' ? `Tutti (${data.summary.clips_total})` : `${STATUS[f].label} (${counts[f]})`}
+            {f === 'all' ? `Tutti (${data.summary.clips_total})` : f === 'wrongvoice' ? `Voce da rifare (${wrongVoice})` : `${STATUS[f].label} (${counts[f]})`}
           </button>
         ))}
       </div>

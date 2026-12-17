@@ -1,6 +1,7 @@
 """Vocal Tract Lab (Samuel-style) helpers: text-to-speech source, word-timed transcription, text→IPA."""
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import io
 import json
@@ -106,23 +107,38 @@ def build_vocal_lab_router(db, get_admin_user, get_current_user) -> APIRouter:
 
     @router.post('/tts')
     async def tts(body: TtsIn, _: dict = Depends(lab_user)):
-        from emergentintegrations.llm.openai import OpenAITextToSpeech
+        from routers.shadowing import tts_audio
+        from utils.studio_model import voice_for
         text = body.text.strip()
-        voice = VOICES.get(body.dialect, 'alloy')
+        accent = 'UK' if body.dialect == 'RP' else 'US'
+        voice = voice_for('RP' if accent == 'UK' else 'AmE')
         h = _hash(text, voice, body.speed)
         hit = await db.vocal_lab_tts.find_one({'_id': h})
         if hit:
             return Response(content=bytes(hit['audio']), media_type='audio/mpeg')
         await guard()
         try:
-            audio = await with_openai_key('vocal_lab_tts', lambda key: OpenAITextToSpeech(api_key=key).generate_speech(
-                text=text, model='tts-1-hd', voice=voice, speed=body.speed, response_format='mp3'))
-        except Exception:  # noqa: BLE001
-            raise HTTPException(502, 'Voce sintetica non disponibile, riprova tra poco')
-        await spend('tts', len(text) * PRICE_TTS_HD_CHAR)
+            audio = await asyncio.to_thread(tts_audio, text, accent, body.speed)
+        except Exception as exc:  # noqa: BLE001
+            t = str(exc).lower()
+            msg = 'Crediti ElevenLabs esauriti' if any(k in t for k in ('quota', 'credit', 'insufficient', '402')) else 'Voce sintetica non disponibile, riprova tra poco'
+            raise HTTPException(502, msg)
+        now = datetime.now(timezone.utc)
         await db.vocal_lab_tts.update_one({'_id': h}, {'$set': {
-            'audio': Binary(audio), 'text': text, 'voice': voice, 'created_at': datetime.now(timezone.utc).isoformat()}}, upsert=True)
+            'audio': Binary(audio), 'text': text, 'voice': voice, 'provider': 'elevenlabs', 'chars': len(text),
+            'month': now.strftime('%Y-%m'), 'created_at': now.isoformat()}}, upsert=True)
         return Response(content=audio, media_type='audio/mpeg')
+
+    @router.get('/admin/tts-usage')
+    async def tts_usage(_: dict = Depends(get_admin_user)):
+        rows = await db.vocal_lab_tts.aggregate([
+            {'$match': {'provider': 'elevenlabs'}},
+            {'$group': {'_id': '$month', 'chars': {'$sum': '$chars'}, 'clips': {'$sum': 1}}},
+            {'$sort': {'_id': -1}}, {'$limit': 12}]).to_list(12)
+        month = datetime.now(timezone.utc).strftime('%Y-%m')
+        cur = next((r for r in rows if r['_id'] == month), {'chars': 0, 'clips': 0})
+        return {'month': month, 'credits': cur['chars'], 'clips': cur['clips'],
+                'history': [{'month': r['_id'], 'credits': r['chars'], 'clips': r['clips']} for r in rows]}
 
     @router.post('/transcribe')
     async def transcribe(file: UploadFile = File(...), prompt: str = Form(''), _: dict = Depends(lab_user)):

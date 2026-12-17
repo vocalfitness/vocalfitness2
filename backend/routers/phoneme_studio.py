@@ -4,6 +4,7 @@ import base64
 import os
 import re
 import uuid
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import List, Optional
 
@@ -174,6 +175,76 @@ def build_phoneme_studio_router(db, get_admin_user, emergent_put) -> APIRouter:
                 errors.append({"key": k, "error": str(exc)[:200]})
         return {**state(await load(card_id)), "errors": errors}
 
+    jobs = db.studio_jobs
+
+    def credit_error(exc: Exception) -> str:
+        t = str(exc).lower()
+        if any(k in t for k in ("quota", "credit", "insufficient", "exceeds your", "payment_required", "status_code: 402")):
+            return "Crediti ElevenLabs esauriti"
+        return re.sub(r"<[^>]+>", " ", str(exc)).strip()[:160] or "Generazione non riuscita"
+
+    async def run_job(job_id: str, card_id: str, keys: list):
+        from routers.elevenlabs import synthesize_and_store
+        for k in keys:
+            doc = await coll.find_one({"id": card_id}, {"_id": 0})
+            s = {x["key"]: x for x in sm.slots(doc)}.get(k)
+            if not s or s["group"] == "isolated":
+                await jobs.update_one({"id": job_id}, {"$inc": {"done": 1}, "$push": {"errors": {"key": k, "error": "Saltato"}}})
+                continue
+            vid = sm.voice_for(s["dialect"])
+            try:
+                res = await asyncio.to_thread(synthesize_and_store, text=s["text"], voice_id=vid, emergent_put=emergent_put, **TTS_ARGS,
+                                              filename_hint=f"{card_id}_{k}")
+            except Exception as exc:  # noqa: BLE001
+                err = credit_error(exc)
+                await jobs.update_one({"id": job_id}, {"$inc": {"done": 1}, "$push": {"errors": {"key": k, "error": err}}})
+                if err == "Crediti ElevenLabs esauriti":
+                    await jobs.update_one({"id": job_id}, {"$set": {"state": "stopped", "message": err, "ended_at": sm.now_iso()}})
+                    return
+                continue
+            url = res["relative_url"]
+            cur = await coll.find_one({"id": card_id}, {"_id": 0})
+            await coll.update_one({"id": card_id}, {"$set": sm.set_slot_url(cur, k, url)})
+            await link(card_id, s, "verified", url, source="tts", voice=sm.VOICE_PREFIX.get(vid[:8], vid), model=res.get("model_id"))
+            await jobs.update_one({"id": job_id}, {"$inc": {"done": 1, "chars": len(s["text"])}})
+        await jobs.update_one({"id": job_id}, {"$set": {"state": "done", "ended_at": sm.now_iso()}})
+
+    @router.post("/admin/studio/{card_id}/clips/generate-job")
+    async def generate_job(card_id: str, body: Gen, _: dict = Depends(get_admin_user)):
+        doc = await load(card_id)
+        valid = {x["key"] for x in sm.slots(doc) if x["group"] != "isolated"}
+        keys = [k for k in dict.fromkeys(body.keys) if k in valid]
+        if not keys:
+            raise HTTPException(422, "Niente da generare: il fonema isolato si registra o si ritaglia")
+        if await jobs.find_one({"card_id": card_id, "state": "running"}):
+            raise HTTPException(409, "C'è già una generazione in corso su questa scheda")
+        job = {"id": uuid.uuid4().hex, "card_id": card_id, "keys": keys, "total": len(keys), "done": 0, "chars": 0, "errors": [],
+               "state": "running", "created_at": sm.now_iso()}
+        await jobs.insert_one(dict(job))
+        asyncio.create_task(run_job(job["id"], card_id, keys))
+        job.pop("_id", None)
+        return job
+
+    @router.get("/admin/studio-jobs/{job_id}")
+    async def job_status(job_id: str, _: dict = Depends(get_admin_user)):
+        job = await jobs.find_one({"id": job_id}, {"_id": 0})
+        if not job:
+            raise HTTPException(404, "Generazione non trovata")
+        if job["state"] == "running" and job["created_at"] < (datetime.now(timezone.utc) - timedelta(minutes=30)).isoformat():
+            job["state"], job["message"] = "stopped", "Interrotta (riavvio del server): riprova sulle righe rimaste"
+        return {**job, "card": state(await load(job["card_id"])) if job["state"] != "running" else None}
+
+    @router.get("/admin/studio-audit/voices")
+    async def voice_audit(_: dict = Depends(get_admin_user)):
+        out = []
+        async for doc in coll.find({"published": True}, {"_id": 0}).sort("order", 1):
+            pub = sm.public_filter(dict(doc)) if doc.get("studio") else doc
+            clips = sm.annotated(pub)
+            bad = [{k: c[k] for k in ("key", "label", "dialect", "voice", "model", "made_at", "url")} for c in clips if c["url"] and not c["compliant"]]
+            silent = [c["key"] for c in clips if not c["url"]]
+            out.append({"id": doc["id"], "ipa": doc.get("ipa"), "to_redo": bad, "silent_if_strict": silent})
+        return {"cards": out, "cards_with_silent": sum(1 for c in out if c["silent_if_strict"])}
+
     @router.post("/admin/studio/{card_id}/clips/{key}/extract")
     async def extract_clip(card_id: str, key: str, body: Extract, _: dict = Depends(get_admin_user)):
         """Isolated phoneme = vowel extracted from a word of the same voice (standard procedure)."""
@@ -209,7 +280,7 @@ def build_phoneme_studio_router(db, get_admin_user, emergent_put) -> APIRouter:
             raise HTTPException(404, "Testo non trovato")
         url = await store(file, AUDIO_EXT, f"manual/{card_id}_{key}", 8)
         await coll.update_one({"id": card_id}, {"$set": sm.set_slot_url(doc, key, url)})
-        await link(card_id, s, "verified", url)
+        await link(card_id, s, "verified", url, source="recorded", voice="registrazione di Steve", model="—")
         return state(await load(card_id))
 
     async def store(file: UploadFile, allowed: dict, stem: str, max_mb: int) -> str:

@@ -203,7 +203,11 @@ def synthesize_and_store(
     # Explicit safety net: only Eleven V3 does NOT support SSML phoneme
     # tags — in that specific case we fall back to multilingual_v2.
     if ssml_used and (model_id or "").startswith(("eleven_v3", "eleven_v4")):
-        model_id = "eleven_multilingual_v2"
+        if profile:  # Steve Dapper US is always eleven_v4: drop the IPA tags instead of switching model
+            final_text = re.sub(r"<[^>]+>", "", final_text).replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
+            ssml_used = False
+        else:
+            model_id = "eleven_multilingual_v2"
 
     from elevenlabs import VoiceSettings
     settings = VoiceSettings(
@@ -299,8 +303,8 @@ def build_elevenlabs_router(
             from utils.studio_model import voice_for, retired_voice_replacement
             voices = []
             for v in (getattr(resp, "voices", None) or []):
-                if retired_voice_replacement(getattr(v, "voice_id", None) or ""):
-                    continue
+                if (getattr(v, "voice_id", None) or "") not in (voice_for("AmE"), voice_for("RP")):
+                    continue  # library rule: only Steve Dapper US (AmE) and George (RP) exist for the admin
                 voices.append({
                     "voice_id":    getattr(v, "voice_id", None),
                     "name":        getattr(v, "name", ""),
@@ -332,9 +336,11 @@ def build_elevenlabs_router(
         if not (req.text or "").strip():
             raise HTTPException(status_code=400, detail="text obbligatorio")
         try:
+            from utils.studio_model import voice_for
+            allowed = (voice_for("AmE"), voice_for("RP"))
             res = synthesize_and_store(
                 text=req.text,
-                voice_id=req.voice_id or "",
+                voice_id=req.voice_id if req.voice_id in allowed else voice_for("AmE"),
                 emergent_put=emergent_put,
                 uploads_dir=uploads_dir,
                 stability=req.stability,

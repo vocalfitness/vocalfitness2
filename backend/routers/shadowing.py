@@ -239,12 +239,14 @@ def _stale(d: dict) -> bool:
     return d.get("status") == "running" and (d.get("started_at") or d.get("created_at") or "") < datetime.fromtimestamp(time.time() - 300, timezone.utc).isoformat()
 
 
-def tts_audio(text: str, accent: str) -> bytes:
+def tts_audio(text: str, accent: str, speed: float | None = None) -> bytes:
     from routers.elevenlabs import _get_elevenlabs_client
     from elevenlabs import VoiceSettings
     vid = US_VOICE_STEVE if accent == "US" else RP_VOICE_GEORGE
     cfg = dict(voice_profile(vid) or GEORGE_TTS)
     model_id = cfg.pop("model_id")
+    if speed and abs(speed - 1.0) > 0.01:
+        cfg["speed"] = max(0.7, min(1.2, float(speed)))
     return b"".join(_get_elevenlabs_client().text_to_speech.convert(
         text=text, voice_id=vid, model_id=model_id, voice_settings=VoiceSettings(**cfg), output_format="mp3_44100_128"))
 

@@ -22,7 +22,7 @@ US_VOICE_STEVE = "6GbJjwgRO844U2uhpyKK"  # Steve Dapper (US): Shadowing Lab "Asc
 # Official generation settings for Steve Dapper US (owner's choice "D", 10/12/2026): every Steve clip uses exactly these.
 STEVE_TTS = {"model_id": "eleven_v4", "stability": 0.40, "similarity_boost": 0.75, "style": 0.25, "use_speaker_boost": True}
 RP_VOICE_DANIEL_RETIRED = "onwK4e9ZLuTAKqWW03F9"  # retired RP voice → always replaced by George
-LEVEL_TEST_US_VOICE = "wBXNqKUATyqu0RtYt25i"  # Adam - Radio Announcer: US voice for the level test ONLY
+ADAM_VOICE_RETIRED = "wBXNqKUATyqu0RtYt25i"  # Adam: retired everywhere (was Level Test US)
 
 
 def voice_profile(voice_id: str):
@@ -31,7 +31,8 @@ def voice_profile(voice_id: str):
 
 
 def level_test_voice(dialect: str) -> str:
-    return LEVEL_TEST_US_VOICE if dialect == "AmE" else RP_VOICE_GEORGE
+    """Level Test follows the library rule: Steve Dapper US (v4) / George (Adam retired 16/12/2026)."""
+    return voice_for(dialect)
 
 
 def retired_voice_replacement(voice_id: str):
@@ -41,6 +42,8 @@ def retired_voice_replacement(voice_id: str):
         return voice_for("AmE")
     if voice_id == RP_VOICE_DANIEL_RETIRED:
         return RP_VOICE_GEORGE
+    if voice_id == ADAM_VOICE_RETIRED:
+        return voice_for("AmE")
     return None
 
 
@@ -68,6 +71,36 @@ def plain(t: str) -> str:
 def card_dialects(card: dict) -> list:
     ds = [d for d in DIALECTS if d in (card.get("dialects") or [])]
     return ds or list(DIALECTS)
+
+
+VOICE_PREFIX = {US_VOICE_STEVE[:8]: "Steve Dapper US", RP_VOICE_GEORGE[:8]: "George", "mIrm7gNC": "vecchio clone IT",
+                ADAM_VOICE_RETIRED[:8]: "Adam", RP_VOICE_DANIEL_RETIRED[:8]: "Daniel"}
+STEVE_V4_SINCE = 1796860800  # 10/12/2026: Steve clips before this were made on eleven_multilingual_v2
+TTS_NAME = re.compile(r"_(?P<vid>[A-Za-z0-9]{8})_(?P<ts>\d{9,11})\.\w+$")
+
+
+def file_meta(url: str, group: str = "") -> dict:
+    """Voice / model / date of a clip: from the saved record when present, else deduced from the file name."""
+    m = TTS_NAME.search(url or "") if is_tts(url) else None
+    if not m:
+        return {"voice": None, "model": None, "made_at": None, "deduced": True}
+    ts, voice = int(m["ts"]), VOICE_PREFIX.get(m["vid"], f"altra voce ({m['vid']})")
+    model = None
+    if voice == "Steve Dapper US":
+        model = "eleven_v4" if ts >= STEVE_V4_SINCE else "eleven_multilingual_v2"
+    return {"voice": voice, "model": model, "made_at": datetime.fromtimestamp(ts, tz=timezone.utc).isoformat(), "deduced": True}
+
+
+def compliant(dialect: str, meta: dict) -> bool:
+    if dialect == "AmE":
+        return meta.get("voice") == "Steve Dapper US" and meta.get("model") == "eleven_v4"
+    return meta.get("voice") == "George"
+
+
+def isolated_origin(src: str, url: str) -> str:
+    if not url:
+        return "manca"
+    return {"recorded": "registrato da Steve", "extracted": "ritagliato"}.get(src, "generato (vecchio)" if is_tts(url) else "caricato (da verificare)")
 
 
 def is_tts(url: str) -> bool:
@@ -122,8 +155,14 @@ def annotated(card: dict) -> list:
         link = links.get(s["key"]) or {}
         st = status(s, link)
         src = link.get("source") if link.get("source") and link.get("url") == s["url"] else ("tts" if is_tts(s["url"]) else ("upload" if s["url"] else ""))
+        meta = ({"voice": link.get("voice"), "model": link.get("model"), "made_at": link.get("at"), "deduced": False}
+                if link.get("voice") and link.get("url") == s["url"] else file_meta(s["url"]))
+        if src in ("recorded", "upload") and meta["deduced"] and not meta["voice"]:
+            meta = {**meta, "voice": "registrazione" if src == "recorded" else None}
         res.append({**s, "status": st, "source": src, "extracted": link.get("extracted") if src == "extracted" else None,
-                    "made_from": link.get("text") if st == "redo" and norm(link.get("text")) != norm(s["text"]) else None})
+                    "made_from": link.get("text") if st == "redo" and norm(link.get("text")) != norm(s["text"]) else None,
+                    **meta, "compliant": src in ("recorded", "extracted") or compliant(s["dialect"], meta),
+                    "origin": isolated_origin(src, s["url"]) if s["group"] == "isolated" else None})
     return res
 
 
@@ -141,7 +180,8 @@ def normalize_legacy(card: dict) -> dict:
             entity.pop("audio", None)
             return
         cur = entity.get(f"audio{target}") or ""
-        if not cur or (not is_tts(legacy) and is_tts(cur)):
+        newer = is_tts(legacy) and is_tts(cur) and (file_meta(legacy)["made_at"] or "") > (file_meta(cur)["made_at"] or "")
+        if not cur or (not is_tts(legacy) and is_tts(cur)) or newer:
             if cur:
                 replaced.append({"where": where, "url": cur})
             entity[f"audio{target}"] = legacy
