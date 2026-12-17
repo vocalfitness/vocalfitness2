@@ -33,8 +33,8 @@ CANONICAL_ANATOMICAL_LABELS: List[Dict[str, Any]] = [
     # endpoint, kept only 4-8% away so the text visually "touches" the
     # face profile (matching the printed-card layout, not floating far
     # off in the black margin).
-    {"id": "upper-lip",         "labelIt": "Labbro superiore",       "labelEn": "Upper lip",       "anchor": {"x": 32.9, "y": 52.0}, "leader": {"x": 26.9, "y": 50.0}},
-    {"id": "lower-lip",         "labelIt": "Labbro inferiore",       "labelEn": "Lower lip",       "anchor": {"x": 33.1, "y": 55.0}, "leader": {"x": 27.1, "y": 57.0}},
+    {"id": "upper-lip",         "labelIt": "Labbro superiore",       "labelEn": "Upper lip",       "anchor": {"x": 33.5, "y": 52.5}, "leader": {"x": 27.5, "y": 50.5}},
+    {"id": "lower-lip",         "labelIt": "Labbro inferiore",       "labelEn": "Lower lip",       "anchor": {"x": 33.5, "y": 55.0}, "leader": {"x": 27.5, "y": 57.0}},
     {"id": "teeth",             "labelIt": "Denti",                  "labelEn": "Teeth",           "anchor": {"x": 36.0, "y": 51.5}, "leader": {"x": 29.0, "y": 51.5}},
     {"id": "alveolar-ridge",    "labelIt": "Cresta alveolare",       "labelEn": "Alveolar ridge",  "anchor": {"x": 36.9, "y": 48.0}, "leader": {"x": 26.9, "y": 42.0}},
     {"id": "hard-palate",       "labelIt": "Palato duro",            "labelEn": "Hard palate",     "anchor": {"x": 43.75, "y": 46.4}, "leader": {"x": 31.8, "y": 38.4}},

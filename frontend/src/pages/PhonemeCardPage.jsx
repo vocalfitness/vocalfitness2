@@ -722,7 +722,7 @@ const PhonemeCardPage = () => {
               matching the source assets). The SagittalOverlay coordinates are
               percentages so they follow the container aspect automatically. */}
           {tractOpen && tractEls && <TractDialog elements={tractEls} symbol={shownIpa} dialect={dialect} onClose={() => setTractOpen(false)} />}
-          <div ref={imageContainerRef} onClick={handleImageClick} className={`relative w-full mx-auto ${coordPickerEnabled ? 'cursor-crosshair' : ''}`} style={{ aspectRatio: '16 / 9', maxHeight: '85vh' }}>
+          <div ref={imageContainerRef} onClick={handleImageClick} className={`relative mx-auto ${coordPickerEnabled ? 'cursor-crosshair' : ''}`} style={{ aspectRatio: '16 / 9', width: 'min(100%, calc(85vh * 16 / 9))' }}>
             <PhonemeAssetMedia
               imageUrl={SAGITTAL_HERO}
               videoUploadUrl={phoneme.assets?.sideViewVideo}

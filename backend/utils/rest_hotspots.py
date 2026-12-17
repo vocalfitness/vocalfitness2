@@ -6,10 +6,10 @@ to the anatomy at rest; consonants get two hotspots (active + passive articulato
 from typing import Any, Dict, List, Optional, Tuple
 
 P: Dict[str, Tuple[float, float]] = {
-    "upper-lip": (32.9, 52.0), "lower-lip": (33.1, 55.0), "lips": (32.8, 53.3),
-    "upper-incisors": (36.0, 52.0), "alveolar": (36.9, 48.0), "postalveolar": (39.5, 46.9),
+    "upper-lip": (33.5, 52.5), "lower-lip": (33.5, 55.0), "lips": (32.8, 53.3),
+    "upper-incisors": (36.0, 52.0), "lower-incisors": (36.7, 55.3), "alveolar": (36.9, 48.0), "postalveolar": (39.5, 46.9),
     "hard-palate": (43.75, 46.4), "velum": (49.7, 48.2), "apex": (37.4, 53.0),
-    "blade": (39.7, 50.6), "dorsum": (45.0, 49.0), "dorsum-back": (47.2, 50.6),
+    "blade": (39.9, 52.0), "dorsum": (45.0, 49.0), "dorsum-back": (47.2, 50.6),
     "pharynx": (50.1, 56.1), "larynx": (50.4, 73.0),
 }
 
@@ -21,7 +21,7 @@ VOWEL_PREFIX = [
 
 PART = {  # point -> (it, en)
     "upper-lip": ("Labbro superiore", "Upper lip"), "lower-lip": ("Labbro inferiore", "Lower lip"),
-    "lips": ("Labbra", "Lips"), "upper-incisors": ("Incisivi superiori", "Upper incisors"),
+    "lips": ("Labbra", "Lips"), "lower-incisors": ("Incisivi inferiori", "Lower incisors"), "upper-incisors": ("Incisivi superiori", "Upper incisors"),
     "alveolar": ("Cresta alveolare", "Alveolar ridge"), "postalveolar": ("Zona postalveolare", "Post-alveolar region"),
     "hard-palate": ("Palato duro", "Hard palate"), "velum": ("Velo (palato molle)", "Velum (soft palate)"),
     "apex": ("Apice della lingua", "Tongue tip"), "blade": ("Lama della lingua", "Tongue blade"),
@@ -30,7 +30,7 @@ PART = {  # point -> (it, en)
 }
 
 ART_IT = {"upper-lip": "il labbro superiore", "lower-lip": "il labbro inferiore", "lips": "le labbra",
-          "upper-incisors": "gli incisivi superiori", "alveolar": "la cresta alveolare", "postalveolar": "la zona postalveolare",
+          "upper-incisors": "gli incisivi superiori", "lower-incisors": "gli incisivi inferiori", "alveolar": "la cresta alveolare", "postalveolar": "la zona postalveolare",
           "hard-palate": "il palato duro", "velum": "il velo (palato molle)", "apex": "l'apice della lingua",
           "blade": "la lama della lingua", "dorsum": "il dorso della lingua", "dorsum-back": "il dorso posteriore della lingua",
           "larynx": "la glottide"}
