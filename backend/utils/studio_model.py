@@ -20,6 +20,13 @@ MIN_WORDS = 20
 AME_VARIANTS_ON_HOLD = {"epsilon-dress-ame", "ah-palm-ame", "oh-thought-ame", "er-nurse-ame", "schwar-letter-ame", "u-goose-ame",
                         "ou-goat-ame", "i-fleece-ame"}  # unpublished 17/12/2026 by the owner: kept, not regenerated
 AME_SYMBOLS = {"e-dress": "/ɛ/", "a-palm": "/ɑ/", "o-thought": "/ɔ/", "er-nurse": "/ɝ/", "u-goose": "/u/"}
+# Owner's table 17/12/2026: symbol shown per dialect on the 20 vowel cards (written only when the card has none).
+VOWEL_SYMBOLS = {
+    "i-fleece": ("iː", "i"), "i-kit": ("ɪ", "ɪ"), "e-dress": ("e", "ɛ"), "ae-trap": ("æ", "æ"), "ah-strut": ("ʌ", "ʌ"),
+    "o-lot": ("ɒ", "ɑ"), "a-palm": ("ɑː", "ɑ"), "o-thought": ("ɔː", "ɔ"), "u-foot": ("ʊ", "ʊ"), "u-goose": ("uː", "u"),
+    "er-nurse": ("ɜː", "ɝ"), "schwa": ("ə", "ə"), "ei-face": ("eɪ", "eɪ"), "ai-price": ("aɪ", "aɪ"), "oi-choice": ("ɔɪ", "ɔɪ"),
+    "ou-goat": ("əʊ", "oʊ"), "au-mouth": ("aʊ", "aʊ"), "ie-near": ("ɪə", "ɪr"), "ee-square": ("eə", "ɛr"), "ue-cure": ("ʊə", "ʊr"),
+}
 RP_VOICE_GEORGE = "JBFqnCBsd6RMkjVDRZzb"  # library-wide RP voice (George, British) — locked by the owner
 US_VOICE_STEVE = "6GbJjwgRO844U2uhpyKK"  # Steve Dapper (US): Shadowing Lab "Ascolta e allenati", locked by the owner
 # Official generation settings for Steve Dapper US (owner's choice "D", 10/12/2026): every Steve clip uses exactly these.

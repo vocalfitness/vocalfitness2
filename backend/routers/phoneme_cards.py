@@ -3363,8 +3363,10 @@ async def ensure_phoneme_seed(db) -> Dict[str, Any]:
                                                    {"$set": {"published": False, "updatedAt": _now_iso(), "updatedBy": "migration"}})
             await db.lms_config.insert_one({"key": "migration_ame_hold_20261217", "unpublished": r.modified_count, "at": _now_iso()})
             patched.append(f"ame-variants.unpublished×{r.modified_count}")
-        async for c in db.phoneme_cards.find({"id": {"$in": list(AME_SYMBOLS)}, "displayIpaByDialect": {"$exists": False}}, {"_id": 0, "id": 1, "displayIpa": 1}):
-            await db.phoneme_cards.update_one({"id": c["id"]}, {"$set": {"displayIpaByDialect": {"AmE": AME_SYMBOLS[c["id"]], "RP": c.get("displayIpa") or ""}}})
+        from utils.studio_model import VOWEL_SYMBOLS
+        async for c in db.phoneme_cards.find({"id": {"$in": list(VOWEL_SYMBOLS)}, "displayIpaByDialect": {"$exists": False}}, {"_id": 0, "id": 1}):
+            rp, ame = VOWEL_SYMBOLS[c["id"]]
+            await db.phoneme_cards.update_one({"id": c["id"]}, {"$set": {"displayIpaByDialect": {"AmE": f"/{ame}/", "RP": f"/{rp}/"}}})
             patched.append(f"symbol.{c['id']}")
     except Exception as e:  # noqa: BLE001
         patched.append(f"ame-hold.error:{type(e).__name__}")
