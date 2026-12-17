@@ -1,3 +1,4 @@
+import { FixedVoices } from '../components/FixedVoices';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -390,24 +391,7 @@ export default function PhonemeAudioStudioPage() {
 
         {/* Voice + Prosody controls */}
         <div className="mb-4 p-4 rounded-xl bg-slate-900/50 border border-cyan-500/15 grid md:grid-cols-4 gap-3" data-testid="audio-studio-voices">
-          <div>
-            <label className="text-[10px] uppercase tracking-widest text-slate-400 font-bold">🇺🇸 Voce AmE</label>
-            <select className="w-full mt-1 bg-slate-800 border border-slate-600 rounded px-2 py-1.5 text-sm" value={voiceAme} onChange={(e) => setVoiceAme(e.target.value)} data-testid="audio-studio-voice-ame">
-              {voices.map((v) => <option key={v.voice_id} value={v.voice_id}>{v.name} {v.labels?.accent ? `(${v.labels.accent})` : ''}</option>)}
-            </select>
-          </div>
-          <div>
-            <label className="text-[10px] uppercase tracking-widest text-slate-400 font-bold">🇬🇧 Voce RP</label>
-            <select className="w-full mt-1 bg-slate-800 border border-slate-600 rounded px-2 py-1.5 text-sm" value={voiceRp} onChange={(e) => setVoiceRp(e.target.value)} data-testid="audio-studio-voice-rp">
-              {voices.map((v) => <option key={v.voice_id} value={v.voice_id}>{v.name} {v.labels?.accent ? `(${v.labels.accent})` : ''}</option>)}
-            </select>
-          </div>
-          <div>
-            <label className="text-[10px] uppercase tracking-widest text-slate-400 font-bold">Voce default (mnemonica + parole)</label>
-            <select className="w-full mt-1 bg-slate-800 border border-slate-600 rounded px-2 py-1.5 text-sm" value={voiceDef} onChange={(e) => setVoiceDef(e.target.value)} data-testid="audio-studio-voice-default">
-              {voices.map((v) => <option key={v.voice_id} value={v.voice_id}>{v.name} {v.labels?.accent ? `(${v.labels.accent})` : ''}</option>)}
-            </select>
-          </div>
+          <div className="md:col-span-3 flex items-center"><FixedVoices testId="audio-studio-voices" /></div>
           <div>
             <label className="text-[10px] uppercase tracking-widest text-slate-400 font-bold">Preset prosodia</label>
             <div className="mt-1 flex gap-1">

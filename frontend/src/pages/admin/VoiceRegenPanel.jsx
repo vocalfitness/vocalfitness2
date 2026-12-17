@@ -6,7 +6,7 @@ const WAVES = [
   { n: 1, label: 'Test di livello' }, { n: 2, label: 'Vocali core' },
   { n: 3, label: 'Consonanti' }, { n: 4, label: 'Varianti -ame e resto' },
 ];
-const VOICE = { '6GbJjwgR': 'Steve Dapper US', JBFqnCBs: 'George', wBXNqKUA: 'Adam Radio Announcer' };
+const VOICE = { '6GbJjwgR': 'Steve Dapper US', JBFqnCBs: 'George', wBXNqKUA: 'Adam (ritirata)' };
 const fmt = (iso) => (iso ? new Date(iso).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—');
 
 const Clip = ({ c, base, onRestore }) => (
@@ -66,7 +66,7 @@ export const VoiceRegenPanel = ({ backendUrl, token }) => {
     <section className="rounded-xl bg-slate-800 p-5 space-y-5" data-testid="voice-regen-panel">
       <div>
         <h3 className="font-bold text-lg">Rigenerazione a ondate</h3>
-        <p className="text-sm text-slate-400">US → Steve Dapper US (test di livello: Adam Radio Announcer), RP → George. Prima di sostituire, ogni scheda e ogni clip originale vengono salvate: puoi ripristinare una clip o l'intera ondata.</p>
+        <p className="text-sm text-slate-400">US → Steve Dapper US · v4 (anche il test di livello), RP → George. Prima di sostituire, ogni scheda e ogni clip originale vengono salvate: puoi ripristinare una clip o l'intera ondata.</p>
       </div>
       {msg && <p className="text-amber-300 text-sm" data-testid="voice-regen-msg">{msg}</p>}
       <div className="grid md:grid-cols-4 gap-3">

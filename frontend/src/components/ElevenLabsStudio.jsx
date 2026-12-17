@@ -288,19 +288,13 @@ export const ElevenLabsStudio = ({ token, language = 'it' }) => {
         <div className="space-y-4">
           <div>
             <label className="block text-xs uppercase tracking-wider text-slate-400 mb-1">{t.voice}</label>
-            <select
-              value={voiceId}
-              onChange={e => setVoiceId(e.target.value)}
-              className="w-full bg-slate-900 border border-slate-700 text-white rounded-lg px-3 py-2 text-sm"
-              data-testid="el-voice-select"
-            >
-              {voices.length === 0 && <option value="">(loading…)</option>}
-              {voices.map(v => (
-                <option key={v.voice_id} value={v.voice_id}>
-                  {v.name} {v.voice_id === defaultVoiceId ? '★ default' : ''} ({v.category})
-                </option>
+            <div className="flex gap-2" data-testid="el-dialect-choice">
+              {[{ d: 'AmE', label: '🇺🇸 Steve Dapper US · v4', id: defaultVoiceId }, { d: 'RP', label: '🇬🇧 George', id: voices.find((v) => v.voice_id !== defaultVoiceId)?.voice_id }].map((o) => (
+                <button key={o.d} type="button" disabled={!o.id} onClick={() => setVoiceId(o.id)}
+                  className={`px-3 py-2 rounded-lg text-sm font-semibold border ${voiceId === o.id ? 'bg-cyan-500 text-slate-950 border-cyan-400' : 'bg-slate-900 text-slate-200 border-slate-700'}`}
+                  data-testid={`el-dialect-${o.d}`}>{o.label}</button>
               ))}
-            </select>
+            </div>
           </div>
 
           <div>

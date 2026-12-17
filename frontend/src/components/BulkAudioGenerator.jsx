@@ -1,3 +1,4 @@
+import { FixedVoices } from './FixedVoices';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Wand2, Loader2, Check, X, AlertCircle, Play, Pause, RefreshCw,
@@ -334,47 +335,7 @@ export default function BulkAudioGenerator({ card, onFieldChange }) {
             {prosody.hint} · stability {prosody.stability} · similarity {prosody.similarity_boost} · style {prosody.style}
           </p>
 
-          <p className="text-[10px] uppercase tracking-widest text-cyan-300 font-bold flex items-center gap-1.5 mb-2">
-            <Mic2 className="w-3.5 h-3.5" />
-            Voci ElevenLabs
-            {voicesLoading && <Loader2 className="w-3 h-3 animate-spin ml-1" />}
-          </p>
-          {voicesError ? (
-            <p className="text-xs text-red-300 flex items-center gap-1.5" data-testid="bulk-audio-voices-error">
-              <AlertCircle className="w-3.5 h-3.5" />
-              Impossibile caricare le voci: {voicesError}
-            </p>
-          ) : (
-            <div className="grid sm:grid-cols-3 gap-2">
-              <VoicePicker
-                label="🇺🇸 AmE"
-                value={voiceByDialect.AmE}
-                voices={voices}
-                onChange={(v) => setVoiceByDialect((s) => ({ ...s, AmE: v }))}
-                onPreview={setPreviewing}
-                previewing={previewing}
-                testId="bulk-audio-voice-AmE"
-              />
-              <VoicePicker
-                label="🇬🇧 RP"
-                value={voiceByDialect.RP}
-                voices={voices}
-                onChange={(v) => setVoiceByDialect((s) => ({ ...s, RP: v }))}
-                onPreview={setPreviewing}
-                previewing={previewing}
-                testId="bulk-audio-voice-RP"
-              />
-              <VoicePicker
-                label="Default (mnemonica + parole)"
-                value={voiceByDialect.default}
-                voices={voices}
-                onChange={(v) => setVoiceByDialect((s) => ({ ...s, default: v }))}
-                onPreview={setPreviewing}
-                previewing={previewing}
-                testId="bulk-audio-voice-default"
-              />
-            </div>
-          )}
+          <FixedVoices testId="bulk-audio-voices" />
         </div>
       </div>
 

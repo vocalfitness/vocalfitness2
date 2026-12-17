@@ -31,7 +31,7 @@ const VoicePicker = ({ dialects }) => {
         <div key={d} className="flex items-center gap-2 text-sm" data-testid={`studio-voice-${d}`}>
           <Lock className="w-3.5 h-3.5 text-emerald-300" />
           <span className="text-slate-400">{d}:</span>
-          <span className="text-white font-semibold">{d === 'AmE' ? 'Steve Dapper US · eleven_v4' : 'George'}</span>
+          <span className="text-white font-semibold">{d === 'AmE' ? '🇺🇸 Steve Dapper US · v4' : '🇬🇧 George'}</span>
           {test[d] === 'busy' ? <Loader2 className="w-4 h-4 animate-spin text-cyan-300" />
             : test[d] ? <PlayButton url={test[d]} testId={`studio-voice-test-play-${d}`} />
             : <button onClick={() => tryVoice(d)} className="text-xs text-cyan-300 underline" data-testid={`studio-voice-test-${d}`}>prova «cat»</button>}

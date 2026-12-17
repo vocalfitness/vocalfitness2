@@ -17,6 +17,7 @@ import ImageUploader from '../components/ImageUploader';
 import VideoUploader from '../components/VideoUploader';
 import VideoLinkInput from '../components/VideoLinkInput';
 import BulkAudioGenerator from '../components/BulkAudioGenerator';
+import { FixedVoices } from '../components/FixedVoices';
 import PhonemeLivePreview from '../components/PhonemeLivePreview';
 import { PHONEME_CATALOGUE } from '../data/phonemeCatalogue';
 
@@ -1470,7 +1471,7 @@ export default function PhonemeAdminEditorPage() {
                 data-testid="editor-field-mnemonic-note"
               />
             </Field>
-            <Field label="Audio AmE 🇺🇸 (URL)" help="ElevenLabs voice clone di Steve Dapper in accento americano. ⚠️ Se hai modificato la frase, svuota e rigenera.">
+            <Field label="Audio AmE 🇺🇸 (URL)" help="Steve Dapper US (v4) in accento americano. ⚠️ Se hai modificato la frase, svuota e rigenera.">
               <div className="flex gap-2">
                 <Input
                   value={card.mnemonic?.audioAmE || card.mnemonic?.audio || ''}
@@ -1493,7 +1494,7 @@ export default function PhonemeAdminEditorPage() {
                 )}
               </div>
             </Field>
-            <Field label="Audio RP 🇬🇧 (URL)" help="Voce Steve Dapper con accento inglese Received Pronunciation.">
+            <Field label="Audio RP 🇬🇧 (URL)" help="George, accento inglese Received Pronunciation.">
               <div className="flex gap-2">
                 <Input
                   value={card.mnemonic?.audioRP || ''}
@@ -1605,59 +1606,7 @@ export default function PhonemeAdminEditorPage() {
           {/* Bulk regen: fill missing audios OR force-overwrite all 30 * 2. */}
           {!isNew && (card.commonWords || []).length > 0 && (
             <div className="mb-3 p-2 rounded-lg bg-cyan-500/5 border border-cyan-500/20 space-y-2">
-              {/* Voice pickers — Iter 37: per-dialect voice selection so the
-                  RP track can use a native British voice instead of the
-                  default cloned Steve Dapper. Selection persists via
-                  localStorage across editor navigations. */}
-              <div className="flex flex-wrap items-center gap-2" data-testid="editor-cw-voice-pickers">
-                <span className="text-[11px] uppercase tracking-widest text-cyan-300 font-bold">
-                  🎙️ Voci ElevenLabs
-                </span>
-                <label className="text-[10px] text-slate-300 flex items-center gap-1">
-                  🇺🇸 AmE:
-                  <select
-                    value={voiceAme}
-                    onChange={(e) => setVoiceAme(e.target.value)}
-                    disabled={regenBusy.size > 0}
-                    className="bg-slate-900 border border-cyan-500/40 text-cyan-100 rounded px-1.5 py-0.5 text-[11px] max-w-[180px]"
-                    data-testid="editor-cw-voice-ame"
-                  >
-                    <option value="">— Default (Steve Dapper) —</option>
-                    {voices.map((v) => (
-                      <option key={v.voice_id} value={v.voice_id}>
-                        {v.name}{v.labels?.accent ? ` · ${v.labels.accent}` : ''}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="text-[10px] text-slate-300 flex items-center gap-1">
-                  🇬🇧 RP:
-                  <select
-                    value={voiceRp}
-                    onChange={(e) => setVoiceRp(e.target.value)}
-                    disabled={regenBusy.size > 0}
-                    className="bg-slate-900 border border-cyan-500/40 text-cyan-100 rounded px-1.5 py-0.5 text-[11px] max-w-[180px]"
-                    data-testid="editor-cw-voice-rp"
-                  >
-                    <option value="">— Default (Steve Dapper) —</option>
-                    {voices.map((v) => (
-                      <option key={v.voice_id} value={v.voice_id}>
-                        {v.name}{v.labels?.accent ? ` · ${v.labels.accent}` : ''}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                {(voiceAme || voiceRp) && (
-                  <button
-                    type="button"
-                    onClick={() => { setVoiceAme(''); setVoiceRp(''); }}
-                    className="text-[10px] text-slate-400 hover:text-white underline"
-                    data-testid="editor-cw-voice-reset"
-                  >
-                    reset
-                  </button>
-                )}
-              </div>
+              <FixedVoices testId="editor-cw-voices" />
 
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-[11px] text-cyan-200 font-semibold mr-auto">

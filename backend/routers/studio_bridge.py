@@ -18,7 +18,7 @@ from storage_helper import guess_content_type as guess_mime
 from utils import studio_model as sm
 
 FORMAT = "vf-studio-card/1"
-FIELDS = ["examples", "dialects", "exampleSentences", "mnemonic", "commonWords", "pronunciationGuide", "audio", "assets", "studio"]
+FIELDS = ["displayIpa", "displayIpaByDialect", "hotspots", "videoLesson", "examples", "dialects", "exampleSentences", "mnemonic", "commonWords", "pronunciationGuide", "audio", "assets", "studio"]
 PREFIX = "/api/uploads/"
 
 
